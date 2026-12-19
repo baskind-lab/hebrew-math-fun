@@ -1,0 +1,44 @@
+{
+  "name": "study-fun",
+  "private": true,
+  "type": "module",
+  "description": "Playful Hebrew RTL practice site for 2nd grade: math, language, English and Torah.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint src tests tools",
+    "format": "prettier --write src tests",
+    "test": "vitest run",
+    "e2e": "vite build && node tests/smoke.mjs",
+    "check": "npm run typecheck && npm run lint && npm test && npm run e2e",
+    "content": "node tools/content-report.ts"
+  },
+  "devDependencies": {
+    "an-array-of-english-words": "^2.0.0",
+    "axe-core": "^4.14.1",
+    "happy-dom": "^21.0.4",
+    "oxlint": "^1.98.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": "^15.0.9"
+    },
+    "minimatch@>=7": "^11.0.19"
+  },
+  "dependencies": {
+    "@fontsource-variable/fredoka": "^5.3.1",
+    "@fontsource-variable/noto-sans-hebrew": "^5.3.1",
+    "@fontsource-variable/rubik": "^5.3.1"
+  }
+}
