@@ -1,6 +1,8 @@
 import { $, esc, one } from './util.ts';
 import { S, confetti, gx, me, save, toast, tone } from './core.ts';
 import { PENDING, app, go, setPENDING, topbar } from './app.ts';
+import { gradeButtons } from './grades.ts';
+import { adultGate } from './gate.ts';
 import type { Player } from './types.ts';
 
 /* ===================== original hero avatars + cool sign-up page ===================== */
@@ -118,7 +120,7 @@ const HEROES = [
 const HERO = Object.fromEntries(HEROES.map((h) => [h.id, h]));
 let HUID = 0;
 /** Lighten (a > 0) or darken (a < 0) a #rrggbb colour. */
-export const shade = (hex: string, a: number) => {
+const shade = (hex: string, a: number) => {
   const n = parseInt(hex.slice(1), 16),
     r = n >> 16,
     g = (n >> 8) & 255,
@@ -140,7 +142,9 @@ export function heroSVG(id: string, anim = true) {
   const defs = `<defs><radialGradient id="${u}hd" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="${shade(h.c, 0.55)}"/><stop offset=".55" stop-color="${h.c}"/><stop offset="1" stop-color="${shade(h.c, -0.28)}"/></radialGradient>
  <linearGradient id="${u}cp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(h.cape, 0.25)}"/><stop offset="1" stop-color="${shade(h.cape, -0.35)}"/></linearGradient>
  <linearGradient id="${u}bd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(h.s, 0.3)}"/><stop offset="1" stop-color="${shade(h.s, -0.3)}"/></linearGradient>
- <linearGradient id="${u}ac" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff59d"/><stop offset=".5" stop-color="#facc15"/><stop offset="1" stop-color="#d97706"/></linearGradient></defs>`;
+ <linearGradient id="${u}ac" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff59d"/><stop offset=".5" stop-color="#facc15"/><stop offset="1" stop-color="#d97706"/></linearGradient>
+ <radialGradient id="${u}ir"><stop offset=".36" stop-color="#07070d"/><stop offset=".44" stop-color="${shade(h.s, 0.25)}"/><stop offset=".86" stop-color="${shade(h.s, -0.25)}"/><stop offset="1" stop-color="${D}"/></radialGradient>
+ <radialGradient id="${u}ew" cx="50%" cy="62%"><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#d9dce8"/></radialGradient></defs>`;
   let back = '',
     top = '',
     head = `<circle cx="50" cy="56" r="31" fill="${HD}" ${ol}/>`,
@@ -195,7 +199,7 @@ export function heroSVG(id: string, anim = true) {
     eyes += `<path d="M19 52 Q50 39 81 52 Q81 67 66 64 Q58 60 50 62 Q42 60 34 64 Q19 67 19 52Z" fill="${h.mask}"/>`;
   let lids = '';
   if (f !== 'robot') {
-    lids = `<g class="h-eyes"><ellipse cx="38" cy="56" rx="7" ry="8" fill="#fff"/><ellipse cx="62" cy="56" rx="7" ry="8" fill="#fff"/><circle class="h-pupil" cx="39.5" cy="57.5" r="4.6" fill="${D}"/><circle class="h-pupil" cx="60.5" cy="57.5" r="4.6" fill="${D}"/><circle cx="41.5" cy="55" r="1.8" fill="#fff"/><circle cx="62.5" cy="55" r="1.8" fill="#fff"/><circle cx="38" cy="59.5" r=".9" fill="#fff" opacity=".8"/><circle cx="59" cy="59.5" r=".9" fill="#fff" opacity=".8"/></g>`;
+    lids = `<g class="h-eyes"><ellipse cx="38" cy="56" rx="7" ry="8" fill="url(#${u}ew)"/><ellipse cx="62" cy="56" rx="7" ry="8" fill="url(#${u}ew)"/><circle class="h-pupil" cx="39.5" cy="57.5" r="5" fill="url(#${u}ir)"/><circle class="h-pupil" cx="60.5" cy="57.5" r="5" fill="url(#${u}ir)"/><circle cx="41.5" cy="55" r="1.8" fill="#fff"/><circle cx="62.5" cy="55" r="1.8" fill="#fff"/><circle cx="38" cy="59.5" r=".9" fill="#fff" opacity=".8"/><circle cx="59" cy="59.5" r=".9" fill="#fff" opacity=".8"/></g>`;
     face += `<ellipse cx="27" cy="68" rx="5.5" ry="3.6" fill="#fb7185" opacity=".5"/><ellipse cx="73" cy="68" rx="5.5" ry="3.6" fill="#fb7185" opacity=".5"/><path class="h-mouth" d="M41 70 Q50 80 59 70" fill="#9f1239" stroke="${D}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M45 74 Q50 77 55 74" fill="#fb7185"/>`;
   } else
     lids = `<g class="h-eyes"><circle cx="39" cy="55" r="5.5" fill="#22d3ee"/><circle cx="61" cy="55" r="5.5" fill="#22d3ee"/><circle cx="37.5" cy="53.5" r="1.6" fill="#fff"/><circle cx="59.5" cy="53.5" r="1.6" fill="#fff"/></g><path class="h-mouth" d="M40 75 Q50 80 60 75" fill="none" stroke="#475569" stroke-width="3" stroke-linecap="round"/>`;
@@ -225,7 +229,8 @@ export function players() {
     sel = -1,
     err = '',
     del = -1,
-    gen: Player['g'];
+    gen: Player['g'],
+    gr: number | undefined;
   const after = () => {
     if (!me()!.g) {
       mode = 'g';
@@ -298,9 +303,10 @@ export function players() {
       );
       app.querySelectorAll<HTMLElement>('[data-d]').forEach(
         (b) =>
-          (b.onclick = () => {
+          (b.onclick = async () => {
             const i = Number(b.dataset.d);
             if (del === i) {
+              if (!(await adultGate())) return toast('רק הורים יכולים למחוק 🔒');
               S.players.splice(i, 1);
               S.cur = S.players.length ? 0 : -1;
               sel = -1;
@@ -310,7 +316,8 @@ export function players() {
             draw();
           }),
       );
-      $('#new').onclick = () => {
+      $('#new').onclick = async () => {
+        if (!(await adultGate())) return toast('הורים מוסיפים שחקן חדש 🔒');
         mode = 'new';
         code = '';
         nm = '';
@@ -332,10 +339,10 @@ export function players() {
       return;
     }
     const h = HERO[hid];
-    app.innerHTML = `${topbar('')}<div class="reg"><h1 class="rainbowt">${S.players.length ? 'שחקן חדש' : 'ברוכים הבאים'}! בּוֹחֲרִים דְּמוּת 🦸</h1>
+    app.innerHTML = `${topbar('')}<div class="reg"><h1>${S.players.length ? 'שחקן חדש' : 'ברוכים הבאים'}! בּוֹחֲרִים דְּמוּת 🦸</h1>
    <div class="stage"><div class="big-hero" id="bh">${heroSVG(hid)}</div><div class="hname">${h.n}</div></div>
    <div class="heroes">${HEROES.map((x) => `<button class="hc ${x.id === hid ? 'on' : ''}" data-h="${x.id}" aria-label="${x.n}">${heroSVG(x.id)}</button>`).join('')}</div>
-   <div class="panel center"><div class="q">בֵּן אוֹ בַּת?</div>${sexPick()}<div class="q">איך קוראים לך?</div><input type="text" id="pname" maxlength="14" placeholder="השם שלך" autocomplete="off" value="${esc(nm)}">
+   <div class="panel center"><div class="q">בֵּן אוֹ בַּת?</div>${sexPick()}<div class="q">בְּאֵיזוֹ כִּתָּה?</div><div class="grades">${gradeButtons(gr)}</div><div class="q">איך קוראים לך?</div><input type="text" id="pname" maxlength="14" placeholder="השם שלך" autocomplete="off" value="${esc(nm)}">
    <div class="q" style="margin-top:14px">קוד סודי של 4 ספרות 🔒</div>${keypad()}<div class="fb">${err}</div>
    <button class="btn2" id="go">יוצאים להרפתקה! 🚀</button>${S.players.length ? '<button class="x" id="bk">← חזרה</button>' : ''}</div></div>`;
     app.querySelectorAll<HTMLElement>('[data-h]').forEach(
@@ -368,6 +375,14 @@ export function players() {
           draw(true);
         }),
     );
+    app.querySelectorAll<HTMLElement>('[data-gr]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          nm = $<HTMLInputElement>('#pname').value;
+          gr = Number(b.dataset.gr);
+          draw(true);
+        }),
+    );
     $('#pname').oninput = (e) => (nm = (e.target as HTMLInputElement).value);
     wireKeys(() => {});
     $('#go').onclick = () => {
@@ -387,6 +402,11 @@ export function players() {
         draw(true);
         return;
       }
+      if (gr === undefined) {
+        err = 'בּוֹחֲרִים כִּתָּה 🙂';
+        draw(true);
+        return;
+      }
       if (code.length < 4) {
         err = 'צריך קוד של 4 ספרות';
         draw(true);
@@ -396,13 +416,13 @@ export function players() {
         name: nm,
         avatar: 'h:' + hid,
         g: gen,
+        gr,
         code: codeHash(code),
         stars: 0,
         coins: 0,
         hist: [],
         album: [],
         squishies: [],
-        dumplings: [],
       });
       S.cur = S.players.length - 1;
       save();

@@ -1,11 +1,9 @@
 // @vitest-environment happy-dom
-/** Spaced review: a mistake comes back after a day, 3 days and a week, then leaves the notebook. */
+/** Spaced review (FSRS): a mistake comes back at growing gaps, then leaves the notebook. */
 import { describe, expect, it, vi } from 'vitest';
 import type { Player, Question } from '../../src/types.ts';
 
-HTMLCanvasElement.prototype.getContext = (() => new Proxy({}, { get: () => () => {} })) as never;
-globalThis.fetch = (() => new Promise(() => {})) as never;
-await import('../../src/app.ts');
+await import('./quiet-app.ts');
 const { mistAdd, mistHit, mistPick } = await import('../../src/progress.ts');
 
 const DAY = 864e5;
@@ -16,23 +14,35 @@ describe('spaced review', () => {
     vi.useFakeTimers({ now: 0 });
     const p = { mist: [] } as unknown as Player;
     mistAdd(p, q);
+    expect(mistPick(p, 'math')).toBeNull(); // a fresh mistake waits a few hours
+    vi.advanceTimersByTime(DAY); // the next day
     const k = mistPick(p, 'math')!.mistKey!;
-    for (const gap of [1, 3, 7]) {
-      expect(mistHit(p, k)).toBe(gap);
+    const gaps: number[] = [];
+    for (let gap = mistHit(p, k)!; gap; gap = mistHit(p, k)!) {
+      gaps.push(gap);
       expect(mistPick(p, 'math')).toBeNull(); // not due yet
       vi.advanceTimersByTime(gap * DAY);
       expect(mistPick(p, 'math')?.mistKey).toBe(k);
     }
-    expect(mistHit(p, k)).toBe(0);
+    expect(gaps.length).toBeGreaterThanOrEqual(3); // a few reviews, each gap longer than the last
+    expect(gaps).toEqual(gaps.toSorted((a, b) => a - b));
     expect(p.mist).toEqual([]);
     vi.useRealTimers();
   });
-  it('a new mistake on the same question starts over', () => {
+  it('a new mistake on the same question shortens the memory again', () => {
+    vi.useFakeTimers({ now: 0 });
     const p = { mist: [] } as unknown as Player;
     mistAdd(p, q);
+    vi.advanceTimersByTime(DAY);
     mistHit(p, mistPick(p)!.mistKey!);
+    const after = p.mist![0]!.m!.s;
+    vi.advanceTimersByTime(DAY);
     mistAdd(p, q);
-    expect(p.mist![0]!.box).toBe(0);
-    expect(mistPick(p)).not.toBeNull();
+    expect(p.mist![0]!.m!.s).toBeLessThan(after);
+    vi.useRealTimers();
+  });
+  it('a notebook saved before the memory model is due at once', () => {
+    const p = { mist: [{ k: 'x', sub: 'math', q }] } as unknown as Player;
+    expect(mistPick(p)?.mistKey).toBe('x');
   });
 });

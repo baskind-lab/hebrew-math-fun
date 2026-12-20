@@ -1,4 +1,4 @@
-import { $, esc, one, rnd, shuffle, tile } from './util.ts';
+import { $, esc, one, shuffle, tile } from './util.ts';
 import { TONES, topicIcon, worldArt } from './art.ts';
 import { flagHTML } from './feedback.ts';
 import {
@@ -12,6 +12,7 @@ import {
   lvPick,
   lvBadge,
   me,
+  grOf,
   sNo,
   sOk,
   sPop,
@@ -19,20 +20,33 @@ import {
   save,
   saveRecent,
   speak,
-  subOf,
+  still,
   toast,
   tone,
 } from './core.ts';
-import { ROUTES, loadRoute } from './routes.ts';
+import { ROUTES } from './routes.ts';
+import { gradeOf, review } from './fsrs.ts';
+import { hydrateSolids } from './solid-slot.ts';
 import './data.ts';
 import { SCENES } from './scenes.ts';
 import { SQ_STEPS, newSquishy, squish, squishySVG } from './squishy.ts';
-import { ask, NIKUD, SUB, SUBJECTS, joinW, normN, optsHTML, parseW, stripN } from './games.ts';
+import { ask, NIKUD, PART_OF, SUB, joinW, normN, optsHTML, parseW, stripN } from './games.ts';
 import { moneyEl } from './money.ts';
 import { pencilBody, pencilInit } from './pencil.ts';
 import { B, SP, balView, modeButtons, spView, startMode } from './arcade.ts';
 import { mistAdd, mistHit, mistPick, report, statAdd, wordsSection, wordsWire } from './progress.ts';
 import { orderInit } from './extra.ts';
+import './young.ts';
+import './hear.ts';
+import { canTalk, hearSay, listen } from './talk.ts';
+import './memory.ts';
+import './stickers.ts';
+import './upper.ts';
+import './quick.ts';
+import './math-plus.ts';
+import './israel-map.ts';
+import { seriesName } from './books.ts';
+import './reading.ts';
 import './tidy.ts';
 import { avHTML, players } from './heroes.ts';
 import './fx.ts';
@@ -42,7 +56,9 @@ import type { QOption, Question, Subject, Topic } from './types.ts';
 import type { Squishy } from './squishy.ts';
 import { celebrate } from './celebrate.ts';
 import { contentReady, loadContent } from './knowledge.ts';
-import { songLinks } from './songs.ts';
+import { topicsFor } from './grades.ts';
+import { questReward } from './daily.ts';
+import { restDue } from './cuckoo.ts';
 
 const allPics = () => SCENES.map((s) => ({ id: s.id, n: s.n, inner: s.svg() }));
 const fullPic = (p: Pic, cls = '') => `<svg viewBox="0 0 400 300" class="${cls}">${p.inner}</svg>`;
@@ -117,7 +133,6 @@ document.addEventListener('click', (e) => {
 });
 // No view transitions here: while one runs the page is a snapshot and taps (like "back") are lost.
 addEventListener('hashchange', () => {
-  document.querySelectorAll<HTMLElement>('.lottery').forEach((o) => o.remove());
   render();
 });
 export function render() {
@@ -136,16 +151,10 @@ export function render() {
     return players();
   }
   if (h === 'shop') return shop();
-  if (!ROUTES[h]) {
-    const later = loadRoute(h);
-    if (later) return void later.then(render);
-  }
   if (ROUTES[h]) return ROUTES[h]!();
   if (!h) return home();
-  if (h === 'board') return board('all');
   if (h === 'admin') return adminView();
   if (h === 'players') return players();
-  if (h === 'lottery') return lottery();
   if (h === 'report') return report();
   if (h === 'game') return G ? gameView() : home();
   if (h === 'balloons') return B ? balView() : home();
@@ -191,46 +200,78 @@ document.addEventListener(
   },
   true,
 );
-/** Tanakh topics that have a story video (video.ts, loaded when opened). */
-const VIDEOS = new Set(['creation', 'eden', 'noah', 'babel']);
 function subjectView(s: Subject) {
-  // Each topic offers just "learn" and "practice"; games, videos and the memory game live inside.
-  const topics = s.topics.filter((t) => !t.mix),
+  // Each topic offers just "learn" and "practice"; games and the memory game live inside.
+  const topics = topicsFor(s),
     tn = TONES[s.id]!,
-    card = (id: string, ic: string, name: string, d: string, links: string) =>
-      `<div class="topic">${topicIcon(s.id, id, ic)}<b>${name}</b><small>${d}</small><div class="two">${links}</div></div>`;
-  app.innerHTML = `${topbar('', s.t)}<div class="shead" style="--sky:${tn.sky}">${worldArt(s.id, 1)}<h1>${s.t}</h1></div>
+    lv = me()?.lv ?? {},
+    next = topics.findIndex((t) => !lv[`${s.id}-${t.id}`]),
+    card = (id: string, ic: string, name: string, d: string, links: string, badge = '') =>
+      `<div class="topic">${badge}${topicIcon(s.id, id, ic)}<b>${name}</b><small>${d}</small><div class="two">${links}</div></div>`;
+  // progress on each sign: the level reached, and footprints on the suggested next topic (nothing is locked)
+  const badge = (t: Topic, i: number) => {
+    const l = Math.floor(lv[`${s.id}-${t.id}`] ?? 0);
+    return l
+      ? `<span class="tlv" aria-label="שלב ${l}">⭐ ${l}</span>`
+      : i === next
+        ? '<span class="tlv next">👣 הבא</span>'
+        : '';
+  };
+  app.innerHTML = `${topbar(PART_OF[s.id] ?? '', s.t)}<div class="shead" style="--sky:${tn.sky}">${worldArt(s.id, 1)}<h1>${s.t}</h1></div>
   <div class="topics" style="--a:${tn.a};--b:${tn.b};--sky:${tn.sky}">${
-    s.id === 'tanakh'
+    s.topics.some((t) => t.book && t.gr?.[0] === grOf())
       ? card(
-          'parasha',
-          '📜',
-          'פָּרָשׁוֹת',
-          'כָּל פָּרָשׁוֹת הַתּוֹרָה – סִפּוּר וְסִרְטוֹן',
-          '<a class="learn" href="#parashot"><span aria-hidden="true">📖</span>לוֹמְדִים</a>',
+          'books',
+          '📘',
+          `לפי הספר ${seriesName(s.id)}`,
+          'מתרגלים את מה שלומדים עכשיו בכיתה',
+          `<a class="learn" href="#books-${s.id}"><span aria-hidden="true">📘</span>בוחרים ספר</a>`,
         )
       : ''
-  }${topics
-    .map((t) =>
+  }${Object.entries(PART_OF)
+    .filter(([id, parent]) => parent === s.id && topicsFor(SUB[id]!).length)
+    .map(([id]) => {
+      const p = SUB[id]!;
+      return card(
+        id,
+        p.ic,
+        p.t,
+        topicsFor(p)
+          .filter((t) => !t.mix)
+          .map((t) => t.t)
+          .slice(0, 3)
+          .join(' • '),
+        `<a class="learn" href="#${id}"><span aria-hidden="true">${p.ic}</span>נִכְנָסִים</a>`,
+      );
+    })
+    .join('')}${topics
+    .map((t, i) =>
       card(
         t.id,
         t.ic,
         t.t,
         t.d ?? '',
         `<a class="learn" href="#${s.id}-${t.id}-learn"><span aria-hidden="true">📖</span>לוֹמְדִים</a><a class="play" href="#${s.id}-${t.id}-play"><span aria-hidden="true">🎮</span>מְתַרְגְּלִים</a>`,
+        badge(t, i),
       ),
     )
     .join('')}</div>`;
+  for (const l of app.querySelectorAll<HTMLAnchorElement>('.topic .two a'))
+    l.onclick = (e) => {
+      if (still()) return;
+      e.preventDefault();
+      l.closest('.topic')!.classList.add('swing'); // the sign swings on its nails, then the page opens
+      const h = location.hash;
+      setTimeout(() => location.hash === h && (location.hash = l.hash), 300);
+    };
 }
 function learnView(s: Subject, t: Topic) {
-  const extras =
-    (s.id === 'tanakh' && VIDEOS.has(t.id) ? `<a class="btn2 tvid" href="#video-${t.id}">🎬 צוֹפִים בַּסִּפּוּר</a>` : '') +
-    songLinks(`${s.id}-${t.id}`);
   const tn = TONES[s.id]!;
   app.innerHTML = `${topbar(s.id)}<div class="lhead" style="--a:${tn.a};--b:${tn.b};--sky:${tn.sky}">${topicIcon(s.id, t.id, t.ic)}<div><h1>${t.t}</h1>${t.d ? `<p>${t.d}</p>` : ''}</div></div>
-  ${extras ? `<div class="center lextras">${extras}</div>` : ''}<div class="panel learnp" id="lp"></div>
+  <div class="panel learnp" id="lp"></div>
   <a class="lgo" href="#${s.id}-${t.id}-play"><span aria-hidden="true">🎮</span> עַכְשָׁיו מְתַרְגְּלִים!</a>`;
   t.learn?.($('#lp'));
+  hydrateSolids($('#lp'));
 }
 function levelView(s: Subject, t: Topic) {
   if (!me()) {
@@ -243,7 +284,14 @@ function levelView(s: Subject, t: Topic) {
   <h2>אֵיךְ מְתַרְגְּלִים?</h2><div class="games">
   ${MODES.map(([m, label]) => `<button class="gm t${m}" data-round="${m}">${tile(label)}</button>`).join('')}${modeButtons(s, t)}</div></div>`;
   for (const b of app.querySelectorAll<HTMLElement>('.games .gm'))
-    b.onclick = () => (b.dataset.mode ? startMode(s, t, b.dataset.mode) : start(s, t, b.dataset.round as Mode));
+    b.onclick = () => {
+      if (b.classList.contains('open')) return;
+      const go = () => (b.dataset.mode ? startMode(s, t, b.dataset.mode) : start(s, t, b.dataset.round as Mode));
+      if (still()) return go();
+      b.classList.add('open'); // the chest lid opens and the game jumps out
+      const h = location.hash;
+      setTimeout(() => location.hash === h && go(), 600);
+    };
 }
 const MODES = [
   ['squishy', '🧸 סְקְוִישִׁי'],
@@ -252,6 +300,8 @@ const MODES = [
 type Mode = (typeof MODES)[number][0];
 /** Start a practice round: 10 questions with the chosen game (a random one if none). */
 export function start(s: Subject, t: GameRound['t'], mode: Mode = one(MODES)[0]) {
+  // mixed practice draws from the topics of the child's stage only
+  if (t.mix) t = { ...t, g: [...new Set(topicsFor(s).flatMap((x) => x.g))] };
   const key = `${s.id}-${t.id}`,
     l = lvPick(lvGet(key)),
     n = 10;
@@ -282,40 +332,6 @@ export function start(s: Subject, t: GameRound['t'], mode: Mode = one(MODES)[0])
     left: [],
   };
   go('game');
-}
-/** The lottery overlay: flashes `items`, lands on `final`, then calls `cb`. */
-function lotto(items: string[], final: string, cb?: () => void) {
-  const o = document.createElement('div');
-  o.className = 'lottery';
-  o.innerHTML = '<div class="lbox"><div class="ltitle">🎲 הגרלה...</div><div class="lval"></div></div>';
-  document.body.appendChild(o);
-  const v = o.querySelector<HTMLElement>('.lval')!;
-  let k = 0;
-  const iv = setInterval(() => {
-    v.textContent = items[k++ % items.length]!;
-    tone([[400 + rnd(0, 400), 0.04]]);
-  }, 90);
-  setTimeout(() => {
-    clearInterval(iv);
-    v.textContent = final;
-    o.querySelector<HTMLElement>('.ltitle')!.textContent = '🎉 יצא:';
-    sWin();
-    setTimeout(() => {
-      if (!o.isConnected) return;
-      o.remove();
-      cb?.();
-    }, 1300);
-  }, 1400);
-}
-function lottery() {
-  app.innerHTML = `${topbar('', '🎲 תרגול בהגרלה')}<div class="panel center"><div class="big">🎲</div><p class="sub">ההגרלה בוחרת מקצוע ונושא...</p></div>`;
-  const all = SUBJECTS.flatMap((s) => s.topics.filter((t) => !t.mix).map((t): [Subject, Topic] => [s, t]));
-  const [s, t] = one(all);
-  lotto(
-    all.map(([s, t]) => `${s.ic} ${t.t}`),
-    `${s.ic} ${s.t}: ${t.ic} ${t.t}`,
-    () => go(`${s.id}-${t.id}-play`),
-  );
 }
 function boardHTML() {
   const p = G!.pic,
@@ -372,6 +388,11 @@ function nextQ() {
   G!.typed = '';
   $('#bar').style.width = (G!.i / G!.n) * 100 + '%';
   $('#cnt').textContent = `${G!.i + 1}/${G!.n}`;
+  // every question can be heard; up to grade 1 it is read out by itself
+  if (!q.say) {
+    q.say = q.q.replace(/<[^>]*>/g, '').trim();
+    if (grOf() > 2) q.noAuto = 1;
+  }
   const say = q.say
     ? `<button class="say" data-say="${esc(q.say)}" data-lang="${q.lang || 'he'}">🔊 שמעו</button>`
     : '';
@@ -396,10 +417,15 @@ function nextQ() {
    ${q.nik ? `<div class="niktip">👆 גררו ניקוד אל האות – או לחצו על אות ואז על הניקוד</div><div class="kb nik">${NIKUD.map((n) => `<button class="nkk" data-k="${n[0]}" title="${n[1]}"><span>◌${n[0]}</span><small>${n[1]}</small></button>`).join('')}</div>` : ''}
    <div class="kb">${q.keys!.map((x) => `<button data-k="${x}">${x}</button>`).join('')}</div>
    <div class="kbc"><button class="bs" data-bs>⌫ מחיקה</button>${q.nik ? '<button class="hintb" data-er>🧽 מחק ניקוד</button>' : ''}<button class="hintb" data-hint>💡 רמז</button><button class="okb" data-ok>✔ בדיקה</button></div>`;
-  else body = `<div class="opts">${optsHTML(q.opts!)}</div><div id="fb" class="fb" aria-live="polite"></div>`;
+  else if (q.type === 'say')
+    body = `<div class="kbc"><button class="talkb" id="sayb">🎙️ אוֹמְרִים</button><button class="hintb" id="saynext" hidden>⏭️ הַלְאָה</button></div><div id="fb" class="fb" aria-live="polite"></div>`;
+  else
+    body = `<div class="opts">${optsHTML(q.opts!)}</div>${q.talk && canTalk ? '<button class="talkb" id="talk">🎙️ אומרים בקול</button>' : ''}<div id="fb" class="fb" aria-live="polite"></div>`;
   $('#qp').innerHTML = `<div class="q">${q.q} ${say}</div>${q.html}${body}`;
+  hydrateSolids($('#qp'));
   if (q.say && !q.noAuto) setTimeout(() => speak(q.say!, q.lang || 'he'), 300);
   if (q.type === 'order') orderInit(q as Parameters<typeof orderInit>[0]);
+  else if (q.type === 'say') sayInit(q);
   else if (q.type === 'pay') {
     G!.paid = [];
     const drawPaid = () => {
@@ -482,10 +508,49 @@ function nextQ() {
       }, 2000);
     };
     showTyped();
-  } else
+  } else {
     $('#qp')
       .querySelectorAll<HTMLElement>('.opt')
       .forEach((b) => (b.onclick = () => answer(b, q.opts![Number(b.dataset.k)]!)));
+    const tb = document.querySelector<HTMLButtonElement>('#talk');
+    if (tb)
+      tb.onclick = async () => {
+        tb.disabled = true;
+        tb.textContent = '👂 מקשיבים...';
+        const i = await listen(q.talk!, q.opts!);
+        if (G?.q !== q) return;
+        tb.disabled = false;
+        tb.textContent = '🎙️ אומרים בקול';
+        const b = document.querySelector<HTMLElement>(`.opt[data-k="${i}"]`);
+        if (b) answer(b, q.opts![i]!);
+        else $('#fb').textContent = 'לא שמעתי טוב – נסו שוב 🙂';
+      };
+  }
+}
+/** Say the English word: right → next; almost → hear it again and retry; after two tries the child may move on. */
+function sayInit(q: Question) {
+  const b = $('#sayb'),
+    next = $('#saynext'),
+    f = $('#fb');
+  next.onclick = () => G!.q === q && !G!.busy && correct();
+  b.onclick = async () => {
+    if (G!.busy) return;
+    b.setAttribute('disabled', '');
+    b.textContent = '👂 מַקְשִׁיבִים...';
+    const { score, heard } = await hearSay('en', q.ans as string);
+    if (G?.q !== q) return;
+    b.removeAttribute('disabled');
+    b.textContent = '🎙️ שׁוּב';
+    if (score >= 0.99) return correct();
+    G!.wrong++;
+    sNo();
+    f.className = 'fb';
+    f.innerHTML = !heard
+      ? 'לֹא שָׁמַעְתִּי – מְדַבְּרִים קָרוֹב וּבְקוֹל 🙂'
+      : `${score >= 0.6 ? 'כִּמְעַט! 👏' : 'נַסּוּ שׁוּב 🙂'} שָׁמַעְתִּי: <b dir="ltr">${esc(heard)}</b>`;
+    if (heard) setTimeout(() => G?.q === q && speak(q.ans as string, 'en'), 600);
+    if (G!.wrong >= 2) next.hidden = false;
+  };
 }
 /** Nikud mark group: dagesh (d), shin/sin dot (s) or vowel (v); one of each per letter. */
 const markCat = (m: string) => (m === '\u05BC' ? 'd' : /[\u05C1\u05C2]/.test(m) ? 's' : 'v');
@@ -650,7 +715,10 @@ function finishView(fresh: boolean) {
     celebrate(all ? 'מֻשְׁלָם! 🌟' : sc >= 70 ? 'כׇּל הַכָּבוֹד! 👏' : 'יֹפִי שֶׁל עֲבוֹדָה! 💪', `${g} מִתּוֹךְ ${G!.n} נְכוֹנוֹת • +${g} ⭐`);
     p.stars += g;
     p.hist.push({ sub: G!.s.id, tp: G!.t.id, l: G!.l, s: sc, t: Date.now() });
+    const mk = `${G!.s.id}-${G!.t.id}`;
+    (p.mem ??= {})[mk] = review(p.mem[mk], gradeOf(sc));
     p.hist = p.hist.slice(-150);
+    questReward(p);
     if (G!.mode === 'squishy') p.squishies.push(G!.sq);
     else if (!p.album.includes(G!.pic.id)) p.album.push(G!.pic.id);
     save();
@@ -669,27 +737,17 @@ function finishView(fresh: boolean) {
     G!.mode === 'squishy'
       ? `<div class="board sqb done"><div class="sqwrap" id="sqw">${squishySVG(G!.sq, 10)}</div><div class="sqlab">זה <b>${esc(G!.sq.name)}</b>! 🧸 נכנס למדף הסקווישים – לחצו כדי למעוך</div></div>`
       : `<div class="board done">${fullPic(G!.pic)}</div><div class="center"><b>${esc(G!.pic.n)}</b> – נוספה לאלבום! 🖼️</div>`;
-  app.innerHTML = `${topbar(G!.back)}<div class="game"><div class="picwrap">${prize}</div>
+  const rest =
+    fresh && restDue()
+      ? `<div class="tip restnote">🐦 קוקו! שיחקת עשרים דקות – זה זמן טוב להפסקה: לשתות מים, לקפוץ קצת ולחזור 😊</div>`
+      : '';
+  app.innerHTML = `${topbar(G!.back)}<div class="game">${rest}<div class="picwrap">${prize}</div>
   <div class="panel center"><h1>${msg}</h1><div class="q">ענית נכון ב־${g} מתוך ${G!.n} בניסיון הראשון</div><div class="score">ציון ${sc}</div>
   <div class="q">הציון הכללי שלך ב${G!.s.t}: <b>${grade(p, G!.s.id)}</b></div>
-  <button class="btn2" id="again">שוב 🔁</button><a class="btn2 alt" href="#board">🏆 הטבלה</a><a class="btn2 alt" href="#">🏠 ראשי</a></div></div>`;
+  <button class="btn2" id="again">שוב 🔁</button><a class="btn2 alt" href="#">🏠 ראשי</a></div></div>`;
   $('#again').onclick = () => start(G!.s, G!.t, G!.mode);
   const w = $('#sqw');
   if (w) w.onclick = () => squish(w);
-}
-function board(sel: string) {
-  const rows = S.players
-    .map((p) => ({
-      p,
-      v: grade(p, sel === 'all' ? undefined : sel),
-      n: p.hist.filter((x) => sel === 'all' || subOf(x) === sel).length,
-    }))
-    .filter((r) => r.v != null)
-    .toSorted((a, b) => b.v! - a.v! || b.p.stars - a.p.stars);
-  const med = ['🥇', '🥈', '🥉'];
-  app.innerHTML = `${topbar('', '🏆 טבלת מובילים')}<div class="panel"><div class="tabs"><button class="${sel === 'all' ? 'on' : ''}" data-s="all">כללי</button>${SUBJECTS.map((s) => `<button class="${sel === s.id ? 'on' : ''}" data-s="${s.id}">${s.ic} ${s.t}</button>`).join('')}</div>
-  ${rows.length ? `<table><tr><th>מקום</th><th>שחקן/ית</th><th>ציון</th><th>משחקים</th><th>⭐</th><th>🖼️</th><th>🧸</th></tr>${rows.map((r, i) => `<tr class="${me() === r.p ? 'me' : ''}"><td>${med[i] || i + 1}</td><td>${avHTML(r.p.avatar, 30)} ${esc(r.p.name)}</td><td><b>${r.v}</b></td><td>${r.n}</td><td>${r.p.stars}</td><td>${r.p.album.length}</td><td>${(r.p.squishies || []).length}</td></tr>`).join('')}</table>` : '<div class="q center">עוד אין תוצאות – בואו לשחק! 🎮</div>'}</div>`;
-  app.querySelectorAll<HTMLElement>('[data-s]').forEach((b) => (b.onclick = () => board(b.dataset.s!)));
 }
 document.addEventListener('keydown', (e) => {
   if (!G || G.done || location.hash !== '#game' || /INPUT/.test(document.activeElement?.tagName ?? '')) return;

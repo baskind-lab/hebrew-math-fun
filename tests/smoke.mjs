@@ -1,37 +1,17 @@
 // Smoke test: serves the site locally and plays through the main flows in a phone-sized browser.
 // Run: npm run e2e   (builds with Vite first, then tests dist/ – what GitHub Pages serves)
-import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { extname, join, normalize } from 'node:path';
+import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { ROOT, serveDist } from './serve.mjs';
 
 // require() also finds a globally installed Playwright (NODE_PATH); ESM import would not.
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
 
-const ROOT = new URL('../dist/', import.meta.url).pathname;
 const built = await readFile(join(ROOT, 'index.html'), 'utf8');
-const TYPES = {
-  '.html': 'text/html',
-  '.js': 'text/javascript',
-  '.css': 'text/css',
-  '.json': 'application/json',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.webmanifest': 'application/manifest+json',
-};
-const server = createServer(async (req, res) => {
-  try {
-    const path = normalize(join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname)));
-    if (!path.startsWith(ROOT)) throw new Error('outside root');
-    const file = path.endsWith('/') ? join(path, 'index.html') : path;
-    res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
-    res.end(await readFile(file));
-  } catch {
-    res.writeHead(404).end();
-  }
-}).listen(0);
-const url = `http://localhost:${server.address().port}/index.html?e2e`;
+const server = serveDist(),
+  url = server.url;
 
 let failed = 0;
 const check = (name, ok, extra = '') => {
@@ -68,10 +48,48 @@ await wait(500);
 check('sign-up is required first', await page.isVisible('#pname'));
 await page.fill('#pname', 'בודק');
 await page.click('[data-g="f"]');
+await page.click('[data-gr="3"]');
 for (const k of [1, 2, 3, 4]) await page.click(`[data-k="${k}"]`);
 await page.click('#go');
 await wait(800);
-check('home shows a door for each of the 9 subjects', (await page.locator('.door').count()) === 9);
+check(
+  'home shows 6 subject doors and the cuckoo clock that leads to Time',
+  (await page.locator('.door').count()) === 6 && (await page.locator('a.cuckoo[href="#time"]').count()) === 1,
+);
+// time, money and thinking open from cards inside maths, and their back button returns there
+await page.evaluate(() => (location.hash = 'math'));
+await wait(400);
+check(
+  'maths holds money, time and thinking',
+  (await page.locator('.topic a[href="#fin"], .topic a[href="#time"], .topic a[href="#logic"]').count()) === 3,
+);
+await page.evaluate(() => (location.hash = 'fin'));
+await wait(400);
+check('back from money goes to maths', (await page.locator('.top .back').getAttribute('href')) === '#math');
+await page.evaluate(() => (location.hash = ''));
+await wait(400);
+// the parents' lock: answer its sum
+const parent = async () => {
+  const [a, b] = (await page.textContent('.gate .sub')).match(/\d+/g).map(Number);
+  await page.fill('.gate input', String(a * b));
+  await page.click('.gate [value="ok"]');
+};
+// the school stage picks the doors: kindergarten sees fewer subjects, and they come back in grade 2
+await page.click('.grchip');
+await page.click('#grpop [data-gr="1"]');
+await parent();
+await wait(300);
+const kDoors = await page.locator('.door').count();
+await page.click('.grchip');
+await page.click('#grpop [data-gr="3"]');
+await parent();
+await wait(300);
+check("home offers today's quest", (await page.locator('a.quest[href="#daily"]').count()) === 1);
+check(
+  'kindergarten sees only doors with topics for its stage',
+  kDoors > 0 && kDoors <= 6 && (await page.locator('.door').count()) === 6,
+  String(kDoors),
+);
 
 // every generator produces a valid question
 const bad = await page.evaluate(async () => {
@@ -104,47 +122,33 @@ for (let i = 0; i < 10; i++) {
 await wait(2500); // let the end-of-round reward land
 check('coins for correct answers', (await page.evaluate(() => me().coins)) >= 10);
 
-// shop: buy, expiry, feeding
+// shop: buy, then the change question
 await page.evaluate(() => {
   me().coins = 500;
   save();
   location.hash = 'shop';
 });
 await wait(500);
-await page.click('[data-buy="d1"]');
-await wait(900);
-const life = await page.evaluate(() => me().dumplings[0].exp - Date.now());
-check('bought items get an expiry', life > 2.9 * 864e5 && life <= 3 * 864e5, String(life / 864e5));
-await page.evaluate(() => taskDone());
-check('finishing a task adds a day', (await page.evaluate(() => me().dumplings[0].exp - Date.now())) > 3.9 * 864e5);
-await page.evaluate(() => {
-  me().dumplings[0].exp = Date.now() - 1;
-  save();
-  render();
-});
-await wait(500);
+await page.click('[data-buy="sq0"]');
+await wait(1100);
+// the bonus question: how many coins are left?
+await page.click('.flagd button[value="455"]');
+await wait(300);
 check(
-  'expired items are removed',
-  (await page.evaluate(() => me().dumplings.length)) === 0,
-  await page.evaluate(() => JSON.stringify(me().dumplings)),
+  'the change question gives a bonus',
+  (await page.evaluate(() => me().coins)) === 458,
+  String(await page.evaluate(() => me().coins)),
+);
+check(
+  'a bought squishy joins the collection',
+  await page.evaluate(() => me().squishies.some((x) => x.shopId === 'sq0')),
 );
 
-// songs, story and Torah-portion videos
-await page.evaluate(() => (location.hash = 'tanakh-noah-learn'));
+// report a mistake from a question
+await page.evaluate(() => (location.hash = 'math-addsub-play'));
+await wait(400);
+await page.click('.games .gm[data-round]');
 await wait(500);
-await page.click('a[href="#video-noah"]');
-await wait(800);
-check('story video plays its first scene', (await page.locator('#vs .vscene').count()) === 1);
-await page.click('#vplay');
-await page.click('#vnext');
-await wait(400);
-check('video moves to the next scene', (await page.locator('.vdots i.on').count()) >= 2);
-await page.evaluate(() => (location.hash = 'parashot'));
-await wait(400);
-check('all 54 Torah portions are listed', (await page.locator('details.book .pchip').count()) === 54);
-await page.evaluate(() => (location.hash = 'parasha-15'));
-await wait(400);
-check('a portion page has its idea and story', (await page.locator('.pcard').count()) === 3);
 await page.click('[data-flag]');
 await page.click('.flagd label:nth-child(2)');
 await page.fill('.flagd textarea', 'ניקוד');
@@ -157,20 +161,151 @@ await page.keyboard.press('Escape');
 await page.mouse.move(5, 400);
 await wait(400);
 check('a reported mistake reaches the progress report', (await page.locator('.flags li').count()) === 1);
-await page.evaluate(() => (location.hash = 'heb-lib-learn'));
-await page.waitForSelector('.books .bk', { timeout: 5000 }).catch(() => {});
-check('the library shelf lists the books', (await page.locator('.books .bk').count()) >= 6);
-await page.evaluate(() => (location.hash = 'book-rain'));
-await wait(400);
-await page.click('.rd-play');
-await wait(1600);
-check('a book is read with the words lighting up', (await page.locator('.rd-text .lit').count()) === 1);
-await page.evaluate(() => (location.hash = 'heb-letters-learn'));
-await wait(400);
-check('songs live inside their topic', (await page.locator('a[href="#song-alefbet"]').count()) === 1);
-await page.evaluate(() => (location.hash = 'video-parasha-15'));
-await wait(800);
-check('a Torah portion video plays', (await page.locator('#vs .vscene').count()) === 1);
+
+// 3D solids: the shapes page turns its solids into WebGL canvases (Three.js loads only here)
+await page.evaluate(() => (location.hash = 'math-shapes-learn'));
+await page
+  .waitForFunction(() => document.querySelectorAll('.solid3d canvas').length === 6, null, { timeout: 15000 })
+  .catch(() => {});
+check('the solids turn in 3D', (await page.locator('.solid3d canvas').count()) === 6);
+const box = await page.locator('.solid3d canvas').first().boundingBox();
+await page.mouse.move(box.x + 40, box.y + 60);
+await page.mouse.down();
+await page.mouse.move(box.x + 120, box.y + 90, { steps: 6 });
+await page.mouse.up();
+
+// handwriting: a letter drawn with the mouse on the pad is read by the network and passes
+const arc = (a0, a1, n = 16) =>
+  Array.from({ length: n + 1 }, (_, i) => [
+    0.5 + 0.35 * Math.cos(a0 + ((a1 - a0) * i) / n),
+    0.5 + 0.35 * Math.sin(a0 + ((a1 - a0) * i) / n),
+  ]);
+const SHAPES = {
+  ר: [
+    [
+      [0.2, 0.15],
+      [0.75, 0.15],
+      [0.76, 0.9],
+    ],
+  ],
+  ד: [
+    [
+      [0.1, 0.15],
+      [0.9, 0.15],
+    ],
+    [
+      [0.72, 0.15],
+      [0.73, 0.9],
+    ],
+  ],
+  ס: [arc(0, 2 * Math.PI, 24)],
+  ל: [
+    [
+      [0.25, 0.05],
+      [0.25, 0.3],
+      [0.75, 0.3],
+      [0.5, 0.95],
+    ],
+  ],
+  ה: [
+    [
+      [0.1, 0.15],
+      [0.85, 0.15],
+      [0.85, 0.9],
+    ],
+    [
+      [0.22, 0.45],
+      [0.22, 0.9],
+    ],
+  ],
+  ו: [
+    [
+      [0.5, 0.1],
+      [0.52, 0.9],
+    ],
+  ],
+  ת: [
+    [
+      [0.1, 0.15],
+      [0.85, 0.15],
+      [0.85, 0.9],
+    ],
+    [
+      [0.28, 0.15],
+      [0.28, 0.9],
+      [0.15, 0.9],
+    ],
+  ],
+  נ: [
+    [
+      [0.35, 0.1],
+      [0.6, 0.1],
+      [0.6, 0.9],
+      [0.3, 0.9],
+    ],
+  ],
+  ג: [
+    [
+      [0.5, 0.1],
+      [0.5, 0.7],
+    ],
+    [
+      [0.5, 0.7],
+      [0.3, 0.9],
+    ],
+    [
+      [0.5, 0.65],
+      [0.7, 0.9],
+    ],
+  ],
+};
+await page.evaluate(() => {
+  me().gr = 2;
+  save();
+});
+let wrote = false;
+// a seeded random number generator, tried seed after seed until the round opens with a letter this test can draw
+for (let seed = 1; seed < 40 && !wrote; seed++) {
+  await page.evaluate(() => (location.hash = 'heb-kwrite-play'));
+  await page.reload();
+  await wait(800);
+  await page.evaluate((seed) => {
+    let a = seed;
+    Math.random = () => ((a = (a * 1103515245 + 12345) % 2147483648), a / 2147483648);
+  }, seed);
+  await page.locator('.games .gm[data-round]').first().click();
+  await page.waitForFunction(() => G?.q, null, { timeout: 5000 });
+  await wait(500);
+  const target = await page.evaluate(() => G.q.target);
+  if (!SHAPES[target]) continue;
+  const pad = await page.locator('#padink').boundingBox(),
+    at = ([x, y]) => [pad.x + pad.width * (0.25 + x * 0.5), pad.y + pad.height * (0.1 + y * 0.8)];
+  for (const stroke of SHAPES[target]) {
+    const pts = stroke.flatMap((p, i) =>
+      i ? Array.from({ length: 8 }, (_, k) => stroke[i - 1].map((v, j) => v + ((p[j] - v) * (k + 1)) / 8)) : [p],
+    );
+    await page.mouse.move(...at(pts[0]));
+    await page.mouse.down();
+    for (const p of pts.slice(1)) await page.mouse.move(...at(p));
+    await page.mouse.up();
+  }
+  const before = await page.evaluate(() => G.i);
+  await page.click('[data-chk]');
+  await wait(1500);
+  check(
+    `the network reads a handwritten ${target}`,
+    (await page.evaluate(() => G.i)) > before,
+    await page.locator('#fb').textContent(),
+  );
+  wrote = true;
+}
+check('a letter to write came up', wrote);
+await page.reload(); // the real Math.random again
+await wait(600);
+await page.evaluate(() => {
+  me().gr = 3;
+  save();
+});
 
 // day streak, a plain home screen, time challenge
 await page.evaluate(() => taskDone());
@@ -181,7 +316,7 @@ check('home stays simple: no extra tiles', (await page.locator('.hometiles').cou
 await page.evaluate(() => (location.hash = 'math-addsub-play'));
 await wait(400);
 await page.click('[data-mode="speed"]');
-await wait(300);
+await wait(900); // the chest opens first
 check('the time challenge opens', (await page.locator('.timer').count()) === 1);
 
 await page.evaluate(() => (location.hash = 'report'));

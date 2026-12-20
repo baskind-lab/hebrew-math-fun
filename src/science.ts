@@ -1,4 +1,4 @@
-/** 🔬 Science for 2nd grade: materials, animals, plants, the body and senses, water and weather, the sky, the environment. */
+/** 🔬 Science for grades 1–4: materials, animals, plants, the body and senses, water and weather, the sky, the environment. */
 import type { KMeta } from './knowledge.ts';
 
 /** The topics (their cards and questions load later, from science-body.ts). */
@@ -11,4 +11,18 @@ export const SCIENCE: KMeta[] = [
   { id: 'water', t: 'מים ומזג אוויר', ic: '🌦️', d: 'קֶרַח, מַיִם, אֵדִים וְעוֹנוֹת', skill: 'מים, מזג אוויר ועונות' },
   { id: 'sky', t: 'שמש, ירח וכוכבים', ic: '🌙', d: 'יוֹם וְלַיְלָה, הַיָּרֵחַ וְהַצֵּל', skill: 'כדור הארץ והשמיים' },
   { id: 'env', t: 'שומרים על הסביבה', ic: '♻️', d: 'מִחְזוּר וְחִסָּכוֹן', skill: 'שמירה על הסביבה' },
+  // grades 3–4
+  { id: 'elec', t: 'חשמל ומגנטים', ic: '⚡', d: 'מעגל חשמלי, מוליכים ומצפן', skill: 'חשמל ומגנטיות', gr: [4, 5] },
+  {
+    id: 'mix',
+    t: 'חומרים ותערובות',
+    ic: '🧪',
+    d: 'מצבי צבירה, מסיסות והפרדה',
+    skill: 'מצבי צבירה ותערובות',
+    gr: [4, 5],
+  },
+  { id: 'sys', t: 'מערכות בגוף', ic: '🫀', d: 'שלד, שרירים, לב, נשימה ועיכול', skill: 'מערכות בגוף האדם', gr: [4, 5] },
+  { id: 'energy', t: 'אנרגיה', ic: '☀️', d: 'אור, חום, קול וחיסכון', skill: 'אנרגיה', gr: [4, 5] },
+  { id: 'space', t: 'כדור הארץ בחלל', ic: '🪐', d: 'יום ולילה, הירח וכוכבי הלכת', skill: 'כדור הארץ בחלל', gr: [4, 5] },
+  { id: 'adapt', t: 'התאמה לסביבה', ic: '🐪', d: 'מדבר, קור, הסוואה ושרשרת מזון', skill: 'התאמה לסביבה', gr: [4, 5] },
 ];

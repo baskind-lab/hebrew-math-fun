@@ -1,4 +1,4 @@
-/** 🗺️ Homeland for 2nd grade: places in Israel, maps and directions, holidays, family and community, road safety, home and neighbourhood. */
+/** 🗺️ Homeland for grades 1–4: places in Israel, maps and directions, holidays, family and community, road safety, home and neighbourhood. */
 import type { KMeta } from './knowledge.ts';
 
 /** The topics (their cards and questions load later, from homeland-body.ts). */
@@ -10,4 +10,16 @@ export const HOMELAND: KMeta[] = [
   { id: 'road', t: 'זהירות בדרכים', ic: '🚸', d: 'חוֹצִים, הוֹלְכִים וְנוֹסְעִים בִּזְהִירוּת', skill: 'זהירות בדרכים' },
   { id: 'class', t: 'אני וכיתתי', ic: '🏫', d: 'כְּלָלֵי הַכִּתָּה, תּוֹרָנוּת וַחֲבֵרוּת', skill: 'אני וכיתתי' },
   { id: 'home', t: 'הבית והשכונה', ic: '🏘️', d: 'סוּגֵי בָּתִּים, חֲדָרִים וּמְקוֹמוֹת בַּשְּׁכוּנָה', skill: 'הבית והשכונה' },
+  // grades 3–4
+  {
+    id: 'town',
+    t: 'היישוב שלי',
+    ic: '🏙️',
+    d: 'עיר, קיבוץ, מושב ורשות מקומית',
+    skill: 'היישוב והרשות המקומית',
+    gr: [4, 5],
+  },
+  { id: 'regions', t: 'אזורי הארץ', ic: '⛰️', d: 'הגליל, מישור החוף, ירושלים והנגב', skill: 'אזורי הארץ', gr: [4, 5] },
+  { id: 'water2', t: 'מים בישראל', ic: '💧', d: 'הכנרת, התפלה וחיסכון', skill: 'מים בישראל', gr: [4, 5] },
+  { id: 'state', t: 'המדינה וסמליה', ic: '🇮🇱', d: 'דגל, המנון, כנסת וממשלה', skill: 'המדינה ומוסדותיה', gr: [4, 5] },
 ];

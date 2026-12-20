@@ -76,7 +76,7 @@ interface SpeedRound extends ArcadeRound {
 }
 export let B: BalloonRound | null = null;
 export let SP: SpeedRound | null = null;
-const ARC: Record<string, ArcadeGame> = {
+export const ARC: Record<string, ArcadeGame> = {
   balloons: {
     start: (s, t, l) => balStart(s, t, l),
     btn: '🎈 בלונים',
@@ -90,7 +90,7 @@ const ARC: Record<string, ArcadeGame> = {
     gens: (t) => spGens(t),
   },
 };
-const SP_NO = ['write', 'comp', 'mPay', 'pencil', 'sentence', 'story'],
+const SP_NO = ['write', 'comp', 'mPay', 'pencil', 'kwrite', 'kscript', 'sentence', 'story'],
   BAL_OK = ['add', 'sub', 'carry', 'mul', 'ten'];
 /** Generators that fit a fast game (no writing, paying or long stories). */
 const spGens = (t: Topic) => t.g.filter((g) => !SP_NO.includes(g));
@@ -282,7 +282,7 @@ function balFinish() {
   }
   app.innerHTML = `${topbar(B!.back)}<div class="game"><div class="picwrap">${prizeBox(B!.sq, got)}</div><div class="panel center">
   <h1>${B!.good >= 13 ? gx('אלוף הבלונים! 🎈🏆', 'אלופת הבלונים! 🎈🏆') : B!.good >= 8 ? 'כל הכבוד! 👏' : 'יופי! נסו שוב 💪'}</h1><div class="q">פוצצת נכון ${B!.good} מתוך ${B!.total} בלונים</div><div class="score">ציון ${sc}</div>
-  <button class="btn2" id="again">שוב 🔁</button><a class="btn2 alt" href="#board">🏆 הטבלה</a><a class="btn2 alt" href="#">🏠 ראשי</a></div></div>`;
+  <button class="btn2" id="again">שוב 🔁</button><a class="btn2 alt" href="#">🏠 ראשי</a></div></div>`;
   $('#again').onclick = () => balStart(B!.s, B!.t, B!.l);
   const w = $('#sqw');
   if (w) w.onclick = () => squish(w);
@@ -430,7 +430,7 @@ function spFinish() {
   app.innerHTML = `${topbar(SP!.back)}<div class="game"><div class="picwrap">${prizeBox(SP!.sq, got)}</div><div class="panel center">
   <h1>${rec && SP!.good ? '🏆 שיא חדש!' : '⏱️ נגמר הזמן!'}</h1><div class="q">${SP!.good} תשובות נכונות בדקה ${SP!.bad ? `(ו־${SP!.bad} טעויות)` : ''}</div>
   <div class="score">ציון ${sc}</div><div class="q">השיא שלך: <b>${Math.max(old, SP!.good)}</b></div>
-  <button class="btn2" id="again">שוב 🔁</button><a class="btn2 alt" href="#board">🏆 הטבלה</a><a class="btn2 alt" href="#">🏠 ראשי</a></div></div>`;
+  <button class="btn2" id="again">שוב 🔁</button><a class="btn2 alt" href="#">🏠 ראשי</a></div></div>`;
   $('#again').onclick = () => spStart(SP!.s, SP!.t, SP!.l);
   const w = $('#sqw');
   if (w) w.onclick = () => squish(w);

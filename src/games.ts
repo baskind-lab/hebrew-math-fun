@@ -6,7 +6,7 @@ import { logicSubject } from './logic.ts';
 import { grade2 } from './grade2.ts';
 import type { Pos } from './data.ts';
 import { eq, esc, numOpts, one, pick, quizOpts, rnd, shuffle } from './util.ts';
-import { speak } from './core.ts';
+import { grOf, speak } from './core.ts';
 import { micButtons, wireMics } from './voice.ts';
 import {
   ABC,
@@ -36,17 +36,17 @@ import {
 type Time = [h: number, m: number];
 function clockSVG(h: number, m: number, num = true) {
   const P = (a: number, r: number) => [(100 + r * Math.sin(a)).toFixed(1), (100 - r * Math.cos(a)).toFixed(1)];
-  let s = `<svg viewBox="0 0 200 200" class="clock" role="img" aria-label="שעון"><circle cx="100" cy="100" r="94" fill="#fff" stroke="#2b2d42" stroke-width="6"/>`;
+  let s = `<svg viewBox="0 0 200 200" class="clock" role="img" aria-label="שעון"><circle cx="100" cy="100" r="93" fill="#fbf3df" stroke="#5a3519" stroke-width="8"/>`;
   for (let i = 0; i < 60; i++) {
     const a = (i * Math.PI) / 30,
       p = P(a, i % 5 ? 88 : 81),
       q = P(a, 92);
-    s += `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#2b2d42" stroke-width="${i % 5 ? 1 : 3}"/>`;
+    s += `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#3a2414" stroke-width="${i % 5 ? 1 : 3}"/>`;
   }
   if (num)
     for (let n = 1; n <= 12; n++) {
       const p = P((n * Math.PI) / 6, 65);
-      s += `<text x="${p[0]}" y="${+p[1] + 7}" text-anchor="middle" font-size="22" font-weight="800" fill="#2b2d42" font-family="Rubik,sans-serif">${n}</text>`;
+      s += `<text x="${p[0]}" y="${+p[1] + 7}" text-anchor="middle" font-size="22" font-weight="800" fill="#3a2414" font-family="Rubik,sans-serif">${n}</text>`;
     }
   const hand = (a: number, r: number, w: number, c: string) => {
     const p = P(a, r);
@@ -54,14 +54,14 @@ function clockSVG(h: number, m: number, num = true) {
   };
   return (
     s +
-    hand((((h % 12) + m / 60) * Math.PI) / 6, 45, 9, '#2b2d42') +
-    hand((m * Math.PI) / 30, 70, 5, '#ff5c6c') +
-    `<circle cx="100" cy="100" r="7" fill="#2b2d42"/></svg>`
+    hand((((h % 12) + m / 60) * Math.PI) / 6, 45, 9, '#2e1a0b') +
+    hand((m * Math.PI) / 30, 70, 5, '#a8442f') +
+    `<circle cx="100" cy="100" r="7" fill="#c99a3a" stroke="#2e1a0b" stroke-width="2"/></svg>`
   );
 }
 const fmt = (h: number, m: number) => `${h}:${String(m).padStart(2, '0')}`;
 const HN = ['', 'אחת', 'שתיים', 'שלוש', 'ארבע', 'חמש', 'שש', 'שבע', 'שמונה', 'תשע', 'עשר', 'אחת עשרה', 'שתים עשרה'];
-function timeWords(h: number, m: number) {
+export function timeWords(h: number, m: number) {
   const nx = (h % 12) + 1;
   if (m === 0) return `השעה ${HN[h]}`;
   if (m === 15) return `${HN[h]} ורבע`;
@@ -69,7 +69,12 @@ function timeWords(h: number, m: number) {
   if (m === 45) return `רבע ל${HN[nx]}`;
   return m < 30 ? `${HN[h]} ו־${m} דקות` : `${60 - m} דקות ל${HN[nx]}`;
 }
-const randTime = (l: number): Time => [rnd(1, 12), l === 1 ? 0 : l === 2 ? one([0, 30]) : rnd(0, 11) * 5];
+/** A time to read: whole hours in kindergarten, halves and quarters in grades 1–2, minutes from grade 3. */
+const randTime = (l: number): Time => {
+  const g = grOf(),
+    t = g <= 1 ? 1 : g <= 3 ? Math.min(l, 2) : l;
+  return [rnd(1, 12), t === 1 ? 0 : t === 2 ? one([0, 15, 30, 45]) : g >= 4 ? rnd(0, 59) : rnd(0, 11) * 5];
+};
 function timeSet(l: number, ans: Time) {
   const set = new Map([[fmt(...ans), ans]]);
   let g = 0;
@@ -113,465 +118,476 @@ function carryEx(l: number): { t: string; s: number; a: number; b: number } {
 /** The biggest number in sums and differences at each of the 10 levels. */
 const UPTO = [10, 15, 20, 30, 40, 50, 60, 80, 100, 100];
 /** Generators that use all 10 levels; the rest know 3 (easy 1–3, middle 4–7, hard 8–10). */
-const FINE = new Set(['add', 'sub', 'mul', 'cmp']);
+const FINE = new Set(['add', 'sub', 'mul', 'cmp', 'quick']);
 const tier = (l: number) => (l <= 3 ? 1 : l <= 7 ? 2 : 3);
 /** A question from generator `g` at level `l` (1–10). */
 export const ask = (g: string, l: number): Question => ({ ...G_[g]!(FINE.has(g) ? l : tier(l)), g });
-export const G_: Record<string, QGen> = {
-  add: (l) => {
-    const m = UPTO[l - 1]!;
-    let a = rnd(1, m - 1),
-      b = rnd(1, m - a);
-    if (l >= 9) {
-      a = rnd(10, 80);
-      b = rnd(5, 100 - a);
-    }
-    return { q: 'כמה זה?', html: eq(`${a} + ${b} = ?`), opts: numOpts(a + b), ans: a + b };
-  },
-  sub: (l) => {
-    const m = UPTO[l - 1]!;
-    const a = rnd(l >= 9 ? 30 : 2, m),
-      b = rnd(1, a);
-    return { q: 'כמה זה?', html: eq(`${a} − ${b} = ?`), opts: numOpts(a - b), ans: a - b };
-  },
-  carry: (l) => {
-    const c = carryEx(l);
-    return { q: 'חיבור עם המרה – כמה זה?', html: eq(`${c.t} = ?`), opts: numOpts(c.s, 4, 1), ans: c.s };
-  },
-  mul: (l) => {
-    const T = [
-      [2, 10],
-      [2, 5, 10],
-      [2, 3, 5, 10],
-      [3, 4],
-      [2, 3, 4, 5],
-      [6],
-      [6, 7],
-      [2, 3, 4, 5, 6, 7, 8],
-      [8, 9],
-      [2, 3, 4, 5, 6, 7, 8, 9, 10],
-    ][l - 1]!;
-    const a = one(T),
-      b = rnd(1, 10);
-    return { q: 'כמה זה?', html: eq(`${a} × ${b} = ?`), opts: numOpts(a * b), ans: a * b, tag: `לוח הכפל של ${a}` };
-  },
-  groups: (l) => {
-    if (l === 1) {
-      const a = rnd(2, 5),
-        b = rnd(2, 5),
-        e = one(['🍎', '⭐', '🐞', '🍓', '🎈', '🍪', '🌸']);
+/** Every question generator by name. Registering a name twice is a bug, so it stops loudly. */
+export const G_: Record<string, QGen> = new Proxy<Record<string, QGen>>(
+  {
+    add: (l) => {
+      const m = UPTO[l - 1]!;
+      let a = rnd(1, m - 1),
+        b = rnd(1, m - a);
+      if (l >= 9) {
+        a = rnd(10, 80);
+        b = rnd(5, 100 - a);
+      }
+      return { q: 'כמה זה?', html: eq(`${a} + ${b} = ?`), opts: numOpts(a + b), ans: a + b };
+    },
+    sub: (l) => {
+      const m = UPTO[l - 1]!;
+      const a = rnd(l >= 9 ? 30 : 2, m),
+        b = rnd(1, a);
+      return { q: 'כמה זה?', html: eq(`${a} − ${b} = ?`), opts: numOpts(a - b), ans: a - b };
+    },
+    carry: (l) => {
+      const c = carryEx(l);
+      return { q: 'חיבור עם המרה – כמה זה?', html: eq(`${c.t} = ?`), opts: numOpts(c.s, 4, 1), ans: c.s };
+    },
+    mul: (l) => {
+      const T = [
+        [2, 10],
+        [2, 5, 10],
+        [2, 3, 5, 10],
+        [3, 4],
+        [2, 3, 4, 5],
+        [6],
+        [6, 7],
+        [2, 3, 4, 5, 6, 7, 8],
+        [8, 9],
+        [2, 3, 4, 5, 6, 7, 8, 9, 10],
+      ][l - 1]!;
+      const a = one(T),
+        b = rnd(1, 10);
+      return { q: 'כמה זה?', html: eq(`${a} × ${b} = ?`), opts: numOpts(a * b), ans: a * b, tag: `לוח הכפל של ${a}` };
+    },
+    groups: (l) => {
+      if (l === 1) {
+        const a = rnd(2, 5),
+          b = rnd(2, 5),
+          e = one(['🍎', '⭐', '🐞', '🍓', '🎈', '🍪', '🌸']);
+        return {
+          q: `${a} קבוצות, בכל קבוצה ${b}. כמה בסך הכול?`,
+          html: `<div class="rows">${Array(a)
+            .fill(`<div>${(e + ' ').repeat(b)}</div>`)
+            .join('')}</div>`,
+          opts: numOpts(a * b, 4, 1),
+          ans: a * b,
+        };
+      }
+      if (l === 2) {
+        const a = rnd(3, 6),
+          b = rnd(2, 10);
+        return {
+          q: 'חיבור חוזר – כמה יצא?',
+          html: eq(Array(a).fill(b).join(' + ') + ' = ?'),
+          opts: numOpts(a * b, 4, 1),
+          ans: a * b,
+        };
+      }
+      const a = rnd(3, 6);
+      let b = rnd(2, 9);
+      while (a === b) b = rnd(2, 9);
+      const ans = `${a} × ${b}`;
       return {
-        q: `${a} קבוצות, בכל קבוצה ${b}. כמה בסך הכול?`,
-        html: `<div class="rows">${Array(a)
-          .fill(`<div>${(e + ' ').repeat(b)}</div>`)
-          .join('')}</div>`,
-        opts: numOpts(a * b, 4, 1),
-        ans: a * b,
-      };
-    }
-    if (l === 2) {
-      const a = rnd(3, 6),
-        b = rnd(2, 10);
-      return {
-        q: 'חיבור חוזר – כמה יצא?',
-        html: eq(Array(a).fill(b).join(' + ') + ' = ?'),
-        opts: numOpts(a * b, 4, 1),
-        ans: a * b,
-      };
-    }
-    const a = rnd(3, 6);
-    let b = rnd(2, 9);
-    while (a === b) b = rnd(2, 9);
-    const ans = `${a} × ${b}`;
-    return {
-      q: 'איזה תרגיל כפל שווה לחיבור?',
-      html: eq(Array(a).fill(b).join(' + ')),
-      opts: shuffle([ans, `${a + 1} × ${b}`, `${a} × ${b + 1}`, `${a} + ${b}`]).map((v) => ({ v, l: v })),
-      ans,
-    };
-  },
-  count: (l) => {
-    const n = rnd(1, [10, 15, 20][l - 1]),
-      e = one(['🍎', '⭐', '🐞', '🍓', '🎈', '🐟', '🌸', '🍪']);
-    return {
-      q: 'כמה יש כאן?',
-      html: `<div class="emojis">${(e + ' ').repeat(n)}</div>`,
-      opts: numOpts(n, 4, 1),
-      ans: n,
-    };
-  },
-  cmp: (l) => {
-    const m = UPTO[l - 1]!,
-      base = rnd(1, m - 12),
-      ns = new Set<number>();
-    // higher levels: the numbers sit close together
-    while (ns.size < 4) ns.add(l >= 7 ? base + rnd(0, 12) : rnd(1, m));
-    const big = Math.random() < 0.5,
-      all = [...ns];
-    return {
-      q: big ? 'איזה מספר הכי גדול?' : 'איזה מספר הכי קטן?',
-      html: '<div class="big">🐊</div>',
-      opts: shuffle(all).map((v) => ({ v, l: v })),
-      ans: big ? Math.max(...all) : Math.min(...all),
-    };
-  },
-  ten: (l) => {
-    const T = l === 1 ? 10 : l === 2 ? 20 : 100;
-    const a = l === 3 ? rnd(1, 9) * 10 : rnd(1, T - 1);
-    return { q: `כמה חסר כדי להגיע ל־${T}?`, html: eq(`${a} + ? = ${T}`), opts: numOpts(T - a), ans: T - a };
-  },
-  tens: (l) => {
-    const n = rnd(11, 99),
-      t = Math.floor(n / 10),
-      u = n % 10;
-    if (l === 1) return { q: `איזה מספר: ${t} עשרות ו־${u} יחידות?`, html: blocks(n), opts: numOpts(n, 4, 1), ans: n };
-    const askT = l === 2 || Math.random() < 0.5;
-    return {
-      q: `כמה ${askT ? 'עשרות' : 'יחידות'} יש במספר ${n}?`,
-      html: eq(n),
-      opts: numOpts(askT ? t : u, 4, 0),
-      ans: askT ? t : u,
-    };
-  },
-  clock: (l) => {
-    const a = randTime(l);
-    return {
-      q: 'מה השעה בשעון?',
-      html: clockSVG(...a),
-      opts: shuffle(timeSet(l, a)).map((t) => ({ v: fmt(...t), l: fmt(...t) })),
-      ans: fmt(...a),
-    };
-  },
-  clock2: (l) => {
-    const a = randTime(l);
-    return {
-      q: l === 3 ? `איזה שעון מראה: ${timeWords(...a)}?` : 'איזה שעון מראה את השעה?',
-      html: l === 3 ? '' : eq(fmt(...a)),
-      opts: shuffle(timeSet(l, a)).map((t) => ({ v: fmt(...t), h: clockSVG(t[0], t[1], false), clk: 1 })),
-      ans: fmt(...a),
-    };
-  },
-
-  // ---- Hebrew ----
-  letter: () => {
-    const L = pick(LETTERS, 4),
-      a = L[0];
-    return { q: `איפה האות ${LNAME[a]}?`, say: LNAME[a], html: '', opts: L.map((v) => ({ v, l: v })), ans: a };
-  },
-  order: (l) => {
-    const i = rnd(1, LETTERS.length - 3);
-    let q,
-      ans,
-      html = '';
-    if (l === 1) {
-      ans = LETTERS[i + 1];
-      q = `איזו אות באה אחרי ${LETTERS[i]}?`;
-    } else if (l === 2) {
-      ans = LETTERS[i - 1];
-      q = `איזו אות באה לפני ${LETTERS[i]}?`;
-    } else {
-      ans = LETTERS[i];
-      q = 'איזו אות חסרה?';
-      html = `<div class="big">${LETTERS[i - 1]} &nbsp;_&nbsp; ${LETTERS[i + 1]}</div>`;
-    }
-    return {
-      q,
-      html,
-      opts: shuffle([
+        q: 'איזה תרגיל כפל שווה לחיבור?',
+        html: eq(Array(a).fill(b).join(' + ')),
+        opts: shuffle([ans, `${a + 1} × ${b}`, `${a} × ${b + 1}`, `${a} + ${b}`]).map((v) => ({ v, l: v })),
         ans,
-        ...pick(
-          LETTERS.filter((x) => x !== ans),
-          3,
-        ),
-      ]).map((v) => ({ v, l: v })),
-      ans,
-    };
-  },
-  first: (l) => {
-    const w = one(WORDS);
-    const L = [
-      w[2],
-      ...pick(
-        LETTERS.filter((x) => x !== w[2]),
-        3,
-      ),
-    ];
-    return {
-      q: 'באיזו אות מתחילה המילה?',
-      say: w[1],
-      html: `<div class="big">${w[0]}</div>${l === 1 ? `<div class="q">${w[1]}</div>` : ''}`,
-      opts: shuffle(L).map((v) => ({ v, l: v })),
-      ans: w[2],
-    };
-  },
-  read: () => {
-    const w = one(WORDS);
-    const O = [
-      w,
-      ...pick(
-        WORDS.filter((x) => x !== w),
-        3,
-      ),
-    ];
-    return {
-      q: 'איזו מילה מתאימה לתמונה?',
-      html: `<div class="big">${w[0]}</div>`,
-      opts: shuffle(O).map((x) => ({ v: x[1], l: x[1], w: 1 })),
-      ans: w[1],
-    };
-  },
-  spell: (l) => {
-    let w: Word, M: ReturnType<typeof nikudMistakes>;
-    do {
-      w = Math.random() < 0.65 ? one(WINTER) : picWord(one(WORDS));
-      M = nikudMistakes(w[1]);
-    } while (M.length < 3); // a word with too few look-alike spellings cannot fill 4 options
-    const T = w[1].normalize('NFC');
-    const n = 3;
-    let pool = l === 1 ? M.filter((m) => m.t === 'L') : l === 3 ? M.filter((m) => m.t !== 'L') : M;
-    if (pool.length < n) pool = M;
-    const ds = pick(pool, n);
-    return {
-      q: l === 3 ? 'איזה ניקוד נכון?' : 'איך כותבים נכון?',
-      say: w[1],
-      html: l === 1 ? `<div class="big">${w[2]}</div>` : '<div class="big">👂</div>',
-      opts: shuffle([{ v: T, l: T, w: 1 }, ...ds.map((d) => ({ v: d.w, l: d.w, w: 1, why: d.why }))]),
-      ans: T,
-    };
-  },
-  pos: () => {
-    const cats: Record<Pos, string[]> = { n: NOUN, v: VERB, a: ADJ },
-      K: Pos[] = ['n', 'v', 'a'];
-    const k = one(K),
-      w = one(cats[k]),
-      others = new Set<string>();
-    while (others.size < 3) others.add(one(cats[one(K.filter((x) => x !== k))]));
-    return {
-      q: `איזו מילה היא ${POSN[k]}?`,
-      html: '',
-      opts: shuffle([w, ...others]).map((v) => ({ v, l: v, w: 1 })),
-      ans: w,
-    };
-  },
-  comp: () => {
-    const T = one(TEXTS),
-      Q = one(T[1]);
-    return {
-      q: Q[0],
-      say: T[0],
-      noAuto: 1,
-      html: `<div class="passage">${T[0]}</div>`,
-      opts: quizOpts(Q, T[1]),
-      ans: Q[1],
-    };
-  },
-
-  // ---- English ----
-  abcCase: () => {
-    const L = pick(ABC, 4).map((x) => x[0]),
-      a = L[0];
-    const up = Math.random() < 0.5;
-    return {
-      q: up ? 'מצאו את האות הקטנה של:' : 'מצאו את האות הגדולה של:',
-      html: `<div class="big en">${up ? a : a.toLowerCase()}</div>`,
-      opts: L.map((x) => ({ v: x, l: up ? x.toLowerCase() : x, en: 1 })),
-      ans: a,
-      say: a,
-      lang: 'en',
-    };
-  },
-  abcHear: () => {
-    const L = pick(ABC, 4).map((x) => x[0]);
-    return {
-      q: 'איזו אות שמעתם?',
-      html: '<div class="big">👂</div>',
-      say: L[0],
-      lang: 'en',
-      opts: shuffle(L).map((x) => ({ v: x, l: x, en: 1 })),
-      ans: L[0],
-    };
-  },
-  abcFirst: (l) => {
-    const w = one(ABC);
-    const L = [
-      w[0],
-      ...pick(
-        ABC.filter((x) => x !== w),
-        3,
-      ).map((x) => x[0]),
-    ];
-    return {
-      q: 'באיזו אות מתחילה המילה באנגלית?',
-      say: w[1],
-      lang: 'en',
-      html: `<div class="big">${w[2]}</div>${l === 1 ? `<div class="q en">${w[1]}</div>` : ''}`,
-      opts: shuffle(L).map((x) => ({ v: x, l: x, en: 1 })),
-      ans: w[0],
-    };
-  },
-  vPic: () => {
-    const w = one(VOCAB),
-      O = [
-        w,
-        ...pick(
-          VOCAB.filter((x) => x !== w),
-          3,
-        ),
-      ];
-    return {
-      q: 'איך אומרים באנגלית?',
-      html: `<div class="big">${w[2]}</div>`,
-      opts: shuffle(O).map((x) => ({ v: x[0], l: x[0], w: 1, en: 1 })),
-      ans: w[0],
-    };
-  },
-  vHeb: () => {
-    const w = one(VOCAB),
-      O = [
-        w,
-        ...pick(
-          VOCAB.filter((x) => x !== w),
-          3,
-        ),
-      ];
-    return {
-      q: 'מה הפירוש בעברית?',
-      say: w[0],
-      lang: 'en',
-      html: `<div class="big en">${w[0]}</div>`,
-      opts: shuffle(O).map((x) => ({ v: x[1], l: x[1], w: 1 })),
-      ans: w[1],
-    };
-  },
-  vHear: () => {
-    const w = one(VOCAB),
-      O = [
-        w,
-        ...pick(
-          VOCAB.filter((x) => x !== w),
-          3,
-        ),
-      ];
-    return {
-      q: 'מה שמעתם?',
-      say: w[0],
-      lang: 'en',
-      html: '<div class="big">👂</div>',
-      opts: shuffle(O).map((x) => ({ v: x[0], l: x[2], emo: 1 })),
-      ans: w[0],
-    };
-  },
-  colWord: () => {
-    const c = one(COLORS),
-      O = [
-        c,
-        ...pick(
-          COLORS.filter((x) => x !== c),
-          3,
-        ),
-      ];
-    return {
-      q: 'איזה צבע זה באנגלית?',
-      html: `<div class="swatch" style="background:${c[2]}"></div>`,
-      opts: shuffle(O).map((x) => ({ v: x[0], l: x[0], w: 1, en: 1 })),
-      ans: c[0],
-    };
-  },
-  colPick: () => {
-    const c = one(COLORS),
-      O = [
-        c,
-        ...pick(
-          COLORS.filter((x) => x !== c),
-          3,
-        ),
-      ];
-    return {
-      q: 'מצאו את הצבע:',
-      say: c[0],
-      lang: 'en',
-      html: `<div class="big en">${c[0]}</div>`,
-      opts: shuffle(O).map((x) => ({ v: x[0], h: `<span class="dot" style="background:${x[2]}"></span>` })),
-      ans: c[0],
-    };
-  },
-  numWord: () => {
-    const n = rnd(1, 10),
-      O = [
-        n,
-        ...pick(
-          [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((x) => x !== n),
-          3,
-        ),
-      ];
-    if (Math.random() < 0.5)
+      };
+    },
+    count: (l) => {
+      const n = rnd(1, [10, 15, 20][l - 1]),
+        e = one(['🍎', '⭐', '🐞', '🍓', '🎈', '🐟', '🌸', '🍪']);
       return {
-        q: 'איך כותבים את המספר באנגלית?',
+        q: 'כמה יש כאן?',
+        html: `<div class="emojis">${(e + ' ').repeat(n)}</div>`,
+        opts: numOpts(n, 4, 1),
+        ans: n,
+      };
+    },
+    cmp: (l) => {
+      const m = UPTO[l - 1]!,
+        base = rnd(1, m - 12),
+        ns = new Set<number>();
+      // higher levels: the numbers sit close together
+      while (ns.size < 4) ns.add(l >= 7 ? base + rnd(0, 12) : rnd(1, m));
+      const big = Math.random() < 0.5,
+        all = [...ns];
+      return {
+        q: big ? 'איזה מספר הכי גדול?' : 'איזה מספר הכי קטן?',
+        html: '<div class="big">🐊</div>',
+        opts: shuffle(all).map((v) => ({ v, l: v })),
+        ans: big ? Math.max(...all) : Math.min(...all),
+      };
+    },
+    ten: (l) => {
+      const T = l === 1 ? 10 : l === 2 ? 20 : 100;
+      const a = l === 3 ? rnd(1, 9) * 10 : rnd(1, T - 1);
+      return { q: `כמה חסר כדי להגיע ל־${T}?`, html: eq(`${a} + ? = ${T}`), opts: numOpts(T - a), ans: T - a };
+    },
+    tens: (l) => {
+      const n = rnd(11, 99),
+        t = Math.floor(n / 10),
+        u = n % 10;
+      if (l === 1)
+        return { q: `איזה מספר: ${t} עשרות ו־${u} יחידות?`, html: blocks(n), opts: numOpts(n, 4, 1), ans: n };
+      const askT = l === 2 || Math.random() < 0.5;
+      return {
+        q: `כמה ${askT ? 'עשרות' : 'יחידות'} יש במספר ${n}?`,
         html: eq(n),
+        opts: numOpts(askT ? t : u, 4, 0),
+        ans: askT ? t : u,
+      };
+    },
+    clock: (l) => {
+      const a = randTime(l);
+      return {
+        q: 'מה השעה בשעון?',
+        html: clockSVG(...a),
+        opts: shuffle(timeSet(l, a)).map((t) => ({ v: fmt(...t), l: fmt(...t) })),
+        ans: fmt(...a),
+      };
+    },
+    clock2: (l) => {
+      const a = randTime(l);
+      return {
+        q: l === 3 ? `איזה שעון מראה: ${timeWords(...a)}?` : 'איזה שעון מראה את השעה?',
+        html: l === 3 ? '' : eq(fmt(...a)),
+        opts: shuffle(timeSet(l, a)).map((t) => ({ v: fmt(...t), h: clockSVG(t[0], t[1], false), clk: 1 })),
+        ans: fmt(...a),
+      };
+    },
+
+    // ---- Hebrew ----
+    letter: () => {
+      const L = pick(LETTERS, 4),
+        a = L[0];
+      return { q: `איפה האות ${LNAME[a]}?`, say: LNAME[a], html: '', opts: L.map((v) => ({ v, l: v })), ans: a };
+    },
+    order: (l) => {
+      const i = rnd(1, LETTERS.length - 3);
+      let q,
+        ans,
+        html = '';
+      if (l === 1) {
+        ans = LETTERS[i + 1];
+        q = `איזו אות באה אחרי ${LETTERS[i]}?`;
+      } else if (l === 2) {
+        ans = LETTERS[i - 1];
+        q = `איזו אות באה לפני ${LETTERS[i]}?`;
+      } else {
+        ans = LETTERS[i];
+        q = 'איזו אות חסרה?';
+        html = `<div class="big">${LETTERS[i - 1]} &nbsp;_&nbsp; ${LETTERS[i + 1]}</div>`;
+      }
+      return {
+        q,
+        html,
+        opts: shuffle([
+          ans,
+          ...pick(
+            LETTERS.filter((x) => x !== ans),
+            3,
+          ),
+        ]).map((v) => ({ v, l: v })),
+        ans,
+      };
+    },
+    first: (l) => {
+      const w = one(WORDS);
+      const L = [
+        w[2],
+        ...pick(
+          LETTERS.filter((x) => x !== w[2]),
+          3,
+        ),
+      ];
+      return {
+        q: 'באיזו אות מתחילה המילה?',
+        say: w[1],
+        html: `<div class="big">${w[0]}</div>${l === 1 ? `<div class="q">${w[1]}</div>` : ''}`,
+        opts: shuffle(L).map((v) => ({ v, l: v })),
+        ans: w[2],
+      };
+    },
+    read: () => {
+      const w = one(WORDS);
+      const O = [
+        w,
+        ...pick(
+          WORDS.filter((x) => x !== w),
+          3,
+        ),
+      ];
+      return {
+        q: 'איזו מילה מתאימה לתמונה?',
+        html: `<div class="big">${w[0]}</div>`,
+        opts: shuffle(O).map((x) => ({ v: x[1], l: x[1], w: 1 })),
+        ans: w[1],
+      };
+    },
+    spell: (l) => {
+      let w: Word, M: ReturnType<typeof nikudMistakes>;
+      do {
+        w = Math.random() < 0.65 ? one(WINTER) : picWord(one(WORDS));
+        M = nikudMistakes(w[1]);
+      } while (M.length < 3); // a word with too few look-alike spellings cannot fill 4 options
+      const T = w[1].normalize('NFC');
+      const n = 3;
+      let pool = l === 1 ? M.filter((m) => m.t === 'L') : l === 3 ? M.filter((m) => m.t !== 'L') : M;
+      if (pool.length < n) pool = M;
+      const ds = pick(pool, n);
+      return {
+        q: l === 3 ? 'איזה ניקוד נכון?' : 'איך כותבים נכון?',
+        say: w[1],
+        html: l === 1 ? `<div class="big">${w[2]}</div>` : '<div class="big">👂</div>',
+        opts: shuffle([{ v: T, l: T, w: 1 }, ...ds.map((d) => ({ v: d.w, l: d.w, w: 1, why: d.why }))]),
+        ans: T,
+      };
+    },
+    pos: () => {
+      const cats: Record<Pos, string[]> = { n: NOUN, v: VERB, a: ADJ },
+        K: Pos[] = ['n', 'v', 'a'];
+      const k = one(K),
+        w = one(cats[k]),
+        others = new Set<string>();
+      while (others.size < 3) others.add(one(cats[one(K.filter((x) => x !== k))]));
+      return {
+        q: `איזו מילה היא ${POSN[k]}?`,
+        html: '',
+        opts: shuffle([w, ...others]).map((v) => ({ v, l: v, w: 1 })),
+        ans: w,
+      };
+    },
+    comp: () => {
+      const T = one(TEXTS),
+        Q = one(T[1]);
+      return {
+        q: Q[0],
+        say: T[0],
+        noAuto: 1,
+        html: `<div class="passage">${T[0]}</div>`,
+        opts: quizOpts(Q, T[1]),
+        ans: Q[1],
+      };
+    },
+
+    // ---- English ----
+    abcCase: () => {
+      const L = pick(ABC, 4).map((x) => x[0]),
+        a = L[0];
+      const up = Math.random() < 0.5;
+      return {
+        q: up ? 'מצאו את האות הקטנה של:' : 'מצאו את האות הגדולה של:',
+        html: `<div class="big en">${up ? a : a.toLowerCase()}</div>`,
+        opts: L.map((x) => ({ v: x, l: up ? x.toLowerCase() : x, en: 1 })),
+        ans: a,
+        say: a,
+        lang: 'en',
+      };
+    },
+    abcHear: () => {
+      const L = pick(ABC, 4).map((x) => x[0]);
+      return {
+        q: 'איזו אות שמעתם?',
+        html: '<div class="big">👂</div>',
+        say: L[0],
+        lang: 'en',
+        opts: shuffle(L).map((x) => ({ v: x, l: x, en: 1 })),
+        ans: L[0],
+      };
+    },
+    abcFirst: (l) => {
+      const w = one(ABC);
+      const L = [
+        w[0],
+        ...pick(
+          ABC.filter((x) => x !== w),
+          3,
+        ).map((x) => x[0]),
+      ];
+      return {
+        q: 'באיזו אות מתחילה המילה באנגלית?',
+        say: w[1],
+        lang: 'en',
+        html: `<div class="big">${w[2]}</div>${l === 1 ? `<div class="q en">${w[1]}</div>` : ''}`,
+        opts: shuffle(L).map((x) => ({ v: x, l: x, en: 1 })),
+        ans: w[0],
+      };
+    },
+    vPic: () => {
+      const w = one(VOCAB),
+        O = [
+          w,
+          ...pick(
+            VOCAB.filter((x) => x !== w),
+            3,
+          ),
+        ];
+      return {
+        q: 'איך אומרים באנגלית?',
+        html: `<div class="big">${w[2]}</div>`,
+        opts: shuffle(O).map((x) => ({ v: x[0], l: x[0], w: 1, en: 1 })),
+        ans: w[0],
+      };
+    },
+    vHeb: () => {
+      const w = one(VOCAB),
+        O = [
+          w,
+          ...pick(
+            VOCAB.filter((x) => x !== w),
+            3,
+          ),
+        ];
+      return {
+        q: 'מה הפירוש בעברית?',
+        say: w[0],
+        lang: 'en',
+        html: `<div class="big en">${w[0]}</div>`,
+        opts: shuffle(O).map((x) => ({ v: x[1], l: x[1], w: 1 })),
+        ans: w[1],
+      };
+    },
+    vHear: () => {
+      const w = one(VOCAB),
+        O = [
+          w,
+          ...pick(
+            VOCAB.filter((x) => x !== w),
+            3,
+          ),
+        ];
+      return {
+        q: 'מה שמעתם?',
+        say: w[0],
+        lang: 'en',
+        html: '<div class="big">👂</div>',
+        opts: shuffle(O).map((x) => ({ v: x[0], l: x[2], emo: 1 })),
+        ans: w[0],
+      };
+    },
+    colWord: () => {
+      const c = one(COLORS),
+        O = [
+          c,
+          ...pick(
+            COLORS.filter((x) => x !== c),
+            3,
+          ),
+        ];
+      return {
+        q: 'איזה צבע זה באנגלית?',
+        html: `<div class="swatch" style="background:${c[2]}"></div>`,
+        opts: shuffle(O).map((x) => ({ v: x[0], l: x[0], w: 1, en: 1 })),
+        ans: c[0],
+      };
+    },
+    colPick: () => {
+      const c = one(COLORS),
+        O = [
+          c,
+          ...pick(
+            COLORS.filter((x) => x !== c),
+            3,
+          ),
+        ];
+      return {
+        q: 'מצאו את הצבע:',
+        say: c[0],
+        lang: 'en',
+        html: `<div class="big en">${c[0]}</div>`,
+        opts: shuffle(O).map((x) => ({ v: x[0], h: `<span class="dot" style="background:${x[2]}"></span>` })),
+        ans: c[0],
+      };
+    },
+    numWord: () => {
+      const n = rnd(1, 10),
+        O = [
+          n,
+          ...pick(
+            [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((x) => x !== n),
+            3,
+          ),
+        ];
+      if (Math.random() < 0.5)
+        return {
+          q: 'איך כותבים את המספר באנגלית?',
+          html: eq(n),
+          opts: shuffle(O).map((x) => ({ v: x, l: NUMS[x], w: 1, en: 1 })),
+          ans: n,
+        };
+      return {
+        q: 'איזה מספר זה?',
+        say: NUMS[n],
+        lang: 'en',
+        html: `<div class="big en">${NUMS[n]}</div>`,
+        opts: shuffle(O).map((x) => ({ v: x, l: x })),
+        ans: n,
+      };
+    },
+    numCount: () => {
+      const n = rnd(1, 10),
+        e = one(['🍎', '⭐', '🐞', '🎈', '🐟']),
+        O = [
+          n,
+          ...pick(
+            [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((x) => x !== n),
+            3,
+          ),
+        ];
+      return {
+        q: 'How many? כמה יש?',
+        html: `<div class="emojis">${(e + ' ').repeat(n)}</div>`,
         opts: shuffle(O).map((x) => ({ v: x, l: NUMS[x], w: 1, en: 1 })),
         ans: n,
       };
-    return {
-      q: 'איזה מספר זה?',
-      say: NUMS[n],
-      lang: 'en',
-      html: `<div class="big en">${NUMS[n]}</div>`,
-      opts: shuffle(O).map((x) => ({ v: x, l: x })),
-      ans: n,
-    };
-  },
-  numCount: () => {
-    const n = rnd(1, 10),
-      e = one(['🍎', '⭐', '🐞', '🎈', '🐟']),
-      O = [
-        n,
-        ...pick(
-          [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((x) => x !== n),
-          3,
-        ),
-      ];
-    return {
-      q: 'How many? כמה יש?',
-      html: `<div class="emojis">${(e + ' ').repeat(n)}</div>`,
-      opts: shuffle(O).map((x) => ({ v: x, l: NUMS[x], w: 1, en: 1 })),
-      ans: n,
-    };
-  },
+    },
 
-  // ---- Tanakh ----
-  dayWhat: () => {
-    const d = rnd(0, 6),
-      O = [
-        d,
-        ...pick(
-          [0, 1, 2, 3, 4, 5, 6].filter((x) => x !== d),
-          3,
-        ),
-      ];
-    return {
-      q: `מָה הָיָה בַּיּוֹם ${ORD[d]}?`,
-      html: `<div class="big">📜</div>`,
-      opts: shuffle(O).map((x) => ({ v: x, l: `${DAYS[x].e} ${DAYS[x].s}`, w: 1 })),
-      ans: d,
-    };
+    // ---- Tanakh ----
+    dayWhat: () => {
+      const d = rnd(0, 6),
+        O = [
+          d,
+          ...pick(
+            [0, 1, 2, 3, 4, 5, 6].filter((x) => x !== d),
+            3,
+          ),
+        ];
+      return {
+        q: `מָה הָיָה בַּיּוֹם ${ORD[d]}?`,
+        html: `<div class="big">📜</div>`,
+        opts: shuffle(O).map((x) => ({ v: x, l: `${DAYS[x].e} ${DAYS[x].s}`, w: 1 })),
+        ans: d,
+      };
+    },
+    dayWhich: () => {
+      const d = rnd(0, 6),
+        O = [
+          d,
+          ...pick(
+            [0, 1, 2, 3, 4, 5, 6].filter((x) => x !== d),
+            3,
+          ),
+        ];
+      return {
+        q: DAYS[d].which,
+        html: `<div class="big">${DAYS[d].e}</div>`,
+        opts: shuffle(O).map((x) => ({ v: x, l: `בַּיּוֹם ${ORD[x]}`, w: 1 })),
+        ans: d,
+      };
+    },
   },
-  dayWhich: () => {
-    const d = rnd(0, 6),
-      O = [
-        d,
-        ...pick(
-          [0, 1, 2, 3, 4, 5, 6].filter((x) => x !== d),
-          3,
-        ),
-      ];
-    return {
-      q: DAYS[d].which,
-      html: `<div class="big">${DAYS[d].e}</div>`,
-      opts: shuffle(O).map((x) => ({ v: x, l: `בַּיּוֹם ${ORD[x]}`, w: 1 })),
-      ans: d,
-    };
+  {
+    set(gens, k: string, g: QGen) {
+      if (k in gens) throw new Error(`generator "${k}" defined twice`);
+      gens[k] = g;
+      return true;
+    },
   },
-};
+);
 function storyGen(key: string): QGen {
   return () => {
     const S = STORIES[key]!,
@@ -595,8 +611,7 @@ export const optsHTML = (opts: QOption[]) =>
     )
     .join('');
 /** The face of an answer option: its picture, a word, or a math expression. */
-const optLabel = (o: QOption): string =>
-  o.h || (o.w || o.emo ? esc(o.l) : `<span class="eq">${esc(o.l)}</span>`);
+const optLabel = (o: QOption): string => o.h || (o.w || o.emo ? esc(o.l) : `<span class="eq">${esc(o.l)}</span>`);
 export const spk = (t: string, lang = 'he', cls = 'say') =>
   `<button class="${cls}" data-say="${esc(t)}" data-lang="${lang}">🔊</button>`;
 /** "Learn" pages by topic id: fill the element with an explanation and examples. */
@@ -721,7 +736,7 @@ export const L_: Record<string, (el: HTMLElement) => void> = {
     let h = 3,
       m = 0;
     const draw = () => {
-      el.innerHTML = `<div class="tip">🕒 <b>המחוג הקצר</b> מראה את השעה. <b style="color:#ff5c6c">המחוג הארוך</b> מראה את הדקות.<br>כשהארוך על 12 – שעה עגולה. על 6 – וחצי. על 3 – ורבע. על 9 – רבע ל...</div>
+      el.innerHTML = `<div class="tip">🕒 <b>המחוג הקצר</b> מראה את השעה. <b style="color:#a8442f">המחוג הארוך</b> מראה את הדקות.<br>כשהארוך על 12 – שעה עגולה. על 6 – וחצי. על 3 – ורבע. על 9 – רבע ל...</div>
   ${clockSVG(h, m)}${eq(fmt(h, m))}<div class="tip big2">${timeWords(h, m)} ${spk(timeWords(h, m))}</div>
   <div class="lab"><button class="btn2 alt" data-x="h-">⏪ שעה</button><button class="btn2 alt" data-x="m-">◀ 5 דקות</button><button class="btn2" data-x="m+">5 דקות ▶</button><button class="btn2" data-x="h+">שעה ⏩</button></div>`;
       el.querySelectorAll<HTMLElement>('[data-x]').forEach(
@@ -791,7 +806,7 @@ export const L_: Record<string, (el: HTMLElement) => void> = {
       box('n', '#3b82f6', 'שֵׁם שֶׁל דָּבָר, אָדָם, חַיָּה אוֹ מָקוֹם. אֶפְשָׁר לִשְׁאֹל: <b>מִי? מָה?</b>', NOUN) +
       box('v', '#ef4444', 'מָה עוֹשִׂים – פְּעֻלָּה. אֶפְשָׁר לִשְׁאֹל: <b>מָה הוּא עוֹשֶׂה?</b>', VERB) +
       box('a', '#22c55e', 'מְתָאֵר אֵיךְ מַשֶּׁהוּ נִרְאֶה אוֹ מַרְגִּישׁ. אֶפְשָׁר לִשְׁאֹל: <b>אֵיךְ? אֵיזֶה?</b>', ADJ) +
-      `<div class="tip">דֻּגְמָה: <b style="color:#3b82f6">הַכֶּלֶב</b> <b style="color:#22c55e">הַגָּדוֹל</b> <b style="color:#ef4444">רָץ</b>.</div>`;
+      `<div class="tip">דֻּגְמָה: <b style="color:#1f4f9a">הַכֶּלֶב</b> <b style="color:#2f6b1f">הַגָּדוֹל</b> <b style="color:#b0262a">רָץ</b>.</div>`;
   },
   comp(el) {
     el.innerHTML = `<div class="tip">📚 טִיפִּים לַהֲבָנַת הַנִּקְרָא:<br>1. קוֹרְאִים אֶת הַסִּפּוּר לְאַט.<br>2. קוֹרְאִים אֶת הַשְּׁאֵלָה.<br>3. מְחַפְּשִׂים אֶת הַתְּשׁוּבָה בְּתוֹךְ הַסִּפּוּר.</div>${TEXTS.map((t) => `<div class="passage">${t[0]} ${spk(t[0])}</div>`).join('')}`;
@@ -853,7 +868,9 @@ export const SUBJECTS: Subject[] = [
     t: 'זמן',
     ic: '⏰',
     c: '#0ea5e9',
-    topics: [{ id: 'clock', t: 'השעון', ic: '⏰', d: 'קוראים שעון', learn: L_.clock, g: ['clock', 'clock2'] }],
+    topics: [
+      { id: 'clock', t: 'השעון', ic: '⏰', d: 'קוראים שעון', gr: [1, 5], learn: L_.clock, g: ['clock', 'clock2'] },
+    ],
   },
   // money topics join in money.ts
   { id: 'fin', t: 'חינוך פיננסי', ic: '💰', c: '#eab308', topics: [] },
@@ -909,6 +926,8 @@ G_.eden = storyGen('eden');
 G_.noah = storyGen('noah');
 G_.babel = storyGen('babel');
 export const SUB: Record<string, Subject> = Object.fromEntries(SUBJECTS.map((s) => [s.id, s]));
+/** Subjects that open from a card inside another subject rather than from a door: time, money and thinking live in maths. */
+export const PART_OF: Record<string, string> = { time: 'math', fin: 'math', logic: 'math' };
 
 /* ===================== writing (typing) with nikud ===================== */
 export const NIKUD = [
@@ -996,13 +1015,15 @@ L_.write = (el) => {
  <h3>סִימָנֵי הַנִּקּוּד</h3><div class="cards">${NIKUD.map((n) => `<div class="wcard"><span class="nkbig">${n[2]}</span><b>${n[1]}</b></div>`).join('')}</div>
  <div class="tip">💡 <b>וּ</b> (שׁוּרוּק) = ו + דָּגֵשׁ. &nbsp; <b>וֹ</b> (חוֹלָם מָלֵא) = ו + חוֹלָם.</div>`;
 };
+/** Dictation: the word is only heard, with no picture to lean on. */
+G_.dictate = (l) => ({ ...G_.write!(l), q: 'הכתבה: שומעים וכותבים', html: '<div class="big">👂</div>' });
 SUB.heb.topics.splice(3, 0, {
   id: 'write',
   t: 'כותבים לבד',
   ic: '⌨️',
   d: 'כתיבה – גם עם ניקוד',
   learn: L_.write,
-  g: ['write'],
+  g: ['write', 'dictate'],
 });
 
 /* ===== nikud-aware spelling mistakes: letters (L), vowels (V), ktiv male/haser (K) ===== */

@@ -40,6 +40,10 @@ jobs:
       - run: npm run build
       - name: Phone smoke test (Playwright, Pixel 5)
         run: npx playwright install --with-deps chromium && node tests/smoke.mjs
+      - name: Tablet, computer and small-phone screens
+        run: node tests/devices.mjs
+      - name: Full-site tour with coverage
+        run: node tests/tour.mjs
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main'
         with:

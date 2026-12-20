@@ -10,18 +10,14 @@ import ENGLISH from 'an-array-of-english-words' with { type: 'json' };
 import { checkWord, words } from '../../tools/nikud.ts';
 import type { Question } from '../../src/types.ts';
 
-// The app draws effects on a canvas and fetches the word list when it loads; give it quiet stand-ins.
-HTMLCanvasElement.prototype.getContext = (() => new Proxy({}, { get: () => () => {} })) as never;
-globalThis.fetch = (() => new Promise(() => {})) as never;
-await import('../../src/app.ts');
+await import('./quiet-app.ts');
 await (await import('../../src/knowledge.ts')).loadContent();
-await import('../../src/library.ts');
 const { G_, SUBJECTS, ask } = await import('../../src/games.ts');
 const { ABC, COLORS, NUMS, STORIES, TEXTS, VOCAB, WORDS } = await import('../../src/data.ts');
 
 const RUNS = 50;
 /** Games that show misspelled or half words on purpose ("which is spelled right?", "which letter is missing?"). */
-const ON_PURPOSE = new Set(['spell', 'missing']);
+const ON_PURPOSE = new Set(['spell', 'missing', 'ksyl']);
 const DICT = new Set(ENGLISH);
 
 const strip = (h: string) => h.replace(/<[^>]*>/g, ' ').replace(/&[a-z]+;|&#\d+;/g, ' ');
@@ -117,5 +113,14 @@ describe('all Hebrew text in the site', () => {
   );
   it.each(files)('%s: nikud is spelled right', (f) => {
     expect(nikudErrors(readFileSync(f, 'utf8'))).toEqual([]);
+  });
+});
+
+describe('topics', () => {
+  it('every topic, Shvilim books included, practises generators that exist', () => {
+    const missing = SUBJECTS.flatMap((s) =>
+      s.topics.flatMap((t) => t.g.filter((g) => !G_[g]).map((g) => `${s.id}-${t.id}: ${g}`)),
+    );
+    expect(missing).toEqual([]);
   });
 });

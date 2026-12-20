@@ -30,9 +30,9 @@ const load = (): Report[] => {
 };
 const store = (r: Report[]) => localStorage.setItem(KEY, JSON.stringify(r.slice(-50)));
 
-/** Screens whose content can be wrong: the question games, portions and videos (not the menus). */
+/** Screens whose content can be wrong: the question games (not the menus). */
 export const flagHTML = () =>
-  /^#(game|balloons|speed|parashot|parasha-\d+|video-[\w-]+)$/.test(location.hash)
+  /^#(game|balloons|speed)$/.test(location.hash)
     ? '<button class="mute" data-flag aria-label="מצאתי טעות">🚩</button>'
     : '';
 

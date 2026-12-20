@@ -2,9 +2,7 @@
 /** The 4×4 sudoku: a real sudoku, and the marked cell can be worked out from what is shown. */
 import { expect, it } from 'vitest';
 
-HTMLCanvasElement.prototype.getContext = (() => new Proxy({}, { get: () => () => {} })) as never;
-globalThis.fetch = (() => new Promise(() => {})) as never;
-await import('../../src/app.ts');
+await import('./quiet-app.ts');
 const { G_ } = await import('../../src/games.ts');
 
 const box = (k: number) => ((k >> 3) << 1) | ((k & 3) >> 1);

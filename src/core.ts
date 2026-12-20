@@ -7,6 +7,8 @@ interface Store {
   players: Player[];
   cur: number;
   mute?: boolean;
+  /** bedtime: dim colours, no sound effects or motion, stories first */
+  quiet?: boolean;
   /** text size for the whole site (1 = normal) */
   zoom?: number;
   /** accessibility settings (see a11y.ts) */
@@ -37,7 +39,6 @@ for (const p of S.players) {
   p.hist ??= [];
   p.album ??= [];
   p.squishies ??= [];
-  p.dumplings ??= [];
   if (typeof p.coins !== 'number') p.coins = 0;
 }
 /** Recently asked questions, so the same one does not come back too soon. */
@@ -49,12 +50,17 @@ export function saveRecent() {
   store('hmf_recent', RECENT);
 }
 export const me = (): Player | undefined => S.players[S.cur];
-export const isMuted = (): boolean => !!S.mute;
+export const isMuted = (): boolean => !!(S.mute || S.quiet);
+/** Bedtime mode on or off. */
+export function setQuiet(on = !!S.quiet) {
+  S.quiet = on;
+  document.documentElement.classList.toggle('quiet', on);
+}
 /** Apply the saved text size (the whole page scales, layout included). */
 /** Timed games run twice as long with the "more time" setting. */
 export const slowX = () => (S.a11y?.slow ? 2 : 1);
 /** No moving effects: the "stop animations" setting or the device's reduce-motion setting. */
-export const still = () => !!S.a11y?.still || matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const still = () => !!S.a11y?.still || !!S.quiet || matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function applyZoom(z = S.zoom ?? 1) {
   S.zoom = z;
   document.documentElement.style.zoom = String(z);
@@ -64,7 +70,7 @@ export function applyZoom(z = S.zoom ?? 1) {
 type Hist = Player['hist'][number] & { g?: string };
 const OLD_MATH = 'add sub mul count cmp ten groups carry clock clock2';
 /** Subject of a history entry (old entries only stored the game id). */
-export const subOf = (h: Hist): string => h.sub || (OLD_MATH.includes(h.g ?? '-') ? 'math' : 'heb');
+const subOf = (h: Hist): string => h.sub || (OLD_MATH.includes(h.g ?? '-') ? 'math' : 'heb');
 /** Average score of the last 10 rounds (in one subject, or all). */
 export function grade(p: Player, sub?: string): number | null {
   const h = (p.hist as Hist[]).filter((x) => !sub || subOf(x) === sub).slice(-10);
@@ -76,7 +82,7 @@ let ac: AudioContext | undefined;
 type Note = [freq: number, dur: number, type?: OscillatorType];
 /** Play a short melody of synthesized notes (silent when muted). */
 export function tone(seq: Note[]) {
-  if (S.mute) return;
+  if (isMuted()) return;
   try {
     ac ??= new AudioContext();
     if (ac.state === 'suspended') void ac.resume();
@@ -93,6 +99,41 @@ export function tone(seq: Note[]) {
       o.stop(t + d);
       t += d * 0.85;
     }
+  } catch {
+    /* no audio on this device */
+  }
+}
+
+/** A soft knock on wood, for every press. */
+/** Each subject's piece of wood knocks in its own voice: [start, end] pitch in Hz. */
+const WOOD: Record<string, [number, number]> = {
+  math: [520, 220],
+  heb: [380, 170],
+  eng: [640, 260],
+  tanakh: [290, 130],
+  sci: [470, 200],
+  mol: [340, 150],
+  logic: [600, 250],
+  time: [560, 240],
+  fin: [440, 190],
+};
+export function tok() {
+  if (isMuted()) return;
+  try {
+    ac ??= new AudioContext();
+    if (ac.state === 'suspended') void ac.resume();
+    const t = ac.currentTime,
+      o = ac.createOscillator(),
+      g = ac.createGain();
+    o.type = 'triangle';
+    const [hi, lo] = WOOD[location.hash.slice(1).split('-')[0]!] ?? [420, 180];
+    o.frequency.setValueAtTime(hi, t);
+    o.frequency.exponentialRampToValueAtTime(lo, t + 0.05);
+    g.gain.setValueAtTime(0.12, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+    o.connect(g).connect(ac.destination);
+    o.start(t);
+    o.stop(t + 0.08);
   } catch {
     /* no audio on this device */
   }
@@ -188,9 +229,16 @@ export const praise = (): string =>
     'מושלם!',
   ]);
 
+/* ---------------- school stage ---------------- */
+export const GRADES = ['טרום חובה', 'גן חובה', 'כיתה א׳', 'כיתה ב׳', 'כיתה ג׳', 'כיתה ד׳'];
+/** The child's school stage (0 pre-K … 5 grade 4); players from before stages are in grade 2. */
+export const grOf = (p = me()): number => p?.gr ?? 3;
+
 /* ---------------- adaptive level (1.00 – 10.99 per topic and game) ---------------- */
 const MAX_LV = 10;
-export const lvGet = (key: string): number => me()?.lv?.[key] || 1;
+/** Older children start a new topic a few levels up. */
+const START = [1, 1, 1, 1, 3, 5];
+export const lvGet = (key: string): number => me()?.lv?.[key] || START[grOf()]!;
 /** Level to play now: the fraction is the chance of the next level up. */
 export const lvPick = (x: number): number =>
   Math.min(MAX_LV, Math.floor(x) + (Math.random() < x - Math.floor(x) ? 1 : 0));
@@ -204,7 +252,9 @@ export function lvAdj(key: string, ok: boolean) {
   p.lv[key] = next;
   if (Math.floor(next) > Math.floor(old))
     setTimeout(() => {
-      toast(`⬆️ ${gx('עָלִיתָ', 'עָלִית')} לְשָׁלָב ${Math.floor(next)} ${stageOf(next)[0]}`, 'fire');
+      // a topic (subject-topic, not a game mode) that reaches level 5 earns a sticker
+      const sticker = Math.floor(next) === 5 && key.split('-').length === 2 ? ' 🏅 מדבקה חדשה!' : '';
+      toast(`⬆️ ${gx('עָלִיתָ', 'עָלִית')} לְשָׁלָב ${Math.floor(next)} ${stageOf(next)[0]}${sticker}`, 'fire');
       tone([
         [523, 0.1],
         [784, 0.1],

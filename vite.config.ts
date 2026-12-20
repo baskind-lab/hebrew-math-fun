@@ -66,15 +66,20 @@ export default defineConfig({
       },
       workbox: {
         // Scripts, styles and words are cached up front so the app opens offline too; the install icons
-        // are cached only once they are actually used.
-        globPatterns: ['**/*.{js,css,html,svg,json}'],
-        globIgnores: ['**/e2e-hooks-*.js'],
+        // and the 3D library (only the shapes pages use it) are cached once they are actually used.
+        globPatterns: ['**/*.{js,css,html,svg,json,webp}'],
+        globIgnores: ['**/e2e-hooks-*.js', '**/solids3d-*.js'],
         navigateFallback: 'index.html',
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.endsWith('/words.json'),
             handler: 'NetworkFirst',
             options: { cacheName: 'words' },
+          },
+          {
+            urlPattern: ({ url }) => /\/solids3d-[\w-]+\.js$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'solids3d' },
           },
           {
             urlPattern: ({ url }) => /\.woff2?$/.test(url.pathname),

@@ -1,0 +1,456 @@
+/** Grades 3–4, after the Ministry of Education curriculum: big numbers, ×/÷, order of operations, fractions, area,
+ *  roots and word families, reading without nikud, and first English sentences. */
+import type { QGen, QOption } from './types.ts';
+import { eq, numOpts, one, pick, quizOpts, rnd, shuffle } from './util.ts';
+import { TEXTS, VOCAB, WORDS } from './data.ts';
+import { G_, SUB } from './games.ts';
+import { GL } from './progress.ts';
+import { grOf } from './core.ts';
+
+const n2 = (n: number) => n.toLocaleString('en-US');
+/** Unique number options from candidates (topped up around the answer). */
+export const opts4 = (ans: number, near: number[]): QOption[] => {
+  const s = new Set([ans]),
+    step = ans >= 100 ? 10 : 1;
+  for (const x of near) if (s.size < 4 && x >= 0) s.add(x);
+  for (let k = 1; s.size < 4; k++) s.add(ans + k * step);
+  return shuffle([...s].slice(0, 4)).map((v) => ({ v, l: n2(v) }));
+};
+
+/* ---------- big numbers: place value, comparing, rounding, divisibility ---------- */
+const PLACE = ['יחידות', 'עשרות', 'מאות', 'אלפים', 'עשרות אלפים', 'מאות אלפים'];
+const BIG = [100, 1000, 10000, 1000000];
+/** Grade 3 reaches 10,000; grade 4 (the top level) a million. */
+const bigOf = (l: number) => rnd(BIG[l - 1]!, BIG[l]! - 1);
+const bigpv: QGen = (l) => {
+  const n = bigOf(l),
+    ds = String(n).split('').reverse().map(Number);
+  if (Math.random() < 0.5) {
+    const i = rnd(0, ds.length - 1);
+    return {
+      q: `מה הספרה במקום ה${PLACE[i]} במספר?`,
+      html: eq(n2(n)),
+      opts: shuffle([...new Set([ds[i]!, ...shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])].slice(0, 4)).map((v) => ({
+        v,
+        l: v,
+      })),
+      ans: ds[i],
+    };
+  }
+  const parts = ds.map((d, i) => `${d} ${PLACE[i]}`).reverse(),
+    swap = Number(String(n).split('').reverse().join('')),
+    near = [swap, n + 10 ** rnd(0, ds.length - 1), n - 10 ** rnd(0, ds.length - 2)];
+  return { q: `איזה מספר: ${parts.join(', ')}?`, html: '', opts: opts4(n, near), ans: n };
+};
+const bigcmp: QGen = (l) => {
+  const base = bigOf(l),
+    s = new Set<number>();
+  // the same digits in another order are the hardest to tell apart
+  while (s.size < 4) {
+    const d = String(base).split('');
+    const i = rnd(0, d.length - 1),
+      j = rnd(0, d.length - 1);
+    [d[i], d[j]] = [d[j]!, d[i]!];
+    const v = Number(d.join(''));
+    s.add(v !== base && String(v).length === d.length ? v : base + rnd(1, 99));
+  }
+  const all = [...s],
+    big = Math.random() < 0.5;
+  return {
+    q: big ? 'איזה מספר הכי גדול?' : 'איזה מספר הכי קטן?',
+    html: '',
+    opts: shuffle(all).map((v) => ({ v, l: n2(v) })),
+    ans: big ? Math.max(...all) : Math.min(...all),
+  };
+};
+const round: QGen = (l) => {
+  const to = l === 1 ? 10 : l === 2 ? 100 : 1000,
+    n = rnd(1, 98) * to + rnd(1, to - 1),
+    lo = Math.floor(n / to) * to,
+    ans = n - lo >= to / 2 ? lo + to : lo;
+  const name = { 10: 'לעשרת', 100: 'למאה', 1000: 'לאלף' }[to];
+  return {
+    q: `עגלו את המספר ${name} הקרובה`,
+    html: eq(n2(n)),
+    opts: opts4(ans, [lo, lo + to, ans + to, lo - to]),
+    ans,
+  };
+};
+const divis: QGen = (l) => {
+  // divisibility by 3, 6 and 9 comes in grade 4 (Shvilim Plus 11)
+  const d = one(l === 1 ? [2, 10] : l === 3 && grOf() >= 5 ? [3, 6, 9] : [2, 5, 10]),
+    top = l === 3 ? 9999 : 999,
+    yes = rnd(2, Math.floor(top / d)) * d,
+    s = new Set([yes]);
+  while (s.size < 4) {
+    const v = rnd(11, top);
+    if (v % d) s.add(v);
+  }
+  return {
+    q: `איזה מספר מתחלק ב־${d} בלי שארית?`,
+    html: '',
+    opts: shuffle([...s]).map((v) => ({ v, l: n2(v) })),
+    ans: yes,
+  };
+};
+
+/* ---------- multiplication, division, order of operations ---------- */
+const mulx: QGen = (l) => {
+  let a: number, b: number;
+  if (l === 1) [a, b] = [rnd(2, 10), rnd(2, 10)];
+  else if (l === 2)
+    [a, b] = one([
+      [rnd(2, 9) * 10, rnd(2, 9)],
+      [rnd(2, 9) * 100, rnd(2, 5)],
+      [rnd(11, 99), one([10, 100])],
+    ]);
+  else [a, b] = [rnd(12, 99), rnd(3, 9)];
+  const ans = a * b;
+  return {
+    q: 'כמה זה?',
+    html: eq(`${a} × ${b} = ?`),
+    opts: opts4(ans, [ans + a, ans - a, ans + b * 10, ans - 10]),
+    ans,
+  };
+};
+const divx: QGen = (l) => {
+  const b = rnd(2, 9),
+    ans = l === 1 ? rnd(2, 10) : l === 2 ? rnd(2, 9) * 10 : rnd(11, 30),
+    a = ans * b;
+  return { q: 'כמה זה?', html: eq(`${a} : ${b} = ?`), opts: opts4(ans, [ans + 1, ans - 1, ans + 10, ans * 2]), ans };
+};
+const opord: QGen = (l) => {
+  const a = rnd(2, 20),
+    b = rnd(2, 9),
+    c = rnd(2, 9);
+  if (l < 3) {
+    const [t, ans, wrong] =
+      Math.random() < 0.5
+        ? [`${a} + ${b} × ${c}`, a + b * c, (a + b) * c]
+        : [`${a + b * c} − ${b} × ${c}`, a, (a + b * c - b) * c];
+    return {
+      q: 'כפל וחילוק לפני חיבור וחיסור – כמה זה?',
+      html: eq(`${t} = ?`),
+      opts: opts4(ans, [wrong, ans + c, ans - b]),
+      ans,
+    };
+  }
+  const ans = (a + b) * c;
+  return {
+    q: 'קודם מה שבסוגריים – כמה זה?',
+    html: eq(`(${a} + ${b}) × ${c}`),
+    opts: opts4(ans, [a + b * c, ans + c, ans - a]),
+    ans,
+  };
+};
+
+/* ---------- fractions ---------- */
+const fr = (k: number, m: number) =>
+  `<span class="fr" role="img" aria-label="${k} מתוך ${m}"><b>${k}</b><i>${m}</i></span>`;
+const frOpt = (k: number, m: number): QOption => ({ v: `${k}/${m}`, h: fr(k, m) });
+const bar = (k: number, m: number) =>
+  `<svg class="fbar" viewBox="0 0 ${m * 30} 34" aria-hidden="true">${Array.from({ length: m }, (_, i) => `<rect x="${i * 30 + 1}" y="1" width="28" height="32" rx="3" fill="${i < k ? '#d9822b' : '#fff8e8'}" stroke="#3a2414" stroke-width="2"/>`).join('')}</svg>`;
+const fpart: QGen = (l) => {
+  const m = rnd(3, l === 1 ? 5 : 10),
+    k = rnd(1, m - 1),
+    cand = [
+      [m - k, m],
+      [k, m + 1],
+      [k + 1 < m ? k + 1 : k - 1, m],
+      [m, k + m],
+      [k, m + 2],
+    ],
+    seen = new Set([`${k}/${m}`]),
+    o = [frOpt(k, m)];
+  for (const [x, y] of cand) {
+    const key = `${x}/${y}`;
+    if (o.length < 4 && x! > 0 && !seen.has(key)) {
+      seen.add(key);
+      o.push(frOpt(x!, y!));
+    }
+  }
+  return { q: 'איזה חלק צבוע?', html: `<div class="big">${bar(k, m)}</div>`, opts: shuffle(o), ans: `${k}/${m}` };
+};
+const UNIT = ['', '', 'חצי', 'שליש', 'רבע', 'חמישית', 'שישית', 'שביעית', 'שמינית', 'תשיעית', 'עשירית'];
+const fof: QGen = (l) => {
+  const m = rnd(2, l === 1 ? 4 : 10),
+    ans = rnd(2, l === 3 ? 12 : 6),
+    n = ans * m;
+  return { q: `כמה זה ${UNIT[m]} מ־${n}?`, html: fr(1, m), opts: numOpts(ans, 4, 1), ans };
+};
+const fcmp: QGen = (l) => {
+  const big = Math.random() < 0.5;
+  if (l === 1) {
+    const m = rnd(5, 12),
+      ks = pick(
+        Array.from({ length: m - 1 }, (_, i) => i + 1),
+        4,
+      );
+    const ans = big ? Math.max(...ks) : Math.min(...ks);
+    return {
+      q: big ? 'איזה שבר הכי גדול?' : 'איזה שבר הכי קטן?',
+      html: '',
+      opts: shuffle(ks.map((k) => frOpt(k, m))),
+      ans: `${ans}/${m}`,
+    };
+  }
+  // one piece of a cake: the more pieces, the smaller each one
+  const ms = pick([2, 3, 4, 5, 6, 8, 10], 4),
+    ans = big ? Math.min(...ms) : Math.max(...ms);
+  return {
+    q: big ? 'איזה שבר הכי גדול?' : 'איזה שבר הכי קטן?',
+    html: '',
+    opts: shuffle(ms.map((m) => frOpt(1, m))),
+    ans: `1/${ans}`,
+  };
+};
+
+/* ---------- area and perimeter ---------- */
+const area: QGen = (l) => {
+  const w = rnd(2, l === 3 ? 12 : 7),
+    h = rnd(2, l === 3 ? 9 : 5),
+    per = Math.random() < 0.5,
+    ans = per ? 2 * (w + h) : w * h,
+    u = 22,
+    grid =
+      l < 3
+        ? Array.from(
+            { length: w * h },
+            (_, i) =>
+              `<rect x="${(i % w) * u}" y="${Math.floor(i / w) * u}" width="${u}" height="${u}" fill="#f3d9a4" stroke="#7a4e22"/>`,
+          ).join('')
+        : `<rect width="${w * u}" height="${h * u}" fill="#f3d9a4" stroke="#3a2414" stroke-width="3"/><text x="${(w * u) / 2}" y="-6" text-anchor="middle">${w} ס״מ</text><text x="${w * u + 6}" y="${(h * u) / 2}">${h} ס״מ</text>`;
+  return {
+    q: per
+      ? `מה ההיקף של המלבן${l < 3 ? ' (כל משבצת = 1 ס״מ)' : ''}?`
+      : `מה השטח של המלבן${l < 3 ? ' (בכמה משבצות)' : ''}?`,
+    html: `<svg class="garea" viewBox="-4 -22 ${w * u + 60} ${h * u + 30}" aria-hidden="true">${grid}</svg>`,
+    opts: opts4(ans, per ? [w * h, w + h, ans + 2] : [2 * (w + h), ans + w, ans - h]),
+    ans,
+  };
+};
+
+/* ---------- roots and word families (no nikud: grade 3–4 readers) ---------- */
+const ROOTS: [root: string, words: string[]][] = [
+  ['כתב', ['כותב', 'מכתב', 'כתיבה', 'כתובת']],
+  ['שמר', ['שומר', 'שמירה', 'משמר']],
+  ['למד', ['לומד', 'תלמיד', 'מלמד', 'למידה']],
+  ['אכל', ['אוכל', 'מאכל', 'אכילה']],
+  ['רקד', ['רוקד', 'ריקוד', 'רקדן']],
+  ['שחק', ['משחק', 'שחקן', 'משחקים']],
+  ['ספר', ['סופר', 'ספרייה', 'סיפור']],
+  ['הלך', ['הולך', 'הליכה', 'מהלך']],
+  ['זכר', ['זוכר', 'זיכרון', 'מזכרת']],
+  ['עזר', ['עוזר', 'עזרה', 'עוזרת']],
+  ['קרא', ['קורא', 'קריאה', 'מקרא']],
+  ['שלח', ['שולח', 'משלוח', 'שליח']],
+  ['נסע', ['נוסע', 'נסיעה', 'מסע']],
+  ['צבע', ['צובע', 'צבעוני', 'צבעים']],
+  ['חשב', ['חושב', 'מחשבה', 'חשבון']],
+  ['גדל', ['גדול', 'גודל', 'מגדל']],
+];
+const dash = (r: string) => r.split('').join('־');
+const root: QGen = () => {
+  const [r, ws] = one(ROOTS),
+    others = pick(
+      ROOTS.filter((x) => x[0] !== r),
+      3,
+    ).map((x) => x[0]);
+  return {
+    q: 'מה השורש של המילה?',
+    html: `<div class="big">${one(ws)}</div>`,
+    opts: shuffle([r, ...others]).map((v) => ({ v, l: dash(v), w: 1 })),
+    ans: r,
+  };
+};
+const fam: QGen = () => {
+  const [r, ws] = one(ROOTS),
+    [a, b] = pick(ws, 2),
+    others = pick(
+      ROOTS.filter((x) => x[0] !== r),
+      3,
+    ).map((x) => one(x[1]));
+  return {
+    q: 'איזו מילה מאותה משפחה?',
+    html: `<div class="big">${a}</div>`,
+    opts: shuffle([b!, ...others]).map((v) => ({ v, l: v, w: 1 })),
+    ans: b,
+  };
+};
+
+/* ---------- reading without nikud ---------- */
+/** Text without vowel marks (the maqaf stays). */
+const plain = (s: string) => s.replace(/[\u0591-\u05BD\u05BF-\u05C7]/g, '');
+const plainw: QGen = () => {
+  const [w, ...rest] = pick(WORDS, 4);
+  return {
+    q: 'איזו תמונה מתאימה למילה?',
+    html: `<div class="big">${plain(w![1])}</div>`,
+    opts: shuffle([w!, ...rest]).map((x) => ({ v: x[0], l: x[0], emo: 1 })),
+    ans: w![0],
+  };
+};
+const plaint: QGen = () => {
+  const [text, quiz] = one(TEXTS),
+    Q = one(quiz),
+    strip = (x: (typeof quiz)[number]) => [plain(x[0]), plain(x[1]), x[2].map(plain)] as const;
+  const opts = quizOpts(strip(Q), quiz.map(strip));
+  return { q: plain(Q[0]), html: `<div class="passage">${plain(text)}</div>`, opts, ans: plain(Q[1]) };
+};
+
+/* ---------- English sentences ---------- */
+const esent: QGen = () => {
+  const four = pick(VOCAB, 4),
+    [w, , pic] = four[0]!,
+    art = w === 'sun' ? 'the' : /^[aeiou]/.test(w!) ? 'an' : 'a',
+    t =
+      w === 'bread' || w === 'milk'
+        ? `I like ${w}.`
+        : one([`I can see ${art} ${w}.`, `This is my ${w}.`, `Look at the ${w}.`]).replace('my sun', 'the sun');
+  return {
+    q: 'איזו תמונה מתאימה למשפט?',
+    say: t,
+    lang: 'en',
+    html: `<div class="big en" dir="ltr">${t}</div>`,
+    opts: shuffle(four).map((x) => ({ v: x[2], l: x[2], emo: 1 })),
+    ans: pic,
+  };
+};
+
+Object.assign(G_, {
+  bigpv,
+  bigcmp,
+  round,
+  divis,
+  mulx,
+  divx,
+  opord,
+  fpart,
+  fof,
+  fcmp,
+  area,
+  root,
+  fam,
+  plainw,
+  plaint,
+  esent,
+});
+Object.assign(GL, {
+  bigpv: 'ערך הספרה',
+  bigcmp: 'השוואת מספרים גדולים',
+  round: 'עיגול מספרים',
+  divis: 'התחלקות ב־2, 5 ו־10',
+  mulx: 'כפל',
+  divx: 'חילוק',
+  opord: 'סדר פעולות',
+  fpart: 'זיהוי שברים',
+  fof: 'שבר מכמות',
+  fcmp: 'השוואת שברים',
+  area: 'שטח והיקף',
+  root: 'שורשים',
+  fam: 'משפחות מילים',
+  plainw: 'קריאת מילים בלי ניקוד',
+  plaint: 'הבנת הנקרא בלי ניקוד',
+  esent: 'קריאת משפטים באנגלית',
+});
+
+/* ---------- learn pages ---------- */
+const tips =
+  (...ts: string[]) =>
+  (el: HTMLElement) => {
+    el.innerHTML = ts.map((t) => `<div class="tip">${t}</div>`).join('');
+  };
+const UP: [number, number] = [4, 5];
+SUB.math!.topics.push(
+  {
+    id: 'big',
+    t: 'מספרים גדולים',
+    ic: '🔢',
+    d: 'עד 10,000 ועד מיליון',
+    gr: UP,
+    g: ['bigpv', 'bigcmp', 'round', 'divis'],
+    learn: tips(
+      `📍 לכל ספרה יש מקום: <b>יחידות, עשרות, מאות, אלפים</b>. במספר <span class="eq">4,305</span>: 4 אלפים, 3 מאות, 0 עשרות ו־5 יחידות.`,
+      `⚖️ משווים מספרים: קודם כמה ספרות יש לכל אחד, ואז הספרה השמאלית ביותר.`,
+      `🎯 עיגול לעשרת: מסתכלים על היחידות. 5 ומעלה – למעלה, פחות מ־5 – למטה. <span class="eq">47 → 50</span>, <span class="eq">43 → 40</span>.`,
+      `✂️ מתחלק ב־2: היחידות זוגיות. ב־5: היחידות 0 או 5. ב־10: היחידות 0.`,
+    ),
+  },
+  {
+    id: 'muldiv',
+    t: 'כפל, חילוק וסדר פעולות',
+    ic: '✖️',
+    d: 'כפל בעשרות, חילוק וסוגריים',
+    gr: UP,
+    g: ['mulx', 'divx', 'opord'],
+    learn: tips(
+      `🔟 כפל בעשרות: <span class="eq">30 × 4</span> = <span class="eq">3 × 4</span> עשרות = <b>120</b>. כפל ב־10 מוסיף אפס אחד, ב־100 – שני אפסים.`,
+      `🧮 כפל דו־ספרתי: <span class="eq">23 × 4 = 20 × 4 + 3 × 4 = 80 + 12 = 92</span>.`,
+      `➗ חילוק הוא הפוך מכפל: <span class="eq">56 : 7 = 8</span> כי <span class="eq">7 × 8 = 56</span>.`,
+      `🥇 סדר פעולות: קודם סוגריים, אחר כך כפל וחילוק, ובסוף חיבור וחיסור.`,
+    ),
+  },
+  {
+    id: 'frac2',
+    t: 'שברים',
+    ic: '🍰',
+    d: 'חלק מהשלם',
+    gr: [5, 5],
+    g: ['fpart', 'fof', 'fcmp'],
+    learn: (el) => {
+      el.innerHTML = `<div class="tip">🍰 שבר הוא חלק מהשלם. המספר למטה אומר לכמה חלקים שווים חילקנו, והמספר למעלה – כמה חלקים לקחנו.</div>
+      <div class="big">${bar(3, 5)} ${fr(3, 5)}</div>
+      <div class="tip">🔎 שליש מ־12: מחלקים 12 לשלוש קבוצות שוות – בכל קבוצה <b>4</b>.<br>🍕 ככל שמחלקים ליותר חלקים, כל חלק קטן יותר: ${fr(1, 2)} גדול מ־${fr(1, 8)}.</div>`;
+    },
+  },
+  {
+    id: 'area',
+    t: 'שטח והיקף',
+    ic: '📐',
+    d: 'משבצות וצלעות',
+    gr: UP,
+    g: ['area'],
+    learn: tips(
+      `🟧 <b>שטח</b> – כמה משבצות יש בתוך הצורה. במלבן: אורך × רוחב.`,
+      `🧵 <b>היקף</b> – האורך של כל הקו מסביב. במלבן: מחברים את ארבע הצלעות.`,
+    ),
+  },
+);
+SUB.heb!.topics.push(
+  {
+    id: 'roots',
+    t: 'שורשים ומשפחות מילים',
+    ic: '🌳',
+    d: 'כותב, מכתב, כתיבה',
+    gr: UP,
+    g: ['root', 'fam'],
+    learn: tips(
+      `🌳 לרוב המילים בעברית יש <b>שורש</b> – שלוש אותיות שנותנות את המשמעות.`,
+      `✍️ כותב, מכתב, כתיבה, כתובת – כולן מהשורש <b>כ־ת־ב</b>, ולכן הן <b>משפחת מילים</b>.`,
+      `💡 כשפוגשים מילה חדשה, מחפשים את השורש – והוא עוזר להבין אותה.`,
+    ),
+  },
+  {
+    id: 'plain',
+    t: 'קוראים בלי ניקוד',
+    ic: '👓',
+    d: 'מילים וסיפורים',
+    gr: UP,
+    g: ['plainw', 'plaint'],
+    learn: tips(
+      `👓 בספרים של גדולים אין ניקוד. קוראים את כל המילה, וחושבים איזו מילה מתאימה למשפט.`,
+      `💡 אם מילה לא ברורה – קוראים את המשפט עד הסוף, והוא עוזר לנחש.`,
+    ),
+  },
+);
+SUB.eng!.topics.push({
+  id: 'esent',
+  t: 'קוראים משפטים',
+  ic: '📘',
+  d: 'I can see a cat',
+  gr: UP,
+  g: ['esent'],
+  learn: tips(
+    `📘 <span dir="ltr">I can see a cat.</span> – אני רואה חתול. לפני מילה שמתחילה ב־a, e, i, o, u אומרים <b dir="ltr">an</b>: <span dir="ltr">an apple</span>.`,
+  ),
+});

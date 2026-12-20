@@ -5,7 +5,11 @@ import { DICT_TITLE, SENT, WINTER, setDICT_TITLE } from './data.ts';
 import { SUB, SUBJECTS, parseW, spk } from './games.ts';
 import { avHTML } from './heroes.ts';
 import { reportsPanel, wireReports } from './feedback.ts';
+import { focusHTML, wireFocus } from './daily.ts';
+import { backupHTML, wireBackup } from './backup.ts';
 import { app, go, setPENDING, topbar } from './app.ts';
+import { weekStats } from './stickers.ts';
+import { dueAt, review } from './fsrs.ts';
 import type { Mistake, Player, Question, Stat, Word, WordList } from './types.ts';
 
 /* ===================== teacher's weekly words, mistakes notebook, parent report ===================== */
@@ -34,7 +38,10 @@ export const GL: Record<string, string> = {
   spell: 'כתיב נכון (ניקוד, ח/כ, חסר/מלא)',
   missing: 'האות החסרה',
   write: 'כתיבה במקלדת',
+  dictate: 'הכתבה בשמיעה',
   pencil: 'כתיבה בעיפרון',
+  kwrite: 'כתיבת אותיות אחרי המחשב',
+  kscript: 'כתב יד',
   pos: 'חלקי הדיבר',
   comp: 'הבנת הנקרא',
   abcCase: 'אות גדולה / קטנה',
@@ -87,30 +94,28 @@ export function mistAdd(p: Player | undefined, q: Question) {
   p.mist = p.mist || [];
   const k = qKey(q);
   const m = p.mist.find((x) => x.k === k);
-  if (m) Object.assign(m, { box: 0, due: Date.now() });
+  if (m) m.m = review(m.m, 1);
   else {
-    p.mist.push({ k, sub: SUBOF[q.g ?? ''] || '', box: 0, due: Date.now(), q: structuredClone(q) });
+    p.mist.push({ k, sub: SUBOF[q.g ?? ''] || '', m: review(undefined, 1), q: structuredClone(q) });
     if (p.mist.length > 80) p.mist.shift();
   }
 }
-/** Spaced review: each right answer moves a mistake to the next gap; after a week's gap it leaves the notebook. */
-const GAP = [1, 3, 7],
-  DAY = 864e5;
-/** A right answer to a notebook question: 0 = learned for good, else the days until it comes back. */
+/** Remembered for three weeks: the mistake leaves the notebook. */
+const LEARNED = 21;
+/** A right answer to a notebook question: 0 = learned for good, else the days until it comes back (FSRS). */
 export function mistHit(p: Player, k: string): number | null {
   const L = p.mist ?? [];
   const m = L.find((x) => x.k === k);
   if (!m) return null;
-  const d = GAP[m.box || 0];
-  if (d === undefined) {
+  m.m = review(m.m, 3);
+  if (m.m.s >= LEARNED) {
     p.mist = L.filter((x) => x !== m);
     return 0;
   }
-  m.box = (m.box || 0) + 1;
-  m.due = Date.now() + d * DAY;
-  return d;
+  return Math.round(m.m.s * 10) / 10;
 }
-const isDue = (m: Mistake) => (m.due || 0) <= Date.now();
+// notebooks saved before the memory model have no `m`: due at once
+const isDue = (m: Mistake) => !m.m || dueAt(m.m) <= Date.now();
 export function mistPick(p: Player | undefined, subId?: string, gens?: string[]): Question | null {
   const L = (p?.mist ?? []).filter(
     (m) => isDue(m) && (!subId || m.sub === subId) && (!gens || gens.includes(m.q.g ?? '')),
@@ -123,7 +128,8 @@ export function mistPick(p: Player | undefined, subId?: string, gens?: string[])
   return q;
 }
 /** Mastered skills not practised for two weeks fade (shown as "refresh" in the report). */
-const FADE = 14 * DAY;
+const DAY = 864e5,
+  FADE = 14 * DAY;
 const isMastered = (a: Stat) => {
   const r = a.r ?? '';
   return a.n >= 8 && (r ? [...r].filter((c) => c === '1').length / r.length : a.ok / a.n) >= 0.8;
@@ -346,7 +352,10 @@ export function report() {
     gr = grade(p);
   const tile = (ic: string, v: string | number, l: string) =>
     `<div class="rt"><span aria-hidden="true">${ic}</span><b>${v}</b><small>${l}</small></div>`;
+  const ws = weekStats(p),
+    trend = ws.n > ws.prev ? '📈 יותר מהשבוע שעבר' : ws.n < ws.prev ? '📉 פחות מהשבוע שעבר' : '';
   const glance = [
+    `<li>📝 <b>השבוע:</b> ${ws.n} תרגולים${ws.avg != null ? `, ציון ממוצע ${ws.avg}` : ''}${ws.subs.length ? ` – ${ws.subs.join(', ')}` : ''}${trend ? ` • ${trend}` : ''}</li>`,
     allWeak.length &&
       `<li class="g-w">🎯 <b>כדאי לתרגל:</b> ${allWeak
         .toSorted((a, b) => a[1] - b[1])
@@ -359,15 +368,31 @@ export function report() {
    <div class="panel rhero"><div class="rwho">${avHTML(p.avatar, 72)}<h2>${esc(p.name)}</h2></div>
     ${ring(share, `${share}% מהמיומנויות נשלטות`)}<p class="rcap"><b>${mastered}</b> מתוך <b>${total}</b> מיומנויות נשלטות</p>
     <div class="rtiles">${tile('🎯', gr ?? '—', 'ציון ממוצע')}${tile('📚', p.hist.length, 'תרגולים')}${tile('🔥', p.streak?.n ?? 0, 'ימים ברצף')}${tile('⭐', p.stars, 'כוכבים')}</div></div>
-   ${glance.length ? `<div class="panel"><h2>👀 במבט אחד</h2><ul class="glance">${glance.join('')}</ul></div>` : ''}
+   <div class="panel"><h2>👀 במבט אחד</h2><ul class="glance">${glance.join('')}</ul>
+    <p class="center"><a class="btn2 wa" id="waw" target="_blank" rel="noopener">💬 סיכום שבועי בוואטסאפ</a></p></div>
    <div class="panel"><h2>📅 השבוע</h2><div class="week" role="img" aria-label="תרגולים ב־7 הימים האחרונים: ${wk.map((w) => w[1]).join(', ')}">
     ${wk.map(([d, n]) => `<div><small>${d}</small><i style="height:${(n / top) * 100}%"></i><b>${n || ''}</b></div>`).join('')}</div></div>
    <div class="panel"><h2>🗺️ לפי מקצוע</h2><p class="hint">לחיצה על מקצוע פותחת את הפירוט.</p>${secs}
     <p class="hint">✅ ${gx('שולט', 'שולטת', p)} = לפחות 8 תשובות ו־80% נכונות • 🔁 לרענן = לא ${gx('תרגל', 'תרגלה', p)} שבועיים • 🌱 בדרך • ⚪ עוד לא התחיל/ה. האחוזים = תשובות נכונות בניסיון הראשון.</p></div>
-   ${reportsPanel()}
-   <div class="panel center"><button class="btn2 alt" id="copyr">📋 העתקת הדוח (למורה / ליום ההורים)</button><a class="btn2 wa" id="wa" target="_blank" rel="noopener">💬 שליחה בוואטסאפ</a></div>`;
+   ${focusHTML(p)}${reportsPanel()}${backupHTML()}
+   <div class="panel center"><a class="btn2 alt" href="#cert">📜 תעודה של השבוע</a><button class="btn2 alt" id="copyr">📋 העתקת הדוח (למורה / ליום ההורים)</button><a class="btn2 wa" id="wa" target="_blank" rel="noopener">💬 שליחה בוואטסאפ</a></div>`;
   wireReports(app, report);
+  wireFocus(app);
+  wireBackup(app);
   $<HTMLAnchorElement>('#wa').href = 'https://wa.me/?text=' + encodeURIComponent(lines.join('\n'));
+  // the short version: this week in three lines
+  const weekly = [
+    `📚 ${p.name} השבוע: ${ws.n} תרגולים${ws.avg != null ? `, ציון ממוצע ${ws.avg}` : ''}${trend ? ` (${trend})` : ''}`,
+    allStrong.length ? `💪 ${gx('חזק', 'חזקה', p)} ב: ${allStrong.slice(0, 3).join(', ')}` : '',
+    allWeak.length
+      ? `🎯 כדאי לתרגל: ${allWeak
+          .toSorted((a, b) => a[1] - b[1])
+          .slice(0, 3)
+          .map((w) => w[0])
+          .join(', ')}`
+      : '',
+  ].filter(Boolean);
+  $<HTMLAnchorElement>('#waw').href = 'https://wa.me/?text=' + encodeURIComponent(weekly.join('\n'));
   $('#copyr').onclick = () => {
     navigator.clipboard.writeText(lines.join('\n')).then(
       () => toast('📋 הועתק!'),

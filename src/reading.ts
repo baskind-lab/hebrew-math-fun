@@ -1,0 +1,360 @@
+/**
+ * First reading (kindergarten and grade 1: syllables, then short words), the ten-frame for kindergarten maths,
+ * longer reading comprehension for grades 3–4, English phonics (rhymes, the middle sound, reading words)
+ * and saying English words aloud, checked by speech recognition.
+ */
+import type { QGen, QOption } from './types.ts';
+import { numOpts, one, pick, rnd, shuffle } from './util.ts';
+import { G_, SUB, spk } from './games.ts';
+import { GL } from './progress.ts';
+import { tip } from './young.ts';
+import { canTalk } from './talk.ts';
+
+const four = (ans: string, wrong: readonly string[], extra: Partial<QOption> = {}): QOption[] =>
+  shuffle([ans, ...pick(wrong, 3)]).map((v) => ({ v, l: v, w: 1, ...extra }));
+
+/* ---------- syllables: a letter with a vowel sign, read aloud ---------- */
+const CONS = ['בּ', 'מ', 'ל', 'ס', 'ר', 'נ', 'ד', 'תּ', 'שׁ', 'פּ', 'כּ', 'ג'];
+/** [the vowel added to the letter, its name] */
+const VOWELS: [(c: string) => string, string][] = [
+  [(c) => `${c}ָ`, 'קמץ'],
+  [(c) => `${c}ִי`, 'חיריק'],
+  [(c) => `${c}וּ`, 'שורוק'],
+  [(c) => `${c}וֹ`, 'חולם'],
+  [(c) => `${c}ֵ`, 'צירה'],
+];
+/** Short words with a picture, to read whole. */
+const SHORT: [pic: string, word: string][] = [
+  ['🐟', 'דָּג'],
+  ['✋', 'יָד'],
+  ['❤️', 'לֵב'],
+  ['🐻', 'דֹּב'],
+  ['🐎', 'סוּס'],
+  ['🌳', 'עֵץ'],
+  ['🌊', 'יָם'],
+  ['🐄', 'פָּרָה'],
+  ['🐶', 'כֶּלֶב'],
+  ['🍞', 'לֶחֶם'],
+  ['📖', 'סֵפֶר'],
+  ['⭐', 'כּוֹכָב'],
+  ['🐱', 'חָתוּל'],
+  ['🏠', 'בַּיִת'],
+];
+const ksyl: QGen = (l) => {
+  if (l === 3) {
+    const [pic, w] = one(SHORT);
+    return {
+      q: 'איזו מילה מתאימה לתמונה?',
+      html: `<div class="big">${pic}</div>`,
+      opts: four(
+        w,
+        SHORT.map((x) => x[1]).filter((x) => x !== w),
+      ),
+      ans: w,
+    };
+  }
+  // level 1: the same letter with different vowels; level 2: different letters with the same vowel
+  const c = one(CONS),
+    [v] = one(VOWELS),
+    ans = v(c),
+    wrong = l === 1 ? VOWELS.map(([f]) => f(c)) : CONS.map((x) => v(x));
+  return {
+    q: 'שומעים ובוחרים: איזו הברה שמעתם?',
+    say: ans,
+    html: '<div class="big">👂</div>',
+    opts: four(
+      ans,
+      wrong.filter((x) => x !== ans),
+    ),
+    ans,
+  };
+};
+
+/* ---------- the ten-frame: two rows of five ---------- */
+const frame = (a: number, b = 0) =>
+  `<div class="tenf" role="img" aria-label="${a + b} נקודות">${Array.from(
+    { length: 10 },
+    (_, i) => `<i class="${i < a ? 'on' : i < a + b ? 'on two' : ''}"></i>`,
+  ).join('')}</div>`;
+const kten: QGen = (l) => {
+  if (l === 1) {
+    const n = rnd(1, 10);
+    return { q: 'כמה נקודות יש במסגרת?', say: 'כמה נקודות יש במסגרת?', html: frame(n), opts: numOpts(n, 4, 1), ans: n };
+  }
+  if (l === 2) {
+    const n = rnd(1, 9);
+    return { q: 'כמה חסר עד 10?', say: 'כמה חסר עד עשר?', html: frame(n), opts: numOpts(10 - n, 4, 1), ans: 10 - n };
+  }
+  const a = rnd(1, 7),
+    b = rnd(1, 10 - a);
+  return {
+    q: 'אדומות וכחולות – כמה יש ביחד?',
+    say: 'אדומות וכחולות, כמה יש ביחד?',
+    html: frame(a, b),
+    opts: numOpts(a + b, 4, 1),
+    ans: a + b,
+  };
+};
+
+/* ---------- reading comprehension: longer texts for grades 3–4 ---------- */
+/** [title, text, questions: [question, answer, three wrong answers]] */
+const LONG: [string, string, [string, string, string[]][]][] = [
+  [
+    'הדבורים בגינה',
+    'בגינה של סבתא יש עץ לימון גדול. בכל אביב העץ מתמלא פרחים לבנים, והדבורים מגיעות לאסוף צוף. סבתא אומרת שבלי הדבורים לא היו לימונים, כי הדבורים עוברות מפרח לפרח ועוזרות לעץ להצמיח פירות. בקיץ סבתא מכינה לימונדה לכל הנכדים.',
+    [
+      ['מה מגיעות הדבורים לאסוף?', 'צוף', ['עלים', 'לימונים', 'מים']],
+      [
+        'למה סבתא אומרת שהדבורים חשובות?',
+        'הן עוזרות לעץ להצמיח פירות',
+        ['הן מכינות לימונדה', 'הן שומרות על הגינה', 'הן אוכלות את העלים'],
+      ],
+      ['באיזו עונה העץ מתמלא פרחים?', 'באביב', ['בחורף', 'בסתיו', 'בקיץ']],
+      ['מה כותרת אחרת שמתאימה לסיפור?', 'עזרה קטנה לעץ גדול', ['הים של סבתא', 'טיול לחרמון', 'הכלב שאבד']],
+    ],
+  ],
+  [
+    'יום גשום',
+    'בבוקר ירד גשם חזק, והטיול השנתי נדחה. הילדים היו מאוכזבים. המורה הציעה לבנות בכיתה עיר מקופסאות קרטון. כל קבוצה בנתה בניין אחר: בית ספר, תחנת כיבוי אש וספרייה. בסוף היום אמרו הילדים שזה היה יום מוצלח לא פחות מטיול.',
+    [
+      ['למה הטיול נדחה?', 'כי ירד גשם חזק', ['כי המורה הייתה חולה', 'כי האוטובוס התקלקל', 'כי היה חם מאוד']],
+      ['ממה בנו הילדים את העיר?', 'מקופסאות קרטון', ['מקוביות עץ', 'מחול', 'מדפי עיתון']],
+      ['איך הרגישו הילדים בסוף היום?', 'שמחים', ['עצובים', 'כועסים', 'עייפים ומאוכזבים']],
+      ['מה המילה "נדחה" אומרת כאן?', 'יתקיים ביום אחר', ['בוטל לתמיד', 'התחיל מוקדם', 'היה קצר']],
+    ],
+  ],
+  [
+    'הגמל במדבר',
+    'הגמל חי במדבר, מקום חם ויבש. הוא יכול ללכת ימים רבים בלי לשתות. בדבשת שעל גבו הוא שומר שומן, ומשתמש בו כשאין אוכל. לגמל ריסים ארוכים ששומרים על העיניים מפני החול, ורגליים רחבות שלא שוקעות בחול.',
+    [
+      ['מה שומר הגמל בדבשת?', 'שומן', ['מים', 'חול', 'אבנים']],
+      ['בשביל מה לגמל ריסים ארוכים?', 'לשמור על העיניים מהחול', ['כדי להיות יפה', 'כדי לראות בלילה', 'כדי לשתות']],
+      ['למה הרגליים של הגמל לא שוקעות בחול?', 'כי הן רחבות', ['כי הן ארוכות', 'כי הן רטובות', 'כי הוא הולך לאט']],
+      ['על מה הקטע מספר?', 'איך הגמל מותאם למדבר', ['איך בונים בית במדבר', 'מה אוכלים בקיץ', 'למה יורד גשם']],
+    ],
+  ],
+  [
+    'המכתב של נועם',
+    'נועם עבר דירה לעיר חדשה. בהתחלה הוא התגעגע לחבר הטוב שלו, איתי. יום אחד הוא החליט לכתוב לו מכתב. הוא סיפר על הבית החדש, על הים שקרוב לבית ועל הכלב של השכנים. אחרי שבוע הגיע מכתב תשובה, ובתוכו ציור של שני חברים על החוף.',
+    [
+      ['למי כתב נועם מכתב?', 'לאיתי, החבר שלו', ['לסבא שלו', 'למורה', 'לשכנים']],
+      ['מה יש ליד הבית החדש?', 'ים', ['יער', 'הר', 'מדבר']],
+      ['מה היה בתוך מכתב התשובה?', 'ציור של שני חברים', ['תמונה של כלב', 'מפה של העיר', 'סוכריה']],
+      ['איך הרגיש נועם בהתחלה?', 'התגעגע', ['שמח מאוד', 'פחד מהים', 'כעס על איתי']],
+    ],
+  ],
+  [
+    'מחזור בבית הספר',
+    'תלמידי כיתה ד׳ הציבו בחצר שלושה פחים: כחול לנייר, כתום לאריזות וחום לשאריות אוכל. כל שבוע שתי תורניות בודקות שהכול נזרק לפח הנכון. משאריות האוכל מכינים קומפוסט, אדמה טובה לגינה של בית הספר.',
+    [
+      ['לאיזה פח זורקים נייר?', 'לכחול', ['לכתום', 'לחום', 'לירוק']],
+      ['מה מכינים משאריות האוכל?', 'קומפוסט לגינה', ['נייר חדש', 'בקבוקים', 'צעצועים']],
+      ['מי בודק שהכול בפח הנכון?', 'שתי תורניות', ['המנהלת', 'השומר', 'ההורים']],
+      ['מה המטרה של הפחים?', 'למחזר ולשמור על הסביבה', ['לקשט את החצר', 'לשחק בהפסקה', 'למכור אוכל']],
+    ],
+  ],
+  [
+    'החלון של מאיה',
+    'מהחלון של מאיה רואים עץ אורן גבוה. בחורף ציפורים קטנות מסתתרות בין הענפים מפני הרוח. מאיה שמה על אדן החלון צלחת עם זרעים. בכל בוקר היא סופרת כמה ציפורים הגיעו, ורושמת במחברת. בסוף החודש היא ציירה גרף של הציפורים.',
+    [
+      ['מה שמה מאיה על אדן החלון?', 'צלחת עם זרעים', ['כוס מים', 'פרחים', 'לחם']],
+      ['למה הציפורים מסתתרות בעץ?', 'מפני הרוח', ['מפני החתול', 'כדי לישון', 'כדי לאכול אורן']],
+      ['מה עשתה מאיה בסוף החודש?', 'ציירה גרף', ['כתבה שיר', 'צילמה את העץ', 'בנתה קן']],
+      ['מה מאיה אוהבת, לפי הסיפור?', 'להתבונן בציפורים', ['לשחק כדור', 'לבשל', 'לשחות']],
+    ],
+  ],
+];
+const compx: QGen = () => {
+  const [title, text, qs] = one(LONG),
+    [q, ans, wrong] = one(qs);
+  return {
+    q,
+    say: text,
+    noAuto: 1,
+    html: `<div class="passage"><b>${title}</b><br>${text}</div>`,
+    opts: four(ans, wrong),
+    ans,
+  };
+};
+
+/* ---------- English phonics ---------- */
+const RHYMES = [
+  ['cat', 'hat', 'bat', 'mat', 'rat'],
+  ['dog', 'log', 'frog', 'jog'],
+  ['sun', 'run', 'fun', 'bun'],
+  ['pig', 'big', 'dig', 'wig'],
+  ['hen', 'pen', 'ten', 'men'],
+  ['cake', 'lake', 'make', 'bake'],
+  ['king', 'ring', 'sing', 'wing'],
+  ['bee', 'tree', 'see', 'three'],
+];
+/** Three-letter words with a picture: the middle sound is the vowel. */
+const CVC: [word: string, pic: string][] = [
+  ['cat', '🐱'],
+  ['dog', '🐶'],
+  ['pig', '🐷'],
+  ['sun', '☀️'],
+  ['bed', '🛏️'],
+  ['hat', '🎩'],
+  ['bus', '🚌'],
+  ['fox', '🦊'],
+  ['hen', '🐔'],
+  ['box', '📦'],
+  ['cup', '☕'],
+  ['net', '🥅'],
+];
+const ephon: QGen = (l) => {
+  if (l === 1) {
+    const g = one(RHYMES),
+      [w, ans] = pick(g, 2) as [string, string],
+      wrong = RHYMES.filter((x) => x !== g).flatMap((x) => x);
+    return { q: `איזו מילה מתחרזת עם ${w}?`, say: w, lang: 'en', opts: four(ans, wrong, { en: 1 }), ans };
+  }
+  const [w, pic] = one(CVC);
+  if (l === 2) {
+    const v = w[1]!;
+    return {
+      q: 'איזו אות חסרה באמצע?',
+      say: w,
+      lang: 'en',
+      html: `<div class="big">${pic}</div><div class="big eword" dir="ltr">${w[0]} _ ${w[2]}</div>`,
+      opts: four(
+        v,
+        ['a', 'e', 'i', 'o', 'u'].filter((x) => x !== v),
+        { en: 1 },
+      ),
+      ans: v,
+    };
+  }
+  return {
+    q: 'איזו תמונה מתאימה למילה?',
+    html: `<div class="big eword" dir="ltr">${w}</div>`,
+    opts: shuffle([
+      [w, pic],
+      ...pick(
+        CVC.filter((x) => x[0] !== w),
+        3,
+      ),
+    ]).map(([v, p]) => ({ v: v!, h: `<span class="big">${p}</span>` })),
+    ans: w,
+  };
+};
+
+/* ---------- saying English words: the child says the word, speech recognition checks it ---------- */
+const SAYW: [word: string, pic: string][] = [
+  ['apple', '🍎'],
+  ['ball', '⚽'],
+  ['fish', '🐟'],
+  ['book', '📖'],
+  ['tree', '🌳'],
+  ['star', '⭐'],
+  ['car', '🚗'],
+  ['moon', '🌙'],
+  ['frog', '🐸'],
+  ['duck', '🦆'],
+  ['egg', '🥚'],
+  ['house', '🏠'],
+];
+const PAIRS: [words: string, pic: string][] = [
+  ['red apple', '🍎'],
+  ['yellow sun', '🌞'],
+  ['green frog', '🐸'],
+  ['black cat', '🐈‍⬛'],
+  ['big dog', '🐕'],
+  ['blue car', '🚙'],
+  ['white egg', '🥚'],
+  ['brown bear', '🐻'],
+];
+const esay: QGen = (l) => {
+  const list = l === 1 ? CVC : l === 2 ? SAYW : PAIRS,
+    [w, pic] = one(list);
+  if (canTalk)
+    return {
+      type: 'say',
+      q: 'שומעים – ואומרים באנגלית 🎙️',
+      say: w,
+      lang: 'en',
+      html: `<div class="big">${pic}</div><div class="big eword" dir="ltr">${w}</div>`,
+      ans: w,
+    };
+  // no speech recognition in this browser: listen and pick the picture
+  return {
+    q: 'שומעים – ובוחרים את התמונה',
+    say: w,
+    lang: 'en',
+    opts: shuffle([
+      [w, pic],
+      ...pick(
+        list.filter((x) => x[0] !== w),
+        3,
+      ),
+    ]).map(([v, p]) => ({ v: v!, h: `<span class="big">${p}</span>` })),
+    ans: w,
+  };
+};
+
+Object.assign(G_, { ksyl, kten, compx, ephon, esay });
+Object.assign(GL, {
+  ksyl: 'קריאת הברות ומילים',
+  kten: 'מסגרת עשר',
+  compx: 'הבנת הנקרא – קטעים ארוכים',
+  ephon: 'צלילים באנגלית',
+  esay: 'אומרים באנגלית',
+});
+
+SUB.heb!.topics.splice(3, 0, {
+  id: 'ksyl',
+  t: 'קוראים הברות',
+  ic: '🔤',
+  d: 'בָּ, בִּי, בּוּ – ואז מילים',
+  gr: [1, 2],
+  g: ['ksyl'],
+  learn: (el) => {
+    const c = 'בּ';
+    el.innerHTML = `<div class="tip big2">אות ועוד תנועה – זו הברה. לוחצים ושומעים: ${spk('בָּ')}</div>
+    <div class="cards">${VOWELS.map(([v, n]) => `<div class="wcard"><b class="big">${v(c)}</b><small>${n}</small>${spk(v(c))}</div>`).join('')}</div>`;
+  },
+});
+SUB.heb!.topics.push({
+  id: 'compx',
+  t: 'קוראים ומבינים',
+  ic: '📰',
+  d: 'קטעים ארוכים ושאלות',
+  gr: [4, 5],
+  g: ['compx'],
+  learn: tip(
+    'קוראים את כל הקטע. אחר כך קוראים את השאלה, וחוזרים לקטע כדי למצוא את התשובה. יש שאלות שהתשובה כתובה בהן, ויש שצריך להבין לבד.',
+  ),
+});
+SUB.math!.topics.splice(2, 0, {
+  id: 'kten',
+  t: 'מסגרת עשר',
+  ic: '🔟',
+  d: 'רואים כמה יש בלי לספור',
+  gr: [0, 2],
+  g: ['kten'],
+  learn: tip(
+    'במסגרת עשר יש שתי שורות של חמש. שורה מלאה – חמש. שתי שורות מלאות – עשר!',
+    frame(5) + frame(7) + frame(10),
+  ),
+});
+SUB.eng!.topics.push({
+  id: 'ephon',
+  t: 'צלילים ומילים',
+  ic: '🔊',
+  d: 'חרוזים, הצליל באמצע וקריאת מילים',
+  gr: [4, 5],
+  g: ['ephon'],
+  learn: tip('מילים מתחרזות נגמרות באותו צליל: cat, hat, bat. במילה של שלוש אותיות, האות באמצע היא התנועה: c-a-t.'),
+});
+SUB.eng!.topics.push({
+  id: 'esay',
+  t: 'אומרים באנגלית',
+  ic: '🎙️',
+  d: 'שומעים מילה, אומרים אותה – והמחשב בודק',
+  gr: [3, 5],
+  g: ['esay'],
+  learn: tip(
+    'לוחצים על 🎙️ ואומרים את המילה בקול ברור, קרוב לטלפון. לא יצא? מקשיבים שוב 🔊 ומנסים עוד פעם. ההקלטה לא נשמרת.',
+  ),
+});
