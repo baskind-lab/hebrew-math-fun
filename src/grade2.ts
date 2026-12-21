@@ -3,10 +3,10 @@
  * picture charts and even/odd numbers (math); singular/plural, boy/girl forms, opposites, rhymes
  * and punctuation (Hebrew). `grade2()` adds the topics before each subject's mixed practice is built.
  */
-import { numOpts, one, pick, rnd, shuffle } from './util.ts';
+import { addTo, numOpts, one, others, pick, rnd, shuffle } from './util.ts';
 import { KSKILL, bankOf, kTopic, learn } from './knowledge.ts';
 import type { KMeta } from './knowledge.ts';
-import type { QGen, Subject } from './types.ts';
+import type { QGen, TopicsBy } from './types.ts';
 import { WORDS } from './data.ts';
 
 /* ---------------- shapes ---------------- */
@@ -60,13 +60,7 @@ const shape: QGen = (l) => {
   return {
     q: 'אֵיךְ קוֹרְאִים לַצּוּרָה?',
     html: `<div class="big">${svg(right[2], 130)}</div>`,
-    opts: shuffle([
-      right,
-      ...pick(
-        SHAPES.filter((s) => s !== right),
-        3,
-      ),
-    ]).map((s) => ({ v: s[0], l: s[0], w: 1 })),
+    opts: shuffle([right, ...others(SHAPES, right)]).map((s) => ({ v: s[0], l: s[0], w: 1 })),
     ans: right[0],
   };
 };
@@ -110,7 +104,7 @@ const angle: QGen = (l) => {
   };
 };
 
-const shapesLearn = (el: HTMLElement) => {
+export const shapesLearn = (el: HTMLElement) => {
   el.innerHTML = `<div class="tip">🔺 לְכָל צוּרָה יֵשׁ <b>צְלָעוֹת</b> (הַקַּוִּים) וְ<b>קָדְקוֹדִים</b> (הַפִּנּוֹת). סוֹפְרִים אוֹתָם – וְיוֹדְעִים אֵיךְ קוֹרְאִים לַצּוּרָה.</div>
   <div class="cards">${SHAPES.map(([n, s, p]) => `<div class="wcard">${svg(p, 72)}<b>${n}</b><small>${s ? `${s} צְלָעוֹת` : 'בְּלִי פִּנּוֹת'}</small></div>`).join('')}</div>
   <div class="tip">📦 <b>גּוּפִים</b> הֵם צוּרוֹת שֶׁאֶפְשָׁר לְהַחְזִיק בַּיָּד: 🎲 קֻבִּיָּה • ⚽ כַּדּוּר • 🥫 גָּלִיל • 📦 תֵּבָה • 🍦 חָרוּט</div>
@@ -189,7 +183,7 @@ const fracLearn = (el: HTMLElement) => {
 };
 
 /* ---------------- measuring, the calendar, smart money (cards and questions in grade2-body.ts) ---------------- */
-const MEASURE: KMeta = { id: 'meas', t: 'מדידות', ic: '📏', d: 'אֹרֶךְ, מִשְׁקָל וְנֶפַח', skill: 'מדידות' };
+const MEASURE: KMeta = { id: 'meas', gr: [3, 5], t: 'מדידות', ic: '📏', d: 'אֹרֶךְ, מִשְׁקָל וְנֶפַח', skill: 'מדידות' };
 const CALENDAR: KMeta = { id: 'cal', t: 'לוח שנה', ic: '📅', d: 'יָמִים, חֳדָשִׁים וְעוֹנוֹת', skill: 'לוח שנה' };
 const SMART: KMeta = { id: 'smart', t: 'קונים בחוכמה', ic: '🐷', d: 'חוֹסְכִים, צָרִיךְ אוֹ רוֹצֶה', skill: 'צרכנות נבונה' };
 
@@ -282,6 +276,7 @@ const gramLearn = learn({
 
 /* ---------------- Hebrew: how new words are made, and the dictionary ---------------- */
 const NEWWORDS: KMeta = {
+  gr: [3, 5],
   id: 'make',
   t: 'יוצרים מילים חדשות',
   ic: '🧪',
@@ -300,13 +295,7 @@ const dicto: QGen = (l) => {
       q: `בְּאֵיזוֹ אוֹת נְחַפֵּשׂ בַּמִּלּוֹן אֶת הַמִּלָּה "${w[1]}"?`,
       html: `<div class="big">${w[0]}</div>`,
       say: w[1],
-      opts: shuffle([
-        first,
-        ...pick(
-          [...'אבגדהוזחטיכלמנסעפצקרשת'].filter((c) => c !== first),
-          3,
-        ),
-      ]).map((v) => ({ v, l: v })),
+      opts: shuffle([first, ...others([...'אבגדהוזחטיכלמנסעפצקרשת'], first)]).map((v) => ({ v, l: v })),
       ans: first,
     };
   }
@@ -357,14 +346,8 @@ const punct: QGen = () => {
   };
 };
 
-/** Add a few lines to an existing learn page. */
-const addTo = (learnFn: ((el: HTMLElement) => void) | undefined, html: string) => (el: HTMLElement) => {
-  learnFn?.(el);
-  el.insertAdjacentHTML('beforeend', html);
-};
-
-/** Put the new topics and generators into math and Hebrew. */
-export function grade2(G_: Record<string, QGen>, SUB: Record<string, Subject>) {
+/** The grade-2 topics; their generators go into `G_`. */
+export function grade2(G_: Record<string, QGen>): TopicsBy {
   Object.assign(G_, { shape, div, frac, chart, even, punct, angle, dicto });
   for (const id of ['solid', ...GRAM.map(([id]) => id)]) G_[id] = bankOf(id);
   Object.assign(KSKILL, {
@@ -380,53 +363,25 @@ export function grade2(G_: Record<string, QGen>, SUB: Record<string, Subject>) {
     ...Object.fromEntries(GRAM.map(([id, skill]) => [id, skill])),
   });
 
-  SUB.time!.topics.push(kTopic('time', CALENDAR, G_));
-  SUB.fin!.topics.push(kTopic('fin', SMART, G_));
-
-  const math = SUB.math!.topics,
-    at = (id: string) => math.findIndex((t) => t.id === id);
-  const mul = math[at('mul')]!;
-  Object.assign(mul, {
-    t: 'כפל וחילוק',
-    d: 'קבוצות, לוח הכפל וחלוקה',
-    g: [...mul.g, 'div'],
-    learn: addTo(
-      mul.learn,
-      `<div class="tip">➗ <b>חִלּוּק</b> הוּא חֲלֻקָּה שָׁוָה: 12 עוּגִיּוֹת בֵּין 3 יְלָדִים – כָּל אֶחָד מְקַבֵּל 4, כִּי <span class="eq">3 × 4 = 12</span>, וְלָכֵן <span class="eq">12 : 3 = 4</span>.</div>`,
-    ),
-  });
-  const nums = math[at('numbers')]!;
-  nums.g.push('even');
-  nums.learn = addTo(
-    nums.learn,
-    `<div class="tip">👫 <b>זוּגִי</b>: אֶפְשָׁר לְסַדֵּר בְּזוּגוֹת בְּלִי שֶׁיִּשָּׁאֵר אֶחָד לְבַד – 2, 4, 6, 8, 10. <b>אִי־זוּגִי</b>: נִשְׁאָר אֶחָד – 1, 3, 5, 7, 9. מַסְתַּכְּלִים עַל סִפְרַת הָאֲחָדוֹת!</div>`,
-  );
-  math.push(
-    {
-      id: 'shapes',
-      t: 'צורות וגופים',
-      ic: '🔷',
-      d: 'משולש, ריבוע, גופים וזווית ישרה',
-      learn: shapesLearn,
-      g: ['shape', 'solid', 'angle'],
-    },
-    { id: 'frac', t: 'חצי ורבע', ic: '🍕', d: 'חלקים שווים', learn: fracLearn, g: ['frac'] },
-    { ...kTopic('math', MEASURE, G_), g: ['math_meas', 'chart'] },
-  );
-  const meas = math[at('meas')]!;
-  meas.learn = addTo(meas.learn, CHART_TIP);
-
-  const heb = SUB.heb!.topics;
-  heb.splice(heb.findIndex((t) => t.id === 'pos') + 1, 0, {
-    id: 'gram',
-    t: 'מילים ודקדוק',
-    ic: '📝',
-    d: 'רבים, נקבה, הפכים, חרוזים ופיסוק',
-    learn: gramLearn,
-    g: [...GRAM.map(([id]) => id), 'punct'],
-  });
-  heb.splice(heb.findIndex((t) => t.id === 'gram') + 1, 0, {
-    ...kTopic('heb', NEWWORDS, G_),
-    g: ['heb_make', 'dicto'],
-  });
+  const meas = kTopic('math', MEASURE, G_);
+  return {
+    time: [kTopic('time', CALENDAR, G_)],
+    fin: [kTopic('fin', SMART, G_)],
+    math: [
+      { id: 'frac', gr: [3, 3], t: 'חצי ורבע', ic: '🍕', d: 'חלקים שווים', learn: fracLearn, g: ['frac'] },
+      { ...meas, g: ['math_meas', 'chart'], learn: addTo(meas.learn!, CHART_TIP) },
+    ],
+    heb: [
+      {
+        id: 'gram',
+        gr: [3, 5],
+        t: 'מילים ודקדוק',
+        ic: '📝',
+        d: 'רבים, נקבה, הפכים, חרוזים ופיסוק',
+        learn: gramLearn,
+        g: [...GRAM.map(([id]) => id), 'punct'],
+      },
+      { ...kTopic('heb', NEWWORDS, G_), g: ['heb_make', 'dicto'] },
+    ],
+  };
 }

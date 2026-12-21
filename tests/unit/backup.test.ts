@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 await import('./quiet-app.ts');
 const { backupText, parseBackup } = await import('../../src/backup.ts');
 
-const kid = { name: 'נועה', hist: [], coins: 12, album: [], squishies: [], stars: 3 };
+const kid = { name: 'נועה', hist: [], coins: 12, squishies: [] };
 const data = { players: [kid, { ...kid, name: 'יואב' }], cur: 1 };
 
 describe('backup', () => {

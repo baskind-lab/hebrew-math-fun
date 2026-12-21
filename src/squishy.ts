@@ -1,6 +1,9 @@
 import { one, rnd } from './util.ts';
 import { tone } from './core.ts';
-import { E } from './scenes.ts';
+
+/** An emoji drawn at (x, y) inside an SVG. */
+const E = (x: number, y: number, s: number, ch: string) =>
+  `<text x="${x}" y="${y}" font-size="${s}" text-anchor="middle" dominant-baseline="central">${ch}</text>`;
 
 /* Squishies: a random squishy is built part by part, one part per right answer. */
 const SQ_COLORS = ['#ffb3d1', '#b5e8ff', '#c9f7c1', '#fff0a8', '#e2c9ff', '#ffd2a8', '#ffc4c4', '#a8f0e6'];

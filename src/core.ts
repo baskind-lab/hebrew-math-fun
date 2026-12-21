@@ -1,5 +1,5 @@
 /** Core services every screen uses: saved data, sounds, voice, levels and small effects. */
-import { one, rnd } from './util.ts';
+import { one, rnd, today } from './util.ts';
 import type { Player } from './types.ts';
 
 /* ---------------- saved data (localStorage) ---------------- */
@@ -7,10 +7,10 @@ interface Store {
   players: Player[];
   cur: number;
   mute?: boolean;
-  /** bedtime: dim colours, no sound effects or motion, stories first */
-  quiet?: boolean;
   /** text size for the whole site (1 = normal) */
   zoom?: number;
+  /** bedtime as chosen for one evening (that evening's date); otherwise it comes on by itself from 19:00 to 6:00 */
+  quiet?: { on: boolean; d: string };
   /** accessibility settings (see a11y.ts) */
   a11y?: Partial<Record<A11y, boolean>>;
 }
@@ -37,9 +37,13 @@ export const S: Store = load('hmf1', { players: [], cur: -1 });
 // Players saved by older versions may miss newer fields.
 for (const p of S.players) {
   p.hist ??= [];
-  p.album ??= [];
   p.squishies ??= [];
   if (typeof p.coins !== 'number') p.coins = 0;
+  // stars were a second currency: they become coins
+  const old = p as typeof p & { stars?: number; album?: unknown };
+  if (old.stars) p.coins += old.stars;
+  delete old.stars;
+  delete old.album;
 }
 /** Recently asked questions, so the same one does not come back too soon. */
 export let RECENT: string[] = load('hmf_recent', []);
@@ -50,17 +54,23 @@ export function saveRecent() {
   store('hmf_recent', RECENT);
 }
 export const me = (): Player | undefined => S.players[S.cur];
-export const isMuted = (): boolean => !!(S.mute || S.quiet);
-/** Bedtime mode on or off. */
-export function setQuiet(on = !!S.quiet) {
-  S.quiet = on;
-  document.documentElement.classList.toggle('quiet', on);
+/** Bedtime: dim, no sound effects, no motion. */
+const evening = () => today(new Date().getHours() < 6 ? 1 : 0);
+export const isQuiet = (): boolean => {
+  const h = new Date().getHours();
+  return S.quiet?.d === evening() ? S.quiet.on : h >= 19 || h < 6;
+};
+/** Choose bedtime for this evening (or just apply the current state). */
+export function setQuiet(on?: boolean) {
+  if (on != null) S.quiet = { on, d: evening() };
+  document.documentElement.classList.toggle('quiet', isQuiet());
 }
-/** Apply the saved text size (the whole page scales, layout included). */
+export const isMuted = (): boolean => !!S.mute || isQuiet();
 /** Timed games run twice as long with the "more time" setting. */
 export const slowX = () => (S.a11y?.slow ? 2 : 1);
 /** No moving effects: the "stop animations" setting or the device's reduce-motion setting. */
-export const still = () => !!S.a11y?.still || !!S.quiet || matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const still = () => !!S.a11y?.still || isQuiet() || matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Apply the saved text size (the whole page scales, layout included). */
 export function applyZoom(z = S.zoom ?? 1) {
   S.zoom = z;
   document.documentElement.style.zoom = String(z);
@@ -99,41 +109,6 @@ export function tone(seq: Note[]) {
       o.stop(t + d);
       t += d * 0.85;
     }
-  } catch {
-    /* no audio on this device */
-  }
-}
-
-/** A soft knock on wood, for every press. */
-/** Each subject's piece of wood knocks in its own voice: [start, end] pitch in Hz. */
-const WOOD: Record<string, [number, number]> = {
-  math: [520, 220],
-  heb: [380, 170],
-  eng: [640, 260],
-  tanakh: [290, 130],
-  sci: [470, 200],
-  mol: [340, 150],
-  logic: [600, 250],
-  time: [560, 240],
-  fin: [440, 190],
-};
-export function tok() {
-  if (isMuted()) return;
-  try {
-    ac ??= new AudioContext();
-    if (ac.state === 'suspended') void ac.resume();
-    const t = ac.currentTime,
-      o = ac.createOscillator(),
-      g = ac.createGain();
-    o.type = 'triangle';
-    const [hi, lo] = WOOD[location.hash.slice(1).split('-')[0]!] ?? [420, 180];
-    o.frequency.setValueAtTime(hi, t);
-    o.frequency.exponentialRampToValueAtTime(lo, t + 0.05);
-    g.gain.setValueAtTime(0.12, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
-    o.connect(g).connect(ac.destination);
-    o.start(t);
-    o.stop(t + 0.08);
   } catch {
     /* no audio on this device */
   }
@@ -254,7 +229,10 @@ export function lvAdj(key: string, ok: boolean) {
     setTimeout(() => {
       // a topic (subject-topic, not a game mode) that reaches level 5 earns a sticker
       const sticker = Math.floor(next) === 5 && key.split('-').length === 2 ? ' 🏅 מדבקה חדשה!' : '';
-      toast(`⬆️ ${gx('עָלִיתָ', 'עָלִית')} לְשָׁלָב ${Math.floor(next)} ${stageOf(next)[0]}${sticker}`, 'fire');
+      toast(
+        `⬆️ ${gx('עָלִיתָ', 'עָלִית')} לְשָׁלָב ${Math.floor(next)} ${STAGES[Math.min(MAX_LV, Math.floor(next)) - 1]}${sticker}`,
+        'fire',
+      );
       tone([
         [523, 0.1],
         [784, 0.1],
@@ -263,25 +241,4 @@ export function lvAdj(key: string, ok: boolean) {
     }, 500);
 }
 /** Ten stages, each an animal that grows stronger, so children see more than a bare number. */
-const STAGES = [
-  ['🐣', 'אֶפְרוֹחַ'],
-  ['🐰', 'אַרְנָב'],
-  ['🦊', 'שׁוּעָל'],
-  ['🐼', 'פַּנְדָּה'],
-  ['🐬', 'דּוֹלְפִין'],
-  ['🐯', 'נָמֵר'],
-  ['🦁', 'אַרְיֵה'],
-  ['🦅', 'נֶשֶׁר'],
-  ['🐉', 'דְּרָקוֹן'],
-  ['🦄', 'חַד־קֶרֶן'],
-] as const;
-const stageOf = (x: number) => STAGES[Math.min(MAX_LV, Math.floor(x)) - 1]!;
-/** Level badge: stage number and animal, and a bar that fills toward the next one. */
-export function lvBadge(x: number, compact = false): string {
-  const n = Math.floor(x),
-    [ic, name] = stageOf(x),
-    top = n >= MAX_LV,
-    f = top ? 100 : Math.round((x - n) * 100);
-  if (compact) return `<span class="lvb c" aria-label="שָׁלָב ${n}">${ic}<b>${n}</b><i style="--f:${f}%"></i></span>`;
-  return `<span class="lvb"><span class="lvi">${ic}</span><b>שָׁלָב ${n} מִתּוֹךְ ${MAX_LV} · ${name}</b><i style="--f:${f}%"></i><small>${top ? 'הַפִּסְגָּה! 🏆' : `עוֹד קְצָת וְ${STAGES[n]![0]}`}</small></span>`;
-}
+const STAGES = '🐣 🐰 🦊 🐼 🐬 🐯 🦁 🦅 🐉 🦄'.split(' ');

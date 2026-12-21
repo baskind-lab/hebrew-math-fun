@@ -5,6 +5,7 @@ import type { Player, Question } from '../../src/types.ts';
 
 await import('./quiet-app.ts');
 const { mistAdd, mistHit, mistPick } = await import('../../src/progress.ts');
+const { ask } = await import('../../src/games.ts');
 
 const DAY = 864e5;
 const q: Question = { q: '2 + 2', g: 'add', ans: 4, opts: [{ v: 4 }, { v: 5 }] };
@@ -27,6 +28,18 @@ describe('spaced review', () => {
     expect(gaps.length).toBeGreaterThanOrEqual(3); // a few reviews, each gap longer than the last
     expect(gaps).toEqual(gaps.toSorted((a, b) => a - b));
     expect(p.mist).toEqual([]);
+    vi.useRealTimers();
+  });
+  it('keeps only the recipe of an asked question, and builds the same question when it is due', () => {
+    vi.useFakeTimers({ now: 0 });
+    const p = { mist: [] } as unknown as Player,
+      asked = ask('mul', 6);
+    mistAdd(p, asked);
+    expect(p.mist![0]).not.toHaveProperty('q');
+    expect(JSON.stringify(p.mist![0]).length).toBeLessThan(200);
+    vi.advanceTimersByTime(DAY);
+    const back = mistPick(p, 'math')!;
+    expect([back.html, back.ans]).toEqual([asked.html, asked.ans]);
     vi.useRealTimers();
   });
   it('a new mistake on the same question shortens the memory again', () => {

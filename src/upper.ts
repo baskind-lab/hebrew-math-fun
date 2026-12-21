@@ -1,9 +1,9 @@
 /** Grades 3–4, after the Ministry of Education curriculum: big numbers, ×/÷, order of operations, fractions, area,
  *  roots and word families, reading without nikud, and first English sentences. */
-import type { QGen, QOption } from './types.ts';
-import { eq, numOpts, one, pick, quizOpts, rnd, shuffle } from './util.ts';
+import type { QGen, QOption, TopicsBy } from './types.ts';
+import { eq, numOpts, one, pick, quizOpts, rnd, shuffle, tips } from './util.ts';
 import { TEXTS, VOCAB, WORDS } from './data.ts';
-import { G_, SUB } from './games.ts';
+import { G_ } from './games.ts';
 import { GL } from './progress.ts';
 import { grOf } from './core.ts';
 
@@ -355,102 +355,102 @@ Object.assign(GL, {
 });
 
 /* ---------- learn pages ---------- */
-const tips =
-  (...ts: string[]) =>
-  (el: HTMLElement) => {
-    el.innerHTML = ts.map((t) => `<div class="tip">${t}</div>`).join('');
-  };
 const UP: [number, number] = [4, 5];
-SUB.math!.topics.push(
-  {
-    id: 'big',
-    t: 'מספרים גדולים',
-    ic: '🔢',
-    d: 'עד 10,000 ועד מיליון',
-    gr: UP,
-    g: ['bigpv', 'bigcmp', 'round', 'divis'],
-    learn: tips(
-      `📍 לכל ספרה יש מקום: <b>יחידות, עשרות, מאות, אלפים</b>. במספר <span class="eq">4,305</span>: 4 אלפים, 3 מאות, 0 עשרות ו־5 יחידות.`,
-      `⚖️ משווים מספרים: קודם כמה ספרות יש לכל אחד, ואז הספרה השמאלית ביותר.`,
-      `🎯 עיגול לעשרת: מסתכלים על היחידות. 5 ומעלה – למעלה, פחות מ־5 – למטה. <span class="eq">47 → 50</span>, <span class="eq">43 → 40</span>.`,
-      `✂️ מתחלק ב־2: היחידות זוגיות. ב־5: היחידות 0 או 5. ב־10: היחידות 0.`,
-    ),
-  },
-  {
-    id: 'muldiv',
-    t: 'כפל, חילוק וסדר פעולות',
-    ic: '✖️',
-    d: 'כפל בעשרות, חילוק וסוגריים',
-    gr: UP,
-    g: ['mulx', 'divx', 'opord'],
-    learn: tips(
-      `🔟 כפל בעשרות: <span class="eq">30 × 4</span> = <span class="eq">3 × 4</span> עשרות = <b>120</b>. כפל ב־10 מוסיף אפס אחד, ב־100 – שני אפסים.`,
-      `🧮 כפל דו־ספרתי: <span class="eq">23 × 4 = 20 × 4 + 3 × 4 = 80 + 12 = 92</span>.`,
-      `➗ חילוק הוא הפוך מכפל: <span class="eq">56 : 7 = 8</span> כי <span class="eq">7 × 8 = 56</span>.`,
-      `🥇 סדר פעולות: קודם סוגריים, אחר כך כפל וחילוק, ובסוף חיבור וחיסור.`,
-    ),
-  },
-  {
-    id: 'frac2',
-    t: 'שברים',
-    ic: '🍰',
-    d: 'חלק מהשלם',
-    gr: [5, 5],
-    g: ['fpart', 'fof', 'fcmp'],
-    learn: (el) => {
-      el.innerHTML = `<div class="tip">🍰 שבר הוא חלק מהשלם. המספר למטה אומר לכמה חלקים שווים חילקנו, והמספר למעלה – כמה חלקים לקחנו.</div>
+
+export const TOPICS: TopicsBy = {
+  math: [
+    {
+      id: 'big',
+      t: 'מספרים גדולים',
+      ic: '🔢',
+      d: 'עד 10,000 ועד מיליון',
+      gr: UP,
+      g: ['bigpv', 'bigcmp', 'round', 'divis'],
+      learn: tips(
+        `📍 לכל ספרה יש מקום: <b>יחידות, עשרות, מאות, אלפים</b>. במספר <span class="eq">4,305</span>: 4 אלפים, 3 מאות, 0 עשרות ו־5 יחידות.`,
+        `⚖️ משווים מספרים: קודם כמה ספרות יש לכל אחד, ואז הספרה השמאלית ביותר.`,
+        `🎯 עיגול לעשרת: מסתכלים על היחידות. 5 ומעלה – למעלה, פחות מ־5 – למטה. <span class="eq">47 → 50</span>, <span class="eq">43 → 40</span>.`,
+        `✂️ מתחלק ב־2: היחידות זוגיות. ב־5: היחידות 0 או 5. ב־10: היחידות 0.`,
+      ),
+    },
+    {
+      id: 'muldiv',
+      t: 'כפל, חילוק וסדר פעולות',
+      ic: '✖️',
+      d: 'כפל בעשרות, חילוק וסוגריים',
+      gr: UP,
+      g: ['mulx', 'divx', 'opord'],
+      learn: tips(
+        `🔟 כפל בעשרות: <span class="eq">30 × 4</span> = <span class="eq">3 × 4</span> עשרות = <b>120</b>. כפל ב־10 מוסיף אפס אחד, ב־100 – שני אפסים.`,
+        `🧮 כפל דו־ספרתי: <span class="eq">23 × 4 = 20 × 4 + 3 × 4 = 80 + 12 = 92</span>.`,
+        `➗ חילוק הוא הפוך מכפל: <span class="eq">56 : 7 = 8</span> כי <span class="eq">7 × 8 = 56</span>.`,
+        `🥇 סדר פעולות: קודם סוגריים, אחר כך כפל וחילוק, ובסוף חיבור וחיסור.`,
+      ),
+    },
+    {
+      id: 'frac2',
+      t: 'שברים',
+      ic: '🍰',
+      d: 'חלק מהשלם',
+      gr: [5, 5],
+      g: ['fpart', 'fof', 'fcmp'],
+      learn: (el) => {
+        el.innerHTML = `<div class="tip">🍰 שבר הוא חלק מהשלם. המספר למטה אומר לכמה חלקים שווים חילקנו, והמספר למעלה – כמה חלקים לקחנו.</div>
       <div class="big">${bar(3, 5)} ${fr(3, 5)}</div>
       <div class="tip">🔎 שליש מ־12: מחלקים 12 לשלוש קבוצות שוות – בכל קבוצה <b>4</b>.<br>🍕 ככל שמחלקים ליותר חלקים, כל חלק קטן יותר: ${fr(1, 2)} גדול מ־${fr(1, 8)}.</div>`;
+      },
     },
-  },
-  {
-    id: 'area',
-    t: 'שטח והיקף',
-    ic: '📐',
-    d: 'משבצות וצלעות',
-    gr: UP,
-    g: ['area'],
-    learn: tips(
-      `🟧 <b>שטח</b> – כמה משבצות יש בתוך הצורה. במלבן: אורך × רוחב.`,
-      `🧵 <b>היקף</b> – האורך של כל הקו מסביב. במלבן: מחברים את ארבע הצלעות.`,
-    ),
-  },
-);
-SUB.heb!.topics.push(
-  {
-    id: 'roots',
-    t: 'שורשים ומשפחות מילים',
-    ic: '🌳',
-    d: 'כותב, מכתב, כתיבה',
-    gr: UP,
-    g: ['root', 'fam'],
-    learn: tips(
-      `🌳 לרוב המילים בעברית יש <b>שורש</b> – שלוש אותיות שנותנות את המשמעות.`,
-      `✍️ כותב, מכתב, כתיבה, כתובת – כולן מהשורש <b>כ־ת־ב</b>, ולכן הן <b>משפחת מילים</b>.`,
-      `💡 כשפוגשים מילה חדשה, מחפשים את השורש – והוא עוזר להבין אותה.`,
-    ),
-  },
-  {
-    id: 'plain',
-    t: 'קוראים בלי ניקוד',
-    ic: '👓',
-    d: 'מילים וסיפורים',
-    gr: UP,
-    g: ['plainw', 'plaint'],
-    learn: tips(
-      `👓 בספרים של גדולים אין ניקוד. קוראים את כל המילה, וחושבים איזו מילה מתאימה למשפט.`,
-      `💡 אם מילה לא ברורה – קוראים את המשפט עד הסוף, והוא עוזר לנחש.`,
-    ),
-  },
-);
-SUB.eng!.topics.push({
-  id: 'esent',
-  t: 'קוראים משפטים',
-  ic: '📘',
-  d: 'I can see a cat',
-  gr: UP,
-  g: ['esent'],
-  learn: tips(
-    `📘 <span dir="ltr">I can see a cat.</span> – אני רואה חתול. לפני מילה שמתחילה ב־a, e, i, o, u אומרים <b dir="ltr">an</b>: <span dir="ltr">an apple</span>.`,
-  ),
-});
+    {
+      id: 'area',
+      t: 'שטח והיקף',
+      ic: '📐',
+      d: 'משבצות וצלעות',
+      gr: UP,
+      g: ['area'],
+      learn: tips(
+        `🟧 <b>שטח</b> – כמה משבצות יש בתוך הצורה. במלבן: אורך × רוחב.`,
+        `🧵 <b>היקף</b> – האורך של כל הקו מסביב. במלבן: מחברים את ארבע הצלעות.`,
+      ),
+    },
+  ],
+  heb: [
+    {
+      id: 'roots',
+      t: 'שורשים ומשפחות מילים',
+      ic: '🌳',
+      d: 'כותב, מכתב, כתיבה',
+      gr: UP,
+      g: ['root', 'fam'],
+      learn: tips(
+        `🌳 לרוב המילים בעברית יש <b>שורש</b> – שלוש אותיות שנותנות את המשמעות.`,
+        `✍️ כותב, מכתב, כתיבה, כתובת – כולן מהשורש <b>כ־ת־ב</b>, ולכן הן <b>משפחת מילים</b>.`,
+        `💡 כשפוגשים מילה חדשה, מחפשים את השורש – והוא עוזר להבין אותה.`,
+      ),
+    },
+    {
+      id: 'plain',
+      t: 'קוראים בלי ניקוד',
+      ic: '👓',
+      d: 'מילים וסיפורים',
+      gr: UP,
+      g: ['plainw', 'plaint'],
+      learn: tips(
+        `👓 בספרים של גדולים אין ניקוד. קוראים את כל המילה, וחושבים איזו מילה מתאימה למשפט.`,
+        `💡 אם מילה לא ברורה – קוראים את המשפט עד הסוף, והוא עוזר לנחש.`,
+      ),
+    },
+  ],
+  eng: [
+    {
+      id: 'esent',
+      t: 'קוראים משפטים',
+      ic: '📘',
+      d: 'I can see a cat',
+      gr: UP,
+      g: ['esent'],
+      learn: tips(
+        `📘 <span dir="ltr">I can see a cat.</span> – אני רואה חתול. לפני מילה שמתחילה ב־a, e, i, o, u אומרים <b dir="ltr">an</b>: <span dir="ltr">an apple</span>.`,
+      ),
+    },
+  ],
+};

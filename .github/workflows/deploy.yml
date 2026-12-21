@@ -34,16 +34,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm audit --audit-level=high
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm test
-      - run: npm run build
-      - name: Phone smoke test (Playwright, Pixel 5)
-        run: npx playwright install --with-deps chromium && node tests/smoke.mjs
-      - name: Tablet, computer and small-phone screens
-        run: node tests/devices.mjs
-      - name: Full-site tour with coverage
-        run: node tests/tour.mjs
+      - run: npx playwright install --with-deps chromium
+      # types, lint, unit tests, the build and every browser test: the same command as on a developer's machine
+      - run: npm run check
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main'
         with:

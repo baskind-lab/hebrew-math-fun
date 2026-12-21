@@ -1,6 +1,8 @@
 /** Small helpers shared by every module. */
 import type { QOption } from './types.ts';
 
+/** The page's screen area: every screen is drawn into it. */
+export const app = document.getElementById('app')!;
 /** querySelector for elements the screen just rendered (typed as present; check the result where it may be absent). */
 export const $ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document): T =>
   root.querySelector<T>(sel)!;
@@ -22,17 +24,17 @@ export function shuffle<T>(arr: readonly T[]): T[] {
 }
 
 export const pick = <T>(a: readonly T[], n: number): T[] => shuffle(a).slice(0, n);
+/** `n` random items of the list, other than `not` (a question's wrong answers). */
+export const others = <T>(a: readonly T[], not: T, n = 3): T[] =>
+  pick(
+    a.filter((x) => x !== not),
+    n,
+  );
 export const one = <T>(a: readonly T[]): T => a[rnd(0, a.length - 1)]!;
 
 const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 /** Escape text for safe use inside HTML. */
 export const esc = (s: unknown): string => String(s).replace(/[&<>"']/g, (c) => ENTITIES[c]!);
-
-/** A game tile's face: its emoji (big, animated by CSS) over its name. "🎈 בלונים" → two parts. */
-export const tile = (label: string, extra = ''): string => {
-  const [ic = '', ...name] = label.split(' ');
-  return `<span class="gi" aria-hidden="true">${ic}</span><b>${name.join(' ')}</b>${extra}`;
-};
 
 /** A big math expression line (left-to-right even in the RTL page). */
 export const eq = (t: string | number): string => `<div class="big eq">${t}</div>`;
@@ -59,3 +61,32 @@ export function quizOpts(
 /** Word options: the answer plus the distractors, shuffled. */
 const txtOpts = (a: string, arr: readonly string[], extra: Partial<QOption> = {}): QOption[] =>
   shuffle([a, ...arr.filter((x) => x !== a)]).map((v) => ({ v, l: v, w: 1, ...extra }));
+
+/** A repeatable random sequence in [0, 1) from a 32-bit seed (mulberry32). */
+export function seeded(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** A learn page of a few explanations, one under the other. */
+export const tips =
+  (...ts: string[]) =>
+  (el: HTMLElement) => {
+    el.innerHTML = ts.map((t) => `<div class="tip">${t}</div>`).join('');
+  };
+/** A learn page with a few more lines at its end. */
+export const addTo = (learn: (el: HTMLElement) => void, html: string) => (el: HTMLElement) => {
+  learn(el);
+  el.insertAdjacentHTML('beforeend', html);
+};
+/** "Not that": the element shakes (again, if it already did). */
+export function shake(el: HTMLElement) {
+  el.classList.remove('shk');
+  void el.offsetWidth;
+  el.classList.add('shk');
+}

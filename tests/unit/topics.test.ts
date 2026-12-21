@@ -1,0 +1,60 @@
+// @vitest-environment happy-dom
+/** The rules every topic keeps, so a new one cannot be added half way. */
+import { describe, expect, it } from 'vitest';
+
+await import('./quiet-app.ts');
+await (await import('../../src/knowledge.ts')).loadContent();
+const { SUBJECTS, SUB, PART_OF } = await import('../../src/subjects.ts');
+const { topicsFor } = await import('../../src/grades.ts');
+const { G_ } = await import('../../src/games.ts');
+const { reportOf } = await import('../../src/report.ts');
+const { newPlayer } = await import('./player.ts');
+const { TONES, topicIcon } = await import('../../src/art.ts');
+const { GRADES } = await import('../../src/core.ts');
+
+const all = SUBJECTS.flatMap((s) => s.topics.map((t) => [`${s.id}-${t.id}`, s, t] as const));
+
+describe.each(all)('%s', (_, s, t) => {
+  it('has a name, an icon, and questions that exist', () => {
+    expect(t.t.trim()).not.toBe('');
+    expect(t.ic).not.toBe('');
+    expect(t.g.length).toBeGreaterThan(0);
+    expect(t.g.filter((g) => !G_[g])).toEqual([]);
+  });
+  it('is for real school stages', () => {
+    const [a, b] = t.gr ?? [2, 5];
+    expect(a).toBeGreaterThanOrEqual(0);
+    expect(b).toBeLessThan(GRADES.length);
+    expect(a).toBeLessThanOrEqual(b);
+  });
+  it.skipIf(t.mix || t.book)('explains before it practises', async () => {
+    const page = document.createElement('div');
+    document.body.append(page);
+    t.learn!(page);
+    for (let i = 0; i < 9 && !page.innerHTML; i++) await Promise.resolve(); // the pencil waits for its fonts
+    expect(page.textContent!.trim().length).toBeGreaterThan(20);
+    page.remove();
+  });
+  it.skipIf(t.mix || t.book)('has a picture on the board', () => expect(topicIcon(s.id, t.id, t.ic)).toBeTruthy());
+});
+
+describe('subjects', () => {
+  it('ids can be part of an address (subject-topic), and none repeats', () => {
+    const ids = all.map(([k]) => k);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const k of ids) expect(k).toMatch(/^[a-z]+-[a-z0-9]+$/);
+  });
+  it.each(SUBJECTS)('$t has its colours', (s) => expect(TONES[s.id]).toBeDefined());
+  it('a board shown inside another sits in a real subject', () => {
+    for (const [part, whole] of Object.entries(PART_OF)) expect([SUB[part], SUB[whole]]).not.toContain(undefined);
+  });
+  it('every stage has topics in at least five subjects', () => {
+    for (const gr of GRADES.keys())
+      expect(SUBJECTS.filter((s) => topicsFor(s, gr).length).length, GRADES[gr]).toBeGreaterThanOrEqual(5);
+  });
+  it('every kind of question has a Hebrew name in the parent report', () => {
+    const p = newPlayer({ gs: Object.fromEntries(Object.keys(G_).map((g) => [g, { n: 6, ok: 6 }])) });
+    const names = reportOf(p).subs.flatMap((r) => [...r.skills, ...r.rows].map(([n]) => n));
+    expect(names.filter((n) => !/[א-ת]/.test(n))).toEqual([]);
+  });
+});

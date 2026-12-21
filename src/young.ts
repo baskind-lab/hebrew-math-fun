@@ -1,8 +1,8 @@
 /** Pre-K and kindergarten: counting, more and less, small sums in pictures, shapes and colours, first sounds. Every question is read aloud. */
-import type { QGen, QOption } from './types.ts';
+import type { QGen, QOption, TopicsBy } from './types.ts';
 import { numOpts, one, pick, rnd, shuffle } from './util.ts';
 import { LNAME, WORDS } from './data.ts';
-import { G_, SUB, spk } from './games.ts';
+import { G_, spk } from './games.ts';
 import { GL } from './progress.ts';
 
 const PICS = ['🍎', '⭐', '🐞', '🍓', '🎈', '🐟', '🌸', '🍪', '🐥', '🚗'];
@@ -155,68 +155,71 @@ export const tip =
     el.innerHTML = `<div class="tip big2">${t} ${spk(t)}</div>${html}`;
   };
 const KG: [number, number] = [0, 1];
-SUB.math!.topics.splice(
-  1,
-  0,
-  {
-    id: 'kcount',
-    t: 'סופרים',
-    ic: '🖐️',
-    d: 'כמה יש? איזה מספר?',
-    gr: KG,
-    g: ['kcount', 'kdigit'],
-    learn: tip(
-      'סופרים כל דבר פעם אחת, ומצביעים עליו עם האצבע.',
-      `<div class="cards">${[1, 2, 3, 4, 5].map((n) => `<div class="wcard"><span class="kpics">${'🍎'.repeat(n)}</span><b class="eq">${n}</b>${spk(NUMW[n]!)}</div>`).join('')}</div>`,
-    ),
-  },
-  {
-    id: 'kmore',
-    t: 'יותר ופחות',
-    ic: '⚖️',
-    d: 'איפה יש הכי הרבה?',
-    gr: KG,
-    g: ['kmore'],
-    learn: tip(
-      'סופרים כל קבוצה. במקום שיש בו מספר גדול יותר – יש יותר.',
-      `<div class="cards"><div class="wcard"><span class="kpics">🍓🍓</span><b>מעט</b></div><div class="wcard"><span class="kpics">🍓🍓🍓🍓🍓</span><b>הרבה</b></div></div>`,
-    ),
-  },
-  {
-    id: 'kadd',
-    t: 'מוסיפים ומורידים',
-    ic: '🧺',
-    d: 'חיבור וחיסור בתמונות',
-    gr: [0, 2],
-    g: ['kadd'],
-    learn: tip(
-      'מוסיפים – יש יותר. מורידים – נשאר פחות. סופרים מה יש בסוף.',
-      `<div class="emojis kpics">🍎🍎 <b class="kop">+</b> 🍎 = 🍎🍎🍎</div>`,
-    ),
-  },
-  {
-    id: 'kshape',
-    t: 'צורות וצבעים',
-    ic: '🔺',
-    d: 'עיגול, ריבוע, משולש',
-    gr: KG,
-    g: ['kshape'],
-    learn: (el) => {
-      el.innerHTML = `<div class="cards">${SHAPES.map(([n], i) => `<div class="wcard">${shapeOpt(i, i).h}<b>${n}</b>${spk(n)}</div>`).join('')}</div>`;
+
+export const TOPICS: TopicsBy = {
+  math: [
+    {
+      id: 'kcount',
+      t: 'סופרים',
+      ic: '🖐️',
+      d: 'כמה יש? איזה מספר?',
+      gr: KG,
+      g: ['kcount', 'kdigit'],
+      learn: tip(
+        'סופרים כל דבר פעם אחת, ומצביעים עליו עם האצבע.',
+        `<div class="cards">${[1, 2, 3, 4, 5].map((n) => `<div class="wcard"><span class="kpics">${'🍎'.repeat(n)}</span><b class="eq">${n}</b>${spk(NUMW[n]!)}</div>`).join('')}</div>`,
+      ),
     },
-  },
-);
-SUB.heb!.topics.splice(1, 0, {
-  id: 'ksound',
-  t: 'צלילים',
-  ic: '👂',
-  d: 'במה מתחילה המילה?',
-  gr: [0, 2],
-  g: ['ksound'],
-  learn: tip(
-    'אומרים את המילה לאט, ומקשיבים לצליל הראשון. אריה מתחיל באלף, בננה מתחילה בבית.',
-    `<div class="cards">${WORDS.slice(0, 8)
-      .map(([e, w, L]) => `<div class="wcard"><span class="big">${e}</span><b>${L}</b>${spk(w)}</div>`)
-      .join('')}</div>`,
-  ),
-});
+    {
+      id: 'kmore',
+      t: 'יותר ופחות',
+      ic: '⚖️',
+      d: 'איפה יש הכי הרבה?',
+      gr: KG,
+      g: ['kmore'],
+      learn: tip(
+        'סופרים כל קבוצה. במקום שיש בו מספר גדול יותר – יש יותר.',
+        `<div class="cards"><div class="wcard"><span class="kpics">🍓🍓</span><b>מעט</b></div><div class="wcard"><span class="kpics">🍓🍓🍓🍓🍓</span><b>הרבה</b></div></div>`,
+      ),
+    },
+    {
+      id: 'kadd',
+      t: 'מוסיפים ומורידים',
+      ic: '🧺',
+      d: 'חיבור וחיסור בתמונות',
+      gr: [0, 2],
+      g: ['kadd'],
+      learn: tip(
+        'מוסיפים – יש יותר. מורידים – נשאר פחות. סופרים מה יש בסוף.',
+        `<div class="emojis kpics">🍎🍎 <b class="kop">+</b> 🍎 = 🍎🍎🍎</div>`,
+      ),
+    },
+    {
+      id: 'kshape',
+      t: 'צורות וצבעים',
+      ic: '🔺',
+      d: 'עיגול, ריבוע, משולש',
+      gr: KG,
+      g: ['kshape'],
+      learn: (el) => {
+        el.innerHTML = `<div class="cards">${SHAPES.map(([n], i) => `<div class="wcard">${shapeOpt(i, i).h}<b>${n}</b>${spk(n)}</div>`).join('')}</div>`;
+      },
+    },
+  ],
+  heb: [
+    {
+      id: 'ksound',
+      t: 'צלילים',
+      ic: '👂',
+      d: 'במה מתחילה המילה?',
+      gr: [0, 2],
+      g: ['ksound'],
+      learn: tip(
+        'אומרים את המילה לאט, ומקשיבים לצליל הראשון. אריה מתחיל באלף, בננה מתחילה בבית.',
+        `<div class="cards">${WORDS.slice(0, 8)
+          .map(([e, w, L]) => `<div class="wcard"><span class="big">${e}</span><b>${L}</b>${spk(w)}</div>`)
+          .join('')}</div>`,
+      ),
+    },
+  ],
+};

@@ -3,11 +3,15 @@ import type { Squishy } from './squishy.ts';
 import type { Mem } from './fsrs.ts';
 
 /** A mistake in the notebook; the memory model decides when it comes back. */
+/** A question answered wrong. It is kept as its recipe (generator, level, seed) and built again when due; `q` only for a question that has no recipe. */
 export interface Mistake {
   k: string;
   sub: string;
   m?: Mem;
-  q: Question;
+  g?: string;
+  lv?: number;
+  seed?: number;
+  q?: Question;
 }
 /** Right/total counters (per generator or per skill tag). */
 export interface Stat {
@@ -29,16 +33,15 @@ export interface Player {
   avatar: string;
   /** hash of the 4-digit code */
   code: string;
-  stars: number;
   coins: number;
   hist: { sub: string; tp: string; l: number; s: number; t: number }[];
-  /** ids of pictures already earned */
-  album: string[];
   squishies: OwnedSquishy[];
   /** boy or girl, for how the site speaks to the child */
   g?: 'm' | 'f';
   /** the day today's quest was last done (YYYY-MM-DD) */
   quest?: string;
+  /** the week (its Sunday, YYYY-MM-DD) whose treasure chest was opened */
+  chest?: string;
   /** today's daily path: three stops, each [why it was chosen, "subject-topic"] */
   path?: { d: string; stops: [kind: 'focus' | 'new' | 'weak' | 'review', key: string][] };
   /** the topic of the week a parent chose: "subject-topic" */
@@ -82,8 +85,10 @@ export interface Question {
   noAuto?: boolean | number;
   /** skill tag for the parent report */
   tag?: string;
-  /** generator id (set when asked) */
+  /** generator id, level and random seed (set when asked): enough to build the same question again */
   g?: string;
+  lv?: number;
+  seed?: number;
   /** the options can also be said aloud, in this language */
   talk?: string;
   /** answer kind when there are no options */
@@ -123,6 +128,8 @@ export interface Topic {
   pairs?: () => { h: string; say: string; lang: string }[];
   [key: string]: unknown;
 }
+/** Topics a module defines, by subject id; subjects.ts puts them in order. */
+export type TopicsBy = Partial<Record<string, Topic[]>>;
 export interface Subject {
   id: string;
   t: string;
@@ -134,11 +141,10 @@ export interface Subject {
 export interface ArcadeGame {
   /** button label */
   btn: string;
-  /** button colour class */
-  cls: string;
   /** the topic's generators that fit this game (none = not offered) */
   gens: (t: Topic) => string[];
-  start: (s: Subject, t: Topic, level: number) => void;
+  /** `back`: the screen the child came from, where ✕ and the back arrow return */
+  start: (s: Subject, t: Topic, level: number, back: string) => void;
 }
 /** A dictation word: [plain spelling, with nikud, emoji]. */
 export type Word = [plain: string, nikud: string, emoji: string];

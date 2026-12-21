@@ -1,0 +1,206 @@
+/* The shop and the collection. */
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin: 12px 0;
+  flex-wrap: wrap;
+}
+.tabs button {
+  padding: 10px 18px;
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+.shopg,
+.mineg {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 40px 0;
+  padding: 20px 6px 30px;
+  border-radius: 6px;
+  background:
+    radial-gradient(90% 50% at 50% 0%, rgba(255, 200, 120, 0.2), transparent 70%), var(--grain-v),
+    linear-gradient(90deg, #2a170a, #3d2311 50%, #2a170a);
+  box-shadow:
+    inset 0 0 0 10px #6b4222,
+    inset 0 0 0 12px #3b2410,
+    inset 0 10px 24px rgba(0, 0, 0, 0.7),
+    0 12px 22px rgba(0, 0, 0, 0.45);
+}
+.shopi {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  animation: popin 0.4s both;
+}
+.shopi .sh-img {
+  width: 100%;
+  max-width: 130px;
+  animation: breathe 3s ease-in-out infinite;
+}
+.shopi svg {
+  width: 100%;
+  display: block;
+}
+.rtag {
+  position: absolute;
+  padding: 2px 8px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  top: 0;
+  right: 0;
+  color: #3a2208;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #f5d77e, #c99a3a);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+}
+.buy {
+  font-weight: 900;
+  position: relative;
+  padding: 5px 14px 5px 22px;
+  border-radius: 4px 14px 14px 4px;
+  color: #4a2a08;
+  font-size: 1.05rem;
+  background: var(--fibre), linear-gradient(180deg, #f1dfb6, #d9bd85);
+  box-shadow:
+    inset 0 0 0 1px rgba(120, 80, 30, 0.35),
+    0 3px 0 #8a6a3a,
+    0 5px 8px rgba(0, 0, 0, 0.4);
+  rotate: -3deg;
+  transition:
+    rotate 0.2s,
+    transform 0.1s;
+}
+.owned {
+  font-weight: 900;
+  padding: 1px 10px;
+  border: 2px solid #e07a5f;
+  border-radius: 6px;
+  color: #f3b09a;
+  font-size: 0.95rem;
+  rotate: -8deg;
+  background: rgba(168, 68, 47, 0.25);
+}
+.mineg button {
+  font-weight: 800;
+}
+.mineg svg {
+  width: 100%;
+  display: block;
+  transform-origin: 50% 90%;
+}
+@media (max-width: 520px) {
+  .shopg,
+  .mineg {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+:is(h1, h2, h3, .ttl, .btn2, .opt, .chip, .score, .big.eq, .eq, .tabs button) {
+  font-family: var(--fun);
+  letter-spacing: 0.01em;
+}
+.shopi,
+.mineg button {
+  position: relative;
+  margin: 0 10px;
+  padding: 4px 2px 6px;
+  border: 0;
+  border-radius: 0;
+  color: #fbefd5;
+  background: none;
+  box-shadow: none;
+}
+.shopi.rare {
+  border: 0;
+  background: radial-gradient(60% 55% at 50% 40%, rgba(255, 210, 110, 0.5), transparent 70%);
+  box-shadow: none;
+}
+.mineg button small {
+  color: #fbefd5;
+}
+/* each item stands on its own piece of shelf; side by side they make one board */
+.shopi::after,
+.mineg button::after {
+  content: '';
+  position: absolute;
+  height: 16px;
+  background: var(--grain-h), linear-gradient(180deg, #d9ae72, #a8703a 70%, #6b4222);
+  box-shadow:
+    0 6px 8px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 230, 190, 0.5);
+  z-index: -1;
+  inset: auto -10px -22px;
+}
+/* the item's name on a small paper label */
+.shopi > b {
+  padding: 1px 10px;
+  border-radius: 3px;
+  color: var(--ink);
+  font-size: 0.95rem;
+  background: var(--fibre), #fbf1d8;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+}
+/* the price: a kraft paper tag on a string */
+.buy::before {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  background: #3d2311;
+  box-shadow: 0 0 0 2px #e9d3a4;
+}
+.buy:hover {
+  rotate: 2deg;
+}
+.buy:active {
+  transform: translateY(3px);
+}
+/* the subject's picture is an old painting: warm varnish and canvas weave, the name on a brass plate */
+.buy.cant {
+  filter: none;
+  opacity: 0.8;
+}
+
+/* 🏅 stickers */
+.stickers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.stk {
+  display: grid;
+  justify-items: center;
+  width: 78px;
+  rotate: -4deg;
+}
+.stk:nth-child(even) {
+  rotate: 5deg;
+}
+.stk i {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  font-size: 1.9rem;
+  font-style: normal;
+  background: radial-gradient(circle at 35% 30%, #fff, color-mix(in srgb, var(--c) 35%, #fff));
+  border: 3px dashed #fff;
+  box-shadow:
+    0 0 0 3px var(--c),
+    0 4px 8px rgba(0, 0, 0, 0.3);
+}
+.stk small {
+  margin-top: 4px;
+  font-weight: 800;
+  font-size: 0.72rem;
+  text-align: center;
+}

@@ -1,0 +1,440 @@
+/* The practice round: options, writing, sentences, paying, the pencil, and the squishy. */
+
+.bar {
+  flex: 1;
+  height: 22px !important;
+  overflow: visible !important;
+  background: rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.6);
+}
+.opts {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+.opt {
+  padding: 12px 8px;
+  font-weight: 800;
+  font-size: clamp(1.7rem, 7vw, 2.7rem);
+  min-height: 80px;
+}
+.opt.word {
+  font-size: clamp(1.6rem, 6.2vw, 2.4rem);
+}
+.opt.emo {
+  font-size: 3rem;
+}
+.opt.clk {
+  padding: 6px;
+  min-height: 0;
+}
+.opt.clk .clock {
+  width: 100%;
+  max-width: 120px;
+}
+/* game layout */
+.game {
+  display: grid;
+  gap: 14px;
+}
+@media (min-width: 820px) {
+  .game {
+    grid-template-columns: 1fr 1.15fr;
+    align-items: start;
+  }
+}
+
+.picwrap .center {
+  margin-top: 8px;
+}
+.score {
+  font-size: 2.4rem;
+  font-weight: 800;
+  text-align: center;
+}
+/* write */
+.typed {
+  min-height: 76px;
+  font-size: clamp(2.4rem, 10vw, 3.6rem);
+  text-align: center;
+  border: 3px dashed #c9bdf5;
+  border-radius: 18px;
+  padding: 4px 10px;
+  background: #fbfaff;
+  font-weight: 700;
+}
+.typed .ph {
+  color: #64748b;
+}
+.typed.okt {
+  border-color: var(--green);
+  background: #dcfce7;
+}
+.fb {
+  text-align: center;
+  min-height: 1.6em;
+  font-weight: 700;
+  margin: 4px 0;
+  color: #b45309;
+}
+.fb.hint {
+  font-size: 2rem;
+  color: var(--purple);
+}
+.kb {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+.kb button {
+  background: #eef2ff;
+  border-radius: 12px;
+  font-size: 1.6rem;
+  font-weight: 700;
+  padding: 6px 0;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.12);
+  font-family: var(--nk);
+}
+.kbc {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.kbc button {
+  flex: 1;
+  border-radius: 14px;
+  padding: 12px;
+  font-weight: 800;
+  font-size: 1.1rem;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.15);
+}
+.bs {
+  background: #fecaca;
+}
+.hintb {
+  background: #fde68a;
+}
+.okb {
+  background: var(--green);
+  color: #fff;
+}
+.sqb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.sqwrap {
+  width: 62%;
+  max-width: 300px;
+  cursor: pointer;
+  background: none;
+  padding: 0;
+}
+.sqwrap svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  transform-origin: 50% 90%;
+}
+.sqlab {
+  font-weight: 800;
+  font-size: 1.15rem;
+  margin-top: 4px;
+  text-align: center;
+  padding: 0 8px;
+}
+.purse {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin: 10px 0;
+  direction: ltr;
+}
+.counter {
+  min-height: 80px;
+  padding: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
+  direction: ltr;
+  border: 0;
+  border-radius: 8px;
+  background: var(--grain-v), linear-gradient(180deg, #8a5a30, #6b4222);
+  box-shadow:
+    inset 0 4px 10px rgba(0, 0, 0, 0.55),
+    0 0 0 4px #c99a5e,
+    0 0 0 6px #5a3519;
+}
+.counter .ph {
+  font-weight: 700;
+  direction: rtl;
+  color: #fbefd5;
+}
+.counter.okt {
+  border-color: var(--green);
+  background: var(--grain-v), linear-gradient(180deg, #4f7d3a, #2f4f26);
+}
+
+/* nikud reading & nikud drag */
+.tc {
+  display: inline-block;
+  padding: 0 3px;
+  border-radius: 10px;
+  cursor: pointer;
+  min-width: 0.6em;
+}
+.tc.sel {
+  background: #e6dcff;
+  outline: 3px solid var(--purple);
+}
+.tc.hov {
+  background: #fde68a;
+  outline: 3px dashed #d97706;
+}
+.kb.nik {
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+}
+.nkk {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  touch-action: none;
+  cursor: grab;
+  padding: 4px 0 !important;
+}
+.nkdrag {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+  transform: translate(-50%, -70%);
+  font-family: var(--nk);
+  font-size: 3rem;
+  background: #fde68a;
+  border-radius: 16px;
+  padding: 0 10px;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.2);
+}
+.niktip {
+  text-align: center;
+  font-weight: 700;
+  margin-top: 8px;
+  color: var(--purple);
+}
+/* drawing board */
+.pad {
+  position: relative;
+  width: 100%;
+  height: clamp(220px, 38vh, 340px);
+  border-radius: 18px;
+  overflow: hidden;
+  border: 4px solid #c9bdf5;
+  background: #fffdf5;
+  margin-top: 8px;
+  touch-action: none;
+}
+.pad canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.fb.self {
+  color: var(--ink);
+  font-size: 1.2rem;
+}
+.fb.self b {
+  font-size: 2rem;
+  color: var(--purple);
+}
+/* sentence, word problems */
+.sline {
+  min-height: 74px;
+  border: 3px dashed #c9bdf5;
+  border-radius: 18px;
+  padding: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-start;
+  align-items: center;
+  background: #fbfaff;
+  margin-top: 6px;
+}
+.sline .ph {
+  color: #475569;
+  font-weight: 700;
+}
+.sline.okt {
+  border-color: var(--green);
+  background: #dcfce7;
+}
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin: 10px 0;
+  min-height: 60px;
+}
+.wtile {
+  padding: 8px 16px;
+  font-size: 1.7rem;
+  font-weight: 700;
+  font-family: var(--nk);
+  animation: pop 0.3s;
+}
+.dotend {
+  font-size: 2rem;
+  font-weight: 800;
+}
+@media (max-width: 520px) {
+  .top > .bar {
+    order: 9;
+    flex-basis: 100%;
+  }
+  .opt {
+    min-height: 62px;
+  }
+}
+.top:not(:has(.ttl)) > .bar {
+  flex: 1;
+  min-width: 60px;
+}
+.bar i::after {
+  content: '⭐';
+  position: absolute;
+  inset-inline-end: -12px;
+  top: 50%;
+  translate: 0 -50%;
+  font-size: 1.5rem;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25));
+}
+.opts > .opt:nth-child(3):last-child {
+  grid-column: 1 / -1;
+}
+@media (min-width: 700px) {
+  .opts:has(> .opt:nth-child(6)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+.opt {
+  --pa: #e6bf62;
+  color: var(--ink);
+  border: 0;
+  border-radius: 10px;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+  background:
+    var(--grain-h),
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--pa) 68%, #fff),
+      var(--pa) 55%,
+      color-mix(in oklab, var(--pa) 86%, #000)
+    );
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -4px 0 rgba(0, 0, 0, 0.18),
+    0 5px 0 color-mix(in oklab, var(--pa) 40%, #2a1608),
+    0 10px 16px rgba(0, 0, 0, 0.3);
+  transform-origin: 50% 0;
+  transition:
+    transform 0.14s cubic-bezier(0.3, 1.4, 0.5, 1),
+    box-shadow 0.14s;
+}
+.opt:nth-child(2) {
+  --pa: #9cc6d6;
+}
+.opt:nth-child(3) {
+  --pa: #e2a597;
+}
+.opt:nth-child(4) {
+  --pa: #b3cd8c;
+}
+.opt:nth-child(5) {
+  --pa: #c8abd3;
+}
+.opt:nth-child(6) {
+  --pa: #e9b07a;
+}
+.opt:active {
+  transform: perspective(600px) rotateX(-16deg) translateY(2px);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.4),
+    0 1px 0 rgba(0, 0, 0, 0.4);
+}
+.opt.no {
+  animation: shake 0.4s;
+  pointer-events: none;
+  --pa: #b9aa94;
+  color: #6b5a45;
+}
+.restnote {
+  max-width: 560px;
+  margin: 0 auto 12px;
+  font-weight: 700;
+}
+.talkb {
+  display: block;
+  margin: 10px auto 0;
+  padding: 10px 22px;
+  border: 0;
+  border-radius: 26px;
+  font: inherit;
+  font-weight: 800;
+  font-size: 1.15rem;
+  color: #fff;
+  background: linear-gradient(#e0565f, #a8442f);
+  box-shadow: 0 4px 0 #6e2a1c;
+  cursor: pointer;
+}
+.talkb:disabled {
+  animation: pulse 1s ease-in-out infinite;
+}
+/* handwriting letters */
+.scr {
+  font:
+    400 2.4rem/1.1 'Gveret Levin',
+    cursive;
+}
+
+/* the bonus game under a finished round */
+.lgo.bonus {
+  --paint: var(--p-plum);
+  display: block;
+  margin-top: 14px;
+}
+@media (max-width: 819px) {
+  .sqb:not(.done) {
+    aspect-ratio: auto;
+    flex-direction: row;
+    gap: 12px;
+    padding: 6px 12px;
+  }
+  .sqb:not(.done) .sqwrap {
+    width: 60px;
+  }
+  .sqb:not(.done) .sqlab {
+    margin: 0;
+    font-size: 1rem;
+    text-align: start;
+  }
+  .sqb.done {
+    aspect-ratio: auto;
+    padding: 10px;
+  }
+  .sqb.done .sqwrap {
+    max-width: 150px;
+  }
+}
+@keyframes pulse {
+  50% {
+    scale: 1.06;
+  }
+}

@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { svelte } from '@sveltejs/vite-plugin-svelte';
 
 // Strict Content-Security-Policy for the built site: only our own scripts run (no inline JS,
 // no eval), and nothing is loaded from other servers (fonts ship with the site). Added at build time so the dev server's
@@ -9,8 +10,8 @@ const CSP = [
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
-  "img-src 'self' data: blob:",
-  "media-src 'self' blob:", // the child's own voice recordings
+  "img-src 'self' data:",
+  "media-src 'self'",
   "connect-src 'self'",
   "worker-src 'self'",
   "base-uri 'none'",
@@ -23,11 +24,14 @@ const CSP = [
 export default defineConfig({
   base: './',
   server: { port: 8765 },
+  // unit tests mount the real screens, as a browser does
+  ...(process.env.VITEST && { resolve: { conditions: ['browser'] } }),
   // Fonts stay real files (never data: URLs), so the CSP can keep font-src 'self'.
   build: {
     assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
   },
   plugins: [
+    svelte(),
     {
       name: 'csp',
       apply: 'build',
@@ -43,21 +47,21 @@ export default defineConfig({
       },
     },
     VitePWA({
-      injectRegister: 'script-defer', // register the offline worker without delaying the first paint
-      registerType: 'autoUpdate',
+      injectRegister: false, // src/update.ts registers it, and switches to a new version at a calm moment
+      registerType: 'prompt',
       includeAssets: ['icon.svg'],
       manifest: {
         name: 'לומדים בכיף!',
         short_name: 'לומדים בכיף',
-        description: 'משחקי לימוד לכיתה ב׳ – מתמטיקה, שפה, אנגלית, מדע, מולדת, חשיבה ותורה',
+        description: 'משחקי לימוד מטרום חובה עד כיתה ד׳ – מתמטיקה, שפה, אנגלית, תורה, מדע ומולדת',
         lang: 'he',
         dir: 'rtl',
         start_url: './',
         scope: './',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#eef2ff',
-        theme_color: '#7c3aed',
+        background_color: '#3b2412',
+        theme_color: '#5e3a1e',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

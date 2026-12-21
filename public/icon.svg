@@ -1,37 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#ec4899"/></linearGradient>
-    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.55"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fcd34d"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
-  <rect width="512" height="512" rx="116" fill="url(#glow)"/>
-  <g fill="#fde047">
-    <path d="M84 104 l9 20 22 3 -16 15 4 22 -19 -11 -19 11 4 -22 -16 -15 22 -3Z"/>
-    <path d="M428 150 l6 13 14 2 -10 10 3 14 -13 -7 -13 7 3 -14 -10 -10 14 -2Z"/>
-    <circle cx="436" cy="86" r="9"/>
-  </g>
-  <!-- owl -->
-  <path d="M150 170 L168 104 L214 146 Z M362 170 L344 104 L298 146 Z" fill="#f59e0b"/>
-  <ellipse cx="256" cy="292" rx="150" ry="164" fill="url(#body)"/>
-  <ellipse cx="256" cy="350" rx="92" ry="94" fill="#fef3c7"/>
-  <circle cx="198" cy="250" r="56" fill="#fff"/>
-  <circle cx="314" cy="250" r="56" fill="#fff"/>
-  <circle cx="206" cy="256" r="27" fill="#1e1b4b"/>
-  <circle cx="306" cy="256" r="27" fill="#1e1b4b"/>
-  <circle cx="216" cy="245" r="9" fill="#fff"/>
-  <circle cx="316" cy="245" r="9" fill="#fff"/>
-  <path d="M238 300 L274 300 L256 326 Z" fill="#f97316" stroke="#c2410c" stroke-width="4" stroke-linejoin="round"/>
-  <ellipse cx="160" cy="306" rx="16" ry="10" fill="#fb7185" opacity=".55"/>
-  <ellipse cx="352" cy="306" rx="16" ry="10" fill="#fb7185" opacity=".55"/>
-  <!-- graduation cap -->
-  <path d="M256 70 L376 116 L256 162 L136 116 Z" fill="#1e1b4b"/>
-  <path d="M196 140 V170 Q256 196 316 170 V140 L256 162 Z" fill="#312e81"/>
-  <path d="M256 116 L346 134 V188" stroke="#fde047" stroke-width="7" fill="none" stroke-linecap="round"/>
-  <circle cx="346" cy="196" r="12" fill="#fde047"/>
-  <!-- open book in the wings -->
-  <path d="M138 392 Q197 366 256 396 Q315 366 374 392 V462 Q315 436 256 466 Q197 436 138 462 Z" fill="#fff" stroke="#4c1d95" stroke-width="9" stroke-linejoin="round"/>
-  <path d="M256 396 V466" stroke="#4c1d95" stroke-width="7"/>
-  <text x="200" y="448" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="54" fill="#7c3aed">א</text>
-  <text x="312" y="448" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="54" fill="#db2777">1</text>
+<defs>
+<radialGradient id="w" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#f2d29b"/><stop offset=".7" stop-color="#d9a964"/><stop offset="1" stop-color="#a8703a"/></radialGradient>
+<linearGradient id="bark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a4a24"/><stop offset="1" stop-color="#4a2a12"/></linearGradient>
+</defs>
+<circle cx="256" cy="256" r="246" fill="url(#bark)"/>
+<circle cx="256" cy="256" r="222" fill="url(#w)"/>
+<g fill="none" stroke="#b07c45" stroke-width="5" opacity=".55">
+<circle cx="250" cy="262" r="40"/><circle cx="252" cy="260" r="80"/><circle cx="254" cy="258" r="122"/><circle cx="255" cy="257" r="164"/><circle cx="256" cy="256" r="200"/></g>
+<path d="M256 330 C210 300 150 300 112 318 L112 196 C150 178 210 178 256 208 Z" fill="#fdf6e6" stroke="#5a3418" stroke-width="10" stroke-linejoin="round"/>
+<path d="M256 330 C302 300 362 300 400 318 L400 196 C362 178 302 178 256 208 Z" fill="#fff9ec" stroke="#5a3418" stroke-width="10" stroke-linejoin="round"/>
+<text x="330" y="270" font-family="Arial, sans-serif" font-weight="900" font-size="86" fill="#c2410c" text-anchor="middle">א</text>
+<text x="182" y="272" font-family="Arial, sans-serif" font-weight="900" font-size="80" fill="#1d4ed8" text-anchor="middle">1</text>
+<path d="M256 128 l14 30 33 4 -24 23 6 33 -29 -16 -29 16 6 -33 -24 -23 33 -4z" fill="#facc15" stroke="#8a5a10" stroke-width="6" stroke-linejoin="round"/>
 </svg>

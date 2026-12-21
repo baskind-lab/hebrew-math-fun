@@ -3,9 +3,9 @@
  * longer reading comprehension for grades 3–4, English phonics (rhymes, the middle sound, reading words)
  * and saying English words aloud, checked by speech recognition.
  */
-import type { QGen, QOption } from './types.ts';
-import { numOpts, one, pick, rnd, shuffle } from './util.ts';
-import { G_, SUB, spk } from './games.ts';
+import type { QGen, QOption, TopicsBy } from './types.ts';
+import { numOpts, one, others, pick, rnd, shuffle } from './util.ts';
+import { G_, spk } from './games.ts';
 import { GL } from './progress.ts';
 import { tip } from './young.ts';
 import { canTalk } from './talk.ts';
@@ -177,6 +177,12 @@ const compx: QGen = () => {
   };
 };
 
+/** Four pictures to choose from: the word's own, and three others from its list. */
+const picOpts = (list: readonly (readonly [word: string, pic: string])[], word: string): QOption[] => {
+  const own = list.find((x) => x[0] === word)!;
+  return shuffle([own, ...others(list, own)]).map(([v, p]) => ({ v, h: `<span class="big">${p}</span>` }));
+};
+
 /* ---------- English phonics ---------- */
 const RHYMES = [
   ['cat', 'hat', 'bat', 'mat', 'rat'],
@@ -229,13 +235,7 @@ const ephon: QGen = (l) => {
   return {
     q: 'איזו תמונה מתאימה למילה?',
     html: `<div class="big eword" dir="ltr">${w}</div>`,
-    opts: shuffle([
-      [w, pic],
-      ...pick(
-        CVC.filter((x) => x[0] !== w),
-        3,
-      ),
-    ]).map(([v, p]) => ({ v: v!, h: `<span class="big">${p}</span>` })),
+    opts: picOpts(CVC, w),
     ans: w,
   };
 };
@@ -282,13 +282,7 @@ const esay: QGen = (l) => {
     q: 'שומעים – ובוחרים את התמונה',
     say: w,
     lang: 'en',
-    opts: shuffle([
-      [w, pic],
-      ...pick(
-        list.filter((x) => x[0] !== w),
-        3,
-      ),
-    ]).map(([v, p]) => ({ v: v!, h: `<span class="big">${p}</span>` })),
+    opts: picOpts(list, w),
     ans: w,
   };
 };
@@ -302,59 +296,67 @@ Object.assign(GL, {
   esay: 'אומרים באנגלית',
 });
 
-SUB.heb!.topics.splice(3, 0, {
-  id: 'ksyl',
-  t: 'קוראים הברות',
-  ic: '🔤',
-  d: 'בָּ, בִּי, בּוּ – ואז מילים',
-  gr: [1, 2],
-  g: ['ksyl'],
-  learn: (el) => {
-    const c = 'בּ';
-    el.innerHTML = `<div class="tip big2">אות ועוד תנועה – זו הברה. לוחצים ושומעים: ${spk('בָּ')}</div>
+export const TOPICS: TopicsBy = {
+  heb: [
+    {
+      id: 'ksyl',
+      t: 'קוראים הברות',
+      ic: '🔤',
+      d: 'בָּ, בִּי, בּוּ – ואז מילים',
+      gr: [1, 2],
+      g: ['ksyl'],
+      learn: (el) => {
+        const c = 'בּ';
+        el.innerHTML = `<div class="tip big2">אות ועוד תנועה – זו הברה. לוחצים ושומעים: ${spk('בָּ')}</div>
     <div class="cards">${VOWELS.map(([v, n]) => `<div class="wcard"><b class="big">${v(c)}</b><small>${n}</small>${spk(v(c))}</div>`).join('')}</div>`;
-  },
-});
-SUB.heb!.topics.push({
-  id: 'compx',
-  t: 'קוראים ומבינים',
-  ic: '📰',
-  d: 'קטעים ארוכים ושאלות',
-  gr: [4, 5],
-  g: ['compx'],
-  learn: tip(
-    'קוראים את כל הקטע. אחר כך קוראים את השאלה, וחוזרים לקטע כדי למצוא את התשובה. יש שאלות שהתשובה כתובה בהן, ויש שצריך להבין לבד.',
-  ),
-});
-SUB.math!.topics.splice(2, 0, {
-  id: 'kten',
-  t: 'מסגרת עשר',
-  ic: '🔟',
-  d: 'רואים כמה יש בלי לספור',
-  gr: [0, 2],
-  g: ['kten'],
-  learn: tip(
-    'במסגרת עשר יש שתי שורות של חמש. שורה מלאה – חמש. שתי שורות מלאות – עשר!',
-    frame(5) + frame(7) + frame(10),
-  ),
-});
-SUB.eng!.topics.push({
-  id: 'ephon',
-  t: 'צלילים ומילים',
-  ic: '🔊',
-  d: 'חרוזים, הצליל באמצע וקריאת מילים',
-  gr: [4, 5],
-  g: ['ephon'],
-  learn: tip('מילים מתחרזות נגמרות באותו צליל: cat, hat, bat. במילה של שלוש אותיות, האות באמצע היא התנועה: c-a-t.'),
-});
-SUB.eng!.topics.push({
-  id: 'esay',
-  t: 'אומרים באנגלית',
-  ic: '🎙️',
-  d: 'שומעים מילה, אומרים אותה – והמחשב בודק',
-  gr: [3, 5],
-  g: ['esay'],
-  learn: tip(
-    'לוחצים על 🎙️ ואומרים את המילה בקול ברור, קרוב לטלפון. לא יצא? מקשיבים שוב 🔊 ומנסים עוד פעם. ההקלטה לא נשמרת.',
-  ),
-});
+      },
+    },
+    {
+      id: 'compx',
+      t: 'קוראים ומבינים',
+      ic: '📰',
+      d: 'קטעים ארוכים ושאלות',
+      gr: [4, 5],
+      g: ['compx'],
+      learn: tip(
+        'קוראים את כל הקטע. אחר כך קוראים את השאלה, וחוזרים לקטע כדי למצוא את התשובה. יש שאלות שהתשובה כתובה בהן, ויש שצריך להבין לבד.',
+      ),
+    },
+  ],
+  math: [
+    {
+      id: 'kten',
+      t: 'מסגרת עשר',
+      ic: '🔟',
+      d: 'רואים כמה יש בלי לספור',
+      gr: [0, 2],
+      g: ['kten'],
+      learn: tip(
+        'במסגרת עשר יש שתי שורות של חמש. שורה מלאה – חמש. שתי שורות מלאות – עשר!',
+        frame(5) + frame(7) + frame(10),
+      ),
+    },
+  ],
+  eng: [
+    {
+      id: 'ephon',
+      t: 'צלילים ומילים',
+      ic: '🔊',
+      d: 'חרוזים, הצליל באמצע וקריאת מילים',
+      gr: [4, 5],
+      g: ['ephon'],
+      learn: tip('מילים מתחרזות נגמרות באותו צליל: cat, hat, bat. במילה של שלוש אותיות, האות באמצע היא התנועה: c-a-t.'),
+    },
+    {
+      id: 'esay',
+      t: 'אומרים באנגלית',
+      ic: '🎙️',
+      d: 'שומעים מילה, אומרים אותה – והמחשב בודק',
+      gr: [3, 5],
+      g: ['esay'],
+      learn: tip(
+        'לוחצים על 🎙️ ואומרים את המילה בקול ברור, קרוב לטלפון. לא יצא? מקשיבים שוב 🔊 ומנסים עוד פעם. ההקלטה לא נשמרת.',
+      ),
+    },
+  ],
+};

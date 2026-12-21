@@ -3,10 +3,10 @@
  * 1. Spelling errors in nikud (the same rules the tests enforce).
  * 2. Words written with two or more different nikud: often fine (סֵפֶר / סִפֵּר) but worth a look.
  */
-import { readFileSync, readdirSync } from 'node:fs';
-import { bare, checkWord, words } from './nikud.ts';
+import { readFileSync } from 'node:fs';
+import { bare, checkWord, textFiles, words } from './nikud.ts';
 
-const files = [...readdirSync('src').map((f) => `src/${f}`), 'public/words.json'].filter((f) => /\.(ts|json)$/.test(f));
+const files = textFiles();
 const problems = new Set<string>();
 const forms = new Map<string, Map<string, Set<string>>>();
 

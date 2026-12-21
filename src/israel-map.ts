@@ -3,9 +3,9 @@
  * and which is furthest north or south. Drawn from real longitude and latitude.
  */
 import { shuffle } from './util.ts';
-import { G_, L_, SUB } from './games.ts';
+import { G_, L_ } from './games.ts';
 import { GL } from './progress.ts';
-import type { QGen } from './types.ts';
+import type { QGen, TopicsBy } from './types.ts';
 
 /** Longitude and latitude to map units: east is right, north is up. */
 const xy = (lon: number, lat: number): [number, number] => [
@@ -121,12 +121,17 @@ L_.ilmap = (el) => {
 
 Object.assign(G_, { ilmap });
 GL.ilmap = 'מקומות במפת ישראל';
-SUB.mol!.topics.splice(1, 0, {
-  id: 'ilmap',
-  t: 'מפת ישראל',
-  ic: '🗺️',
-  d: 'ערים, ימים והרים על המפה',
-  gr: [3, 5],
-  g: ['ilmap'],
-  learn: L_.ilmap,
-});
+
+export const TOPICS: TopicsBy = {
+  mol: [
+    {
+      id: 'ilmap',
+      t: 'מפת ישראל',
+      ic: '🗺️',
+      d: 'ערים, ימים והרים על המפה',
+      gr: [3, 5],
+      g: ['ilmap'],
+      learn: L_.ilmap,
+    },
+  ],
+};

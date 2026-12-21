@@ -1,0 +1,49 @@
+/* The weekly certificate, on screen and in print. */
+
+/* 📜 the weekly certificate */
+.cert {
+  max-width: 560px;
+  margin: 0 auto;
+}
+.cframe {
+  position: relative;
+  padding: 26px 20px;
+  text-align: center;
+  color: #3b2a1a;
+  background: #fffaf0;
+  border: 10px double #b8862b;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+.cframe h1 {
+  margin: 0 0 8px;
+  color: #8a5a10;
+}
+.cframe h2 {
+  margin: 6px 0 0;
+  font-size: 2rem;
+}
+.cgr,
+.cdate {
+  color: #7a6a55;
+  font-weight: 700;
+}
+.cseal {
+  position: absolute;
+  bottom: 12px;
+  left: 16px;
+  font-size: 2.6rem;
+}
+@media print {
+  .cert,
+  .cert * {
+    visibility: visible;
+  }
+  .cert {
+    position: absolute;
+    inset: 0;
+  }
+  .noprint {
+    display: none;
+  }
+}

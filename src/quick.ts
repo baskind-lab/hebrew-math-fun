@@ -1,7 +1,7 @@
 /** Mental math: short sums to answer fast, ten levels from +10 to ×100. The "time challenge" makes it a one-minute race. */
-import type { QGen } from './types.ts';
+import type { QGen, TopicsBy } from './types.ts';
 import { eq, numOpts, one, rnd } from './util.ts';
-import { G_, SUB } from './games.ts';
+import { G_ } from './games.ts';
 import { GL } from './progress.ts';
 
 const sum = (m: number) => {
@@ -61,15 +61,19 @@ const quick: QGen = (l) => {
 Object.assign(G_, { quick });
 GL.quick = 'חשבון בעל פה';
 
-SUB.math!.topics.splice(1, 0, {
-  id: 'quick',
-  t: 'חשבון בעל פה',
-  ic: '⚡',
-  d: 'מהר מהר – אתגר של דקה!',
-  gr: [2, 5],
-  g: ['quick'],
-  learn: (el) => {
-    el.innerHTML = `<div class="tip">⚡ <b>חשבון בעל פה</b> – פותרים בראש, בלי לכתוב.<br>💡 בחיבור מתחילים מהמספר הגדול: 8 + 3 → 9, 10, 11.<br>💡 עשרות הן כמו יחידות: 30 + 40 זה כמו 3 + 4, ומוסיפים אפס.<br>💡 כפול 10 – מוסיפים אפס בסוף: 7 × 10 = 70.<br>💡 חילוק הוא כפל הפוך: 24 ÷ 6 – כמה פעמים 6 זה 24? ארבע!</div>
+export const TOPICS: TopicsBy = {
+  math: [
+    {
+      id: 'quick',
+      t: 'חשבון בעל פה',
+      ic: '⚡',
+      d: 'מהר מהר – אתגר של דקה!',
+      gr: [2, 5],
+      g: ['quick'],
+      learn: (el) => {
+        el.innerHTML = `<div class="tip">⚡ <b>חשבון בעל פה</b> – פותרים בראש, בלי לכתוב.<br>💡 בחיבור מתחילים מהמספר הגדול: 8 + 3 → 9, 10, 11.<br>💡 עשרות הן כמו יחידות: 30 + 40 זה כמו 3 + 4, ומוסיפים אפס.<br>💡 כפול 10 – מוסיפים אפס בסוף: 7 × 10 = 70.<br>💡 חילוק הוא כפל הפוך: 24 ÷ 6 – כמה פעמים 6 זה 24? ארבע!</div>
   <p class="center">ב־🎮 מתרגלים יש <b>⏱️ אתגר זמן</b>: כמה תספיקו בדקה אחת? 🏆</p>`;
-  },
-});
+      },
+    },
+  ],
+};

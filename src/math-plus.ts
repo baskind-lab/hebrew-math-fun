@@ -2,21 +2,16 @@
  * Math topics that follow the Shvilim books (CET): solid parts (into grade 2 shapes), angles, triangles and gematria (grade 3),
  * primes and powers, symmetry, data and chance, and box volume (grade 4).
  */
-import type { QGen, QOption } from './types.ts';
-import { numOpts, one, pick, rnd, shuffle } from './util.ts';
-import { G_, SUB } from './games.ts';
+import type { QGen, QOption, TopicsBy } from './types.ts';
+import { addTo, numOpts, one, others, pick, rnd, shuffle } from './util.ts';
+import { G_ } from './games.ts';
+import { shapesLearn } from './grade2.ts';
 import { GL } from './progress.ts';
 import { tip } from './young.ts';
 import { opts4 } from './upper.ts';
 
 const words = (ans: string, all: readonly string[]): QOption[] =>
-  shuffle([
-    ans,
-    ...pick(
-      all.filter((x) => x !== ans),
-      3,
-    ),
-  ]).map((v) => ({ v, l: v, w: 1 }));
+  shuffle([ans, ...others(all, ans)]).map((v) => ({ v, l: v, w: 1 }));
 import { type Solid, solidSlot } from './solid-slot.ts';
 
 const svg = (vb: string, body: string, cls = 'mpic') =>
@@ -430,91 +425,95 @@ Object.assign(GL, {
   word2: 'בעיות בשני שלבים',
 });
 
-const shapes = SUB.math!.topics.find((t) => t.id === 'shapes')!,
-  shapesLearn = shapes.learn;
-shapes.g.push('solidParts');
-// the learn page gets the solids in 3D, to turn and count
-shapes.learn = (el) => {
-  shapesLearn?.(el);
-  el.insertAdjacentHTML(
-    'beforeend',
-    `<div class="tip">🧊 מסובבים כל גוף עם האצבע וסופרים: <b>פאות</b> (המשטחים), <b>מקצועות</b> (הקווים) ו<b>קודקודים</b> (הנקודות האדומות).</div>
+export const TOPICS: TopicsBy = {
+  math: [
+    {
+      id: 'shapes',
+      gr: [2, 4],
+      t: 'צורות וגופים',
+      ic: '🔷',
+      d: 'משולש, ריבוע, גופים וזווית ישרה',
+      g: ['shape', 'solid', 'angle', 'solidParts'],
+      // the learn page gets the solids in 3D, to turn and count
+      learn: addTo(
+        shapesLearn,
+        `<div class="tip">🧊 מסובבים כל גוף עם האצבע וסופרים: <b>פאות</b> (המשטחים), <b>מקצועות</b> (הקווים) ו<b>קודקודים</b> (הנקודות האדומות).</div>
   <div class="cards">${SOLIDS.map(([n, f, e, c, d, k]) => `<div class="wcard">${solidSlot(k, svg('0 0 92 92', d))}<b>${n}</b><small>${f} פאות • ${e} מקצועות • ${c} קודקודים</small></div>`).join('')}</div>`,
-  );
+      ),
+    },
+    {
+      id: 'angles',
+      t: 'זוויות ומשולשים',
+      ic: '📐',
+      d: 'חדה, ישרה, קהה',
+      gr: [4, 5],
+      g: ['angleDeg', 'tri'],
+      learn: tip(
+        'זווית ישרה היא כמו פינה של דף. זווית חדה קטנה ממנה, וזווית קהה גדולה ממנה. משולש שווה צלעות – כל הצלעות שוות; שווה שוקיים – שתיים שוות; שונה צלעות – כולן שונות.',
+      ),
+    },
+    {
+      id: 'gem',
+      t: 'גימטרייה',
+      ic: '🔣',
+      d: 'אותיות שהן מספרים',
+      gr: [4, 5],
+      g: ['gem'],
+      learn: tip(
+        'לכל אות יש ערך: א עד ט הן 1 עד 9, י עד צ הן העשרות 10 עד 90, ק ר ש ת הן 100, 200, 300, 400. 15 כותבים טו ו־16 כותבים טז.',
+        `<div class="cards">${LET.map((x, i) => `<div class="wcard"><b class="big">${x}</b><small>${VAL[i]}</small></div>`).join('')}</div>`,
+      ),
+    },
+    {
+      id: 'prime',
+      t: 'ראשוניים וחזקות',
+      ic: '🔑',
+      d: 'מספרים שמתחלקים רק בעצמם',
+      gr: [5, 5],
+      g: ['prime', 'power'],
+      learn: tip(
+        'מספר ראשוני מתחלק רק ב־1 ובעצמו, כמו 2, 3, 5, 7, 11. מספר פריק מתחלק גם במספרים אחרים, כמו 4, 6, 9. חזקה היא כפל חוזר: 2³ = 2 × 2 × 2 = 8.',
+      ),
+    },
+    {
+      id: 'symm',
+      t: 'סימטרייה',
+      ic: '🦋',
+      d: 'קווי סימטרייה בצורות',
+      gr: [5, 5],
+      g: ['symm'],
+      learn: tip('קו סימטרייה חוצה צורה לשני חלקים שמתאימים זה לזה בדיוק, כמו בפרפר. לריבוע יש 4 קווים, למלבן 2.'),
+    },
+    {
+      id: 'data',
+      t: 'נתונים וסיכויים',
+      ic: '📊',
+      d: 'קוראים דיאגרמה',
+      gr: [5, 5],
+      g: ['chartRead', 'chance'],
+      learn: tip(
+        'בדיאגרמת עמודות – העמודה הגבוהה ביותר היא הכי הרבה. סיכוי: אם בשקית יש יותר כדורים אדומים, יותר סביר לשלוף אדום.',
+      ),
+    },
+    {
+      id: 'vol',
+      t: 'נפח תיבה',
+      ic: '📦',
+      d: 'אורך × רוחב × גובה',
+      gr: [5, 5],
+      g: ['vol'],
+      learn: tip('נפח של תיבה הוא כמה קוביות נכנסות בה: כופלים אורך × רוחב × גובה. תיבה של 2 על 3 על 4 – נפחה 24.'),
+    },
+    {
+      id: 'word2',
+      t: 'בעיות בשני שלבים',
+      ic: '📝',
+      d: 'סיפור, שני שלבים ותשובה אחת',
+      gr: [5, 5],
+      g: ['word2'],
+      learn: tip(
+        'בבעיה בשני שלבים שואלים: מה אני יודע? מה צריך למצוא קודם? למשל: 3 קופסאות של 4 עוגיות, ואכלנו 2. קודם 3 × 4 = 12, ואחר כך 12 − 2 = 10.',
+      ),
+    },
+  ],
 };
-SUB.math!.topics.push(
-  {
-    id: 'angles',
-    t: 'זוויות ומשולשים',
-    ic: '📐',
-    d: 'חדה, ישרה, קהה',
-    gr: [4, 5],
-    g: ['angleDeg', 'tri'],
-    learn: tip(
-      'זווית ישרה היא כמו פינה של דף. זווית חדה קטנה ממנה, וזווית קהה גדולה ממנה. משולש שווה צלעות – כל הצלעות שוות; שווה שוקיים – שתיים שוות; שונה צלעות – כולן שונות.',
-    ),
-  },
-  {
-    id: 'gem',
-    t: 'גימטרייה',
-    ic: '🔣',
-    d: 'אותיות שהן מספרים',
-    gr: [4, 5],
-    g: ['gem'],
-    learn: tip(
-      'לכל אות יש ערך: א עד ט הן 1 עד 9, י עד צ הן העשרות 10 עד 90, ק ר ש ת הן 100, 200, 300, 400. 15 כותבים טו ו־16 כותבים טז.',
-      `<div class="cards">${LET.map((x, i) => `<div class="wcard"><b class="big">${x}</b><small>${VAL[i]}</small></div>`).join('')}</div>`,
-    ),
-  },
-  {
-    id: 'prime',
-    t: 'ראשוניים וחזקות',
-    ic: '🔑',
-    d: 'מספרים שמתחלקים רק בעצמם',
-    gr: [5, 5],
-    g: ['prime', 'power'],
-    learn: tip(
-      'מספר ראשוני מתחלק רק ב־1 ובעצמו, כמו 2, 3, 5, 7, 11. מספר פריק מתחלק גם במספרים אחרים, כמו 4, 6, 9. חזקה היא כפל חוזר: 2³ = 2 × 2 × 2 = 8.',
-    ),
-  },
-  {
-    id: 'symm',
-    t: 'סימטרייה',
-    ic: '🦋',
-    d: 'קווי סימטרייה בצורות',
-    gr: [5, 5],
-    g: ['symm'],
-    learn: tip('קו סימטרייה חוצה צורה לשני חלקים שמתאימים זה לזה בדיוק, כמו בפרפר. לריבוע יש 4 קווים, למלבן 2.'),
-  },
-  {
-    id: 'data',
-    t: 'נתונים וסיכויים',
-    ic: '📊',
-    d: 'קוראים דיאגרמה',
-    gr: [5, 5],
-    g: ['chartRead', 'chance'],
-    learn: tip(
-      'בדיאגרמת עמודות – העמודה הגבוהה ביותר היא הכי הרבה. סיכוי: אם בשקית יש יותר כדורים אדומים, יותר סביר לשלוף אדום.',
-    ),
-  },
-  {
-    id: 'vol',
-    t: 'נפח תיבה',
-    ic: '📦',
-    d: 'אורך × רוחב × גובה',
-    gr: [5, 5],
-    g: ['vol'],
-    learn: tip('נפח של תיבה הוא כמה קוביות נכנסות בה: כופלים אורך × רוחב × גובה. תיבה של 2 על 3 על 4 – נפחה 24.'),
-  },
-  {
-    id: 'word2',
-    t: 'בעיות בשני שלבים',
-    ic: '📝',
-    d: 'סיפור, שני שלבים ותשובה אחת',
-    gr: [5, 5],
-    g: ['word2'],
-    learn: tip(
-      'בבעיה בשני שלבים שואלים: מה אני יודע? מה צריך למצוא קודם? למשל: 3 קופסאות של 4 עוגיות, ואכלנו 2. קודם 3 × 4 = 12, ואחר כך 12 − 2 = 10.',
-    ),
-  },
-);

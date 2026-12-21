@@ -1,0 +1,93 @@
+/* Accessibility: the settings page, and what each setting changes everywhere. */
+
+.mode {
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  min-height: 60px;
+  padding: 8px;
+  font-family: var(--fun);
+  font-size: 1.1rem;
+  font-weight: 600;
+  transition:
+    transform 0.12s var(--spring),
+    box-shadow 0.12s;
+}
+.zooms {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.a11y {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.aopt {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  padding: 12px 8px;
+  font: inherit;
+  cursor: pointer;
+}
+.aopt span {
+  font-size: 2rem;
+}
+.aopt[aria-pressed='true'] {
+  border-color: var(--brand);
+}
+.aopt[aria-pressed='true'] b::after {
+  content: ' ✓';
+}
+.statement {
+  line-height: 1.7;
+}
+.statement ul {
+  padding-inline-start: 20px;
+}
+.a-contrast body {
+  background: #fff !important;
+}
+.a-contrast #bg {
+  display: none;
+}
+.a-contrast #app {
+  filter: contrast(1.25) saturate(1.15);
+}
+.a-contrast :is(small, .sub, .hint) {
+  color: #1e1b4b !important;
+  opacity: 1 !important;
+}
+.a-contrast * {
+  text-shadow: none !important;
+}
+.a-still *,
+.a-still *::before,
+.a-still *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+.a-links :is(a, button, [role='button']) {
+  outline: 3px dashed #1d4ed8 !important;
+  outline-offset: 2px;
+}
+.a-links a {
+  text-decoration: underline !important;
+}
+.a-font body,
+.a-font :is(button, input, h1, h2, h3, b, .eq) {
+  font-family: Arial, 'Noto Sans Hebrew Variable', sans-serif !important;
+  letter-spacing: 0.02em;
+  word-spacing: 0.12em;
+}
+.a-font p,
+.a-font li {
+  line-height: 1.8;
+}
+.a-still #witch {
+  display: none;
+}

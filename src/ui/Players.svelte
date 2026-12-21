@@ -1,0 +1,199 @@
+<!-- Who plays: pick a player (with their secret code), or sign up a new one: hero, boy or girl, grade, name, code. -->
+<script lang="ts">
+  import { one } from '../util.ts';
+  import { S, confetti, gx, me, save, toast, tone } from '../core.ts';
+  import { HERO, HEROES, avHTML, codeHash, heroSVG } from '../heroes.ts';
+  import { adultGate } from '../gate.ts';
+  import type { Player } from '../types.ts';
+  import TopBar from './TopBar.svelte';
+  import Keypad from './Keypad.svelte';
+  import GradePick from './GradePick.svelte';
+  import GradeButton from './GradeButton.svelte';
+
+  /** done(): the player is in; open the screen they came for. */
+  let { done }: { done: () => void } = $props();
+
+  let mode = $state<'who' | 'new' | 'g'>(S.players.length ? 'who' : 'new'),
+    players = $state([...S.players]), // a copy to draw from: the saved list is plain data
+    hid = $state(one(HEROES).id),
+    picked = $state(false),
+    code = $state(''),
+    nm = $state(''),
+    sel = $state(-1),
+    err = $state(''),
+    del = $state(-1),
+    gen = $state<Player['g']>(),
+    gr = $state<number>();
+
+  const SEX = [
+    ['m', '👦', 'בֵּן'],
+    ['f', '👧', 'בַּת'],
+  ] as const;
+
+  function after() {
+    if (!me()!.g) mode = 'g';
+    else done();
+  }
+  function choose(i: number) {
+    if (!S.players[i]!.code) {
+      S.cur = i;
+      save();
+      return after();
+    }
+    sel = i;
+    code = '';
+    err = '';
+    del = -1;
+  }
+  async function remove(i: number) {
+    if (del !== i) return (del = i);
+    if (!(await adultGate())) return toast('רק הורים יכולים למחוק 🔒');
+    S.players.splice(i, 1);
+    S.cur = S.players.length ? 0 : -1;
+    sel = -1;
+    save();
+    players = [...S.players];
+    if (!players.length) mode = 'new';
+  }
+  function signIn() {
+    const p = S.players[sel]!;
+    if (codeHash(code) !== p.code) {
+      err = 'הקוד לא נכון, נסו שוב 🙂';
+      code = '';
+      return;
+    }
+    S.cur = sel;
+    save();
+    toast(`${gx('ברוך שובך', 'ברוכה השבה', p)} ${p.name}! 🦸`);
+    after();
+  }
+  async function newPlayer() {
+    if (!(await adultGate())) return toast('הורים מוסיפים שחקן חדש 🔒');
+    mode = 'new';
+    code = '';
+    nm = '';
+  }
+  function pickHero(id: string) {
+    hid = id;
+    picked = true;
+    tone([
+      [600, 0.06],
+      [800, 0.08],
+    ]);
+  }
+  /** What is still missing from the sign-up, if anything. */
+  function missing() {
+    const name = nm.trim();
+    if (!name) return 'כתבו את השם שלכם';
+    if (S.players.some((p) => p.name === name)) return 'השם הזה כבר קיים, הוסיפו אות או סימן 🙂';
+    if (!gen) return 'בּוֹחֲרִים בֵּן אוֹ בַּת 🙂';
+    if (gr === undefined) return 'בּוֹחֲרִים כִּתָּה 🙂';
+    if (code.length < 4) return 'צריך קוד של 4 ספרות';
+    return '';
+  }
+  function signUp() {
+    err = missing();
+    if (err) return;
+    const name = nm.trim();
+    S.players.push({
+      name,
+      avatar: 'h:' + hid,
+      g: gen,
+      gr,
+      code: codeHash(code),
+      coins: 0,
+      hist: [],
+      squishies: [],
+    });
+    S.cur = S.players.length - 1;
+    save();
+    confetti(30);
+    toast(`${gx('בָּרוּךְ הַבָּא', 'בְּרוּכָה הַבָּאָה')} ${name}! 🎉`);
+    after();
+  }
+</script>
+
+{#snippet sexPick(set: (g: Player['g']) => void)}
+  <div class="sex">
+    {#each SEX as [v, e, t] (v)}
+      <button class={{ on: gen === v }} data-g={v} onclick={() => set(v)}><span>{e}</span>{t}</button>
+    {/each}
+  </div>
+{/snippet}
+
+<TopBar />
+{#if mode === 'g'}
+  <div class="reg">
+    <h1>{me()!.name}, בֵּן אוֹ בַּת?</h1>
+    <div class="panel center">
+      {@render sexPick((g) => {
+        me()!.g = g;
+        save();
+        after();
+      })}
+    </div>
+  </div>
+{:else if mode === 'who'}
+  <h1>מי משחק? 🦸</h1>
+  <div class="panel">
+    <div class="heroes who">
+      {#each players as p, i (p.name)}
+        <div class={['pcard', { sel: i === sel }]}>
+          <button class="hc" onclick={() => choose(i)}>
+            {@html avHTML(p.avatar, 76)}<b>{p.name}</b><small>🪙 {p.coins || 0}</small>
+          </button>
+          {#if i === sel && p.code}
+            <GradeButton p={S.players[i]!} />
+            <button class="x" onclick={() => remove(i)}>{del === i ? 'למחוק? כן' : '✕'}</button>
+          {/if}
+        </div>
+      {/each}
+    </div>
+    {#if sel >= 0 && players[sel]?.code}
+      <div class="center">
+        <div class="q">הקוד הסודי של {players[sel].name}</div>
+        <Keypad bind:code full={signIn} />
+        <div class="fb">{err}</div>
+      </div>
+    {/if}
+  </div>
+  <div class="center"><button class="btn2 lotto" onclick={newPlayer}>✨ שחקן חדש – נרשמים!</button></div>
+{:else}
+  <div class="reg">
+    <h1>{players.length ? 'שחקן חדש' : 'ברוכים הבאים'}! בּוֹחֲרִים דְּמוּת 🦸</h1>
+    <div class="stage">
+      {#key hid}<div class={['big-hero', { pop: picked }]}>{@html heroSVG(hid)}</div>{/key}
+      <div class="hname">{HERO[hid]!.n}</div>
+    </div>
+    <div class="heroes">
+      {#each HEROES as x (x.id)}
+        <button class={['hc', { on: x.id === hid }]} aria-label={x.n} onclick={() => pickHero(x.id)}>
+          {@html heroSVG(x.id)}
+        </button>
+      {/each}
+    </div>
+    <div class="panel center">
+      <div class="q">בֵּן אוֹ בַּת?</div>
+      {@render sexPick((g) => (gen = g))}
+      <div class="q">בְּאֵיזוֹ כִּתָּה?</div>
+      <GradePick cur={gr} pick={(g) => (gr = g)} />
+      <div class="q">איך קוראים לך?</div>
+      <input type="text" id="pname" maxlength="14" placeholder="השם שלך" autocomplete="off" bind:value={nm} />
+      <div class="q" style="margin-top:14px">קוד סודי של 4 ספרות 🔒</div>
+      <Keypad bind:code />
+      <div class="fb">{err}</div>
+      <button class="btn2" id="go" onclick={signUp}>יוצאים להרפתקה! 🚀</button>
+      {#if players.length}
+        <button
+          class="x"
+          onclick={() => {
+            mode = 'who';
+            sel = -1;
+          }}
+        >
+          ← חזרה
+        </button>
+      {/if}
+    </div>
+  </div>
+{/if}

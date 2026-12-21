@@ -1,4 +1,4 @@
-/** Visual effects: layered animated sky, particle bursts and the hero "buddy" that cheers in games. */
+/** Visual effects: the cabin's wall and lamp, night, particle bursts and the hero "buddy" that cheers in games. */
 import { one, rnd } from './util.ts';
 import { me, setFx, still } from './core.ts';
 import { heroSVG } from './heroes.ts';

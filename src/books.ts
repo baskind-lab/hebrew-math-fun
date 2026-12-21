@@ -4,12 +4,10 @@
  * Shvilim follows the books' tables of contents; Kesem follows the booklets' names and the language curriculum.
  */
 import { grOf } from './core.ts';
-import { SUB } from './games.ts';
-import { app, topbar } from './app.ts';
-import { route } from './routes.ts';
+import type { TopicsBy } from './types.ts';
 
 /** [school stage, book, what it covers, the generators that practise it] */
-type Book = [gr: number, book: string, covers: string, g: string[]];
+export type Book = [gr: number, book: string, covers: string, g: string[]];
 const SERIES: Record<string, { name: string; id: string; numbered?: true; books: Book[] }> = {
   math: {
     name: 'שבילים',
@@ -54,9 +52,10 @@ const SERIES: Record<string, { name: string; id: string; numbered?: true; books:
 };
 
 // Hidden topics (not on the board): one per book, so each keeps its own level.
-for (const [sub, { name, id, books }] of Object.entries(SERIES))
-  SUB[sub]!.topics.push(
-    ...books.map(([gr, book, d, g], i) => ({
+export const TOPICS: TopicsBy = Object.fromEntries(
+  Object.entries(SERIES).map(([sub, { name, id, books }]) => [
+    sub,
+    books.map(([gr, book, d, g], i) => ({
       id: `${id}${i + 1}`,
       t: `${name} ${book}`,
       ic: '📘',
@@ -65,21 +64,21 @@ for (const [sub, { name, id, books }] of Object.entries(SERIES))
       g,
       book: true,
     })),
-  );
+  ]),
+);
 /** The book series of a subject, for its card on the board. */
 export const seriesName = (sub: string) => SERIES[sub]?.name;
 
-for (const [sub, { name, id, numbered, books }] of Object.entries(SERIES))
-  route(`books-${sub}`, () => {
-    const mine = books.map((b, i) => [b, i] as const).filter(([[gr]]) => gr === grOf());
-    app.innerHTML = `${topbar(sub, `📘 ${name}`)}<div class="panel">
-  <div class="tip">📘 בוחרים את הספר שלומדים עכשיו בכיתה – ומתרגלים בדיוק את מה שיש בו.</div>
-  <div class="bklist">${
-    mine
-      .map(
-        ([[, book, d], i]) =>
-          `<a class="bookc" href="#${sub}-${id}${i + 1}-play"><b>${numbered ? `${name} ${book}` : book}</b><small>${d}</small><span>🎮 מתרגלים</span></a>`,
-      )
-      .join('') || `<p class="center">אין ספרים של ${name} לכיתה הזאת.</p>`
-  }</div></div>`;
-  });
+/** The books of a subject's series for this child's grade, for the book list. */
+export function booksFor(sub: string) {
+  const sr = SERIES[sub];
+  return (
+    sr && {
+      sub,
+      name: sr.name,
+      id: sr.id,
+      numbered: sr.numbered,
+      books: sr.books.map((b, i) => [b, i] as const).filter(([[gr]]) => gr === grOf()),
+    }
+  );
+}

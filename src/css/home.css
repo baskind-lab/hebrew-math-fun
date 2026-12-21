@@ -1,0 +1,358 @@
+/* Home: the greeting sign, the cuckoo clock, the doors, the daily path and the chest. */
+
+.sign {
+  top: 30px;
+  right: 12px;
+  position: relative;
+  margin: 30px auto 14px; /* in the middle of the wall, the clock at its side */
+  padding: 10px 22px;
+  border-radius: 8px;
+  color: #2f1a06;
+  font: 800 1.2rem/1.45 var(--fun);
+  text-align: center;
+  background: var(--nails), var(--grain-h), linear-gradient(180deg, #f0d7a6, #c99a5e);
+  box-shadow:
+    inset 0 0 0 2px rgba(60, 30, 10, 0.5),
+    inset 0 2px 0 rgba(255, 255, 255, 0.4),
+    0 6px 12px rgba(0, 0, 0, 0.45);
+  transform-origin: 50% -28px;
+  rotate: -3deg;
+  animation: sway 3.6s ease-in-out infinite;
+}
+.lobby {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+.doors {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px 14px;
+  max-width: 640px;
+  margin: 0 auto 16px;
+}
+/* a door alone on the last row stands in the middle */
+.doors .dcell:last-child:nth-of-type(odd) {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: calc(50% - 7px);
+}
+/* a real wooden door: it swings open on its hinge and the subject's own things jump out of the light inside */
+.door {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  text-align: center;
+  text-decoration: none;
+  animation: rise 0.45s backwards cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.door.open {
+  z-index: 5;
+}
+.dframe {
+  position: relative;
+  width: 74%;
+  aspect-ratio: 0.66;
+  perspective: 800px;
+  margin-top: 13%;
+  border: 4px solid #2e1a0b;
+  border-bottom-width: 0;
+  border-radius: 50% 50% 0 0 / 30% 30% 0 0;
+  background: #2a1708;
+  box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.8);
+}
+/* the stone archway sits around the door frame, and warm light spills out when the door opens */
+.darch {
+  position: absolute;
+  inset: -13% -17% -4%;
+  width: 134%;
+  height: 116%;
+  z-index: -1;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.5));
+}
+.dframe::after {
+  content: '';
+  position: absolute;
+  inset: auto -30% -18%;
+  height: 26%;
+  background: radial-gradient(50% 60% at 50% 0%, rgba(255, 196, 90, 0.75), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.5s 0.15s;
+  pointer-events: none;
+}
+.door.open .dframe::after {
+  opacity: 1;
+}
+.dinside {
+  position: absolute;
+  inset: 0;
+  border-radius: 50% 50% 0 0 / 22% 22% 0 0;
+  background: radial-gradient(90% 70% at 50% 85%, #fff3b0, #f59e0b 45%, #4a2a0a);
+}
+.dleaf {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transition: transform 0.65s cubic-bezier(0.3, 1.2, 0.5, 1);
+  backface-visibility: hidden;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45));
+}
+.dart {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ddefs {
+  position: absolute;
+}
+/* a weathered name board nailed across the planks */
+.plaque {
+  position: absolute;
+  inset-inline: 6%;
+  top: 40%;
+  padding: 4px 6px 3px;
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(90deg, rgba(120, 70, 20, 0.12) 0 2px, transparent 2px 7px),
+    linear-gradient(180deg, #ecd3a0, #c9a46b);
+  border-bottom: 3px solid var(--a);
+  color: #2f1a06;
+  font: 800 1rem/1.15 var(--fun);
+  transform: rotate(var(--tilt, 0deg));
+  box-shadow:
+    0 3px 5px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.plaque::before,
+.plaque::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin-top: -2.5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #9a9aa3, #2a2a30);
+}
+.plaque::before {
+  left: 3px;
+}
+.plaque::after {
+  right: 3px;
+}
+.dpop {
+  position: absolute;
+  left: 50%;
+  bottom: 14%;
+  z-index: 3;
+  font: 900 1.9rem/1 var(--fun);
+  color: #fff;
+  text-shadow:
+    0 2px 0 var(--a),
+    0 0 10px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  pointer-events: none;
+  animation: dpop 0.85s cubic-bezier(0.2, 1.3, 0.5, 1) forwards;
+}
+
+/* the ⓘ beside each door: a brass stud that opens a parchment note of what is inside */
+.dcell {
+  position: relative;
+}
+
+/* the cuckoo clock on the home wall: hands keep the real time, the pendulum swings, the bird pops out to call */
+.cuckoo {
+  --h: 0deg;
+  --m: 0deg;
+  display: block;
+  flex: none;
+  width: 104px;
+  margin-bottom: -8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  filter: drop-shadow(4px 10px 8px rgba(20, 8, 0, 0.45));
+}
+.cuckoo svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.cuckoo :is(.cq-h, .cq-m, .cq-pend, .cq-bird, .cq-door) {
+  transform-box: view-box;
+}
+.cq-h,
+.cq-m {
+  transform-origin: 60px 110px;
+  transition: rotate 0.6s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.cq-h {
+  rotate: var(--h);
+}
+.cq-m {
+  rotate: var(--m);
+}
+.cq-pend {
+  transform-origin: 60px 150px;
+  animation: pend 1s ease-in-out infinite alternate;
+}
+.cq-bird {
+  transform-origin: 60px 80px;
+  scale: 0.2;
+  opacity: 0;
+}
+.cq-door.l {
+  transform-origin: 48px 70px;
+}
+.cq-door.r {
+  transform-origin: 72px 70px;
+}
+.cuckoo.call .cq-door {
+  animation: cqdoor 2.2s ease-in-out;
+}
+.cuckoo.call .cq-bird {
+  animation: cqbird 2.2s ease-in-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cq-pend {
+    animation: none;
+  }
+}
+/* today's quest: a parchment scroll with a wax seal, right above the doors */
+.quest {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 12px;
+  max-width: 420px;
+  margin: 6px auto 18px;
+  padding: 10px 22px;
+  border-radius: 8px;
+  color: var(--ink);
+  text-decoration: none;
+  background: radial-gradient(120% 90% at 50% 40%, #fbf0d4, #e7cf98 70%, #c9a464), var(--grain-h);
+  box-shadow:
+    inset 0 0 0 2px rgba(90, 60, 10, 0.35),
+    0 5px 0 #8a6420,
+    0 9px 16px rgba(0, 0, 0, 0.35);
+}
+.quest span {
+  grid-row: span 2;
+  font-size: 2.4rem;
+}
+.quest b {
+  font: 800 1.35rem var(--fun);
+}
+.quest small {
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.quest:not(.done) span {
+  animation: bob 2.4s ease-in-out infinite;
+}
+.quest.done {
+  opacity: 0.85;
+}
+.quest:active {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 0 0 2px rgba(90, 60, 10, 0.35),
+    0 2px 0 #8a6420;
+}
+/* the weekly chest sits under the daily path, cut from the same scroll */
+button.quest {
+  width: 100%;
+  border: 0;
+  font: inherit;
+  text-align: start;
+}
+.chest.ready span {
+  animation: wiggle 0.9s ease-in-out infinite;
+}
+
+/* home: a wooden sign hangs on a rope and greets the child */
+.sign::before {
+  content: '';
+  position: absolute;
+  top: -26px;
+  left: 18%;
+  right: 18%;
+  height: 28px;
+  background: var(--rope) center / 100% 100% no-repeat;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sign {
+    animation: none;
+  }
+}
+@keyframes dpop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 0) scale(0.2);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--dx)), var(--dy)) rotate(var(--r)) scale(1.15);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+}
+@keyframes pend {
+  from {
+    rotate: -14deg;
+  }
+  to {
+    rotate: 14deg;
+  }
+}
+@keyframes cqdoor {
+  10%,
+  85% {
+    scale: 0.1 1;
+  }
+}
+@keyframes cqbird {
+  15% {
+    opacity: 1;
+    scale: 1;
+    translate: 0 -2px;
+  }
+  30%,
+  60% {
+    opacity: 1;
+    scale: 1.15;
+    translate: 0 -6px;
+  }
+  45%,
+  75% {
+    opacity: 1;
+    scale: 1;
+    translate: 0 -2px;
+  }
+  88% {
+    opacity: 1;
+    scale: 0.4;
+    translate: 0;
+  }
+}
+@keyframes sway {
+  0%,
+  100% {
+    rotate: -6deg;
+  }
+  50% {
+    rotate: 1deg;
+  }
+}

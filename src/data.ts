@@ -158,15 +158,35 @@ export const ABC = [
   ['Y', 'yo-yo', '🪀'],
   ['Z', 'zebra', '🦓'],
 ];
-export const VOCAB = [
+type EngWord = [en: string, he: string, pic: string];
+export const ANIMALS: EngWord[] = [
   ['cat', 'חתול', '🐱'],
   ['dog', 'כלב', '🐶'],
   ['fish', 'דג', '🐟'],
   ['bird', 'ציפור', '🐦'],
   ['cow', 'פרה', '🐮'],
   ['horse', 'סוס', '🐴'],
+  ['lion', 'אריה', '🦁'],
+  ['monkey', 'קוף', '🐵'],
+  ['frog', 'צפרדע', '🐸'],
+  ['elephant', 'פיל', '🐘'],
+  ['rabbit', 'ארנב', '🐰'],
+  ['duck', 'ברווז', '🦆'],
+];
+export const FRUIT: EngWord[] = [
   ['apple', 'תפוח', '🍎'],
   ['banana', 'בננה', '🍌'],
+  ['grapes', 'ענבים', '🍇'],
+  ['orange', 'תפוז', '🍊'],
+  ['lemon', 'לימון', '🍋'],
+  ['strawberry', 'תות', '🍓'],
+  ['cherries', 'דובדבנים', '🍒'],
+  ['watermelon', 'אבטיח', '🍉'],
+  ['pear', 'אגס', '🍐'],
+];
+export const VOCAB: EngWord[] = [
+  ...ANIMALS.slice(0, 6),
+  ...FRUIT.slice(0, 2),
   ['bread', 'לחם', '🍞'],
   ['milk', 'חלב', '🥛'],
   ['book', 'ספר', '📖'],

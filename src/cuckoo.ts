@@ -1,8 +1,8 @@
-/** A wooden cuckoo clock on the home wall: it keeps the real time and calls each quarter hour; a tap makes it call, say the time and open the Time subject. */
-import { speak, still, tone } from './core.ts';
-import { timeWords } from './games.ts';
+/** The cuckoo clock's drawing and call (the clock is ui/Cuckoo.svelte), and the break it calls for after 20 minutes. */
+import { tone } from './core.ts';
 
-const now = () => {
+/** The hour (1–12) and minute now. */
+export const now = () => {
   const d = new Date();
   return [d.getHours() % 12 || 12, d.getMinutes()] as const;
 };
@@ -37,7 +37,7 @@ const SEASON = [
   `${leaf(26, 46, 30, '#c8641e')}${leaf(88, 40, -20, '#d9a21e')}${leaf(100, 150, 60, '#a8442f')}${leaf(14, 152, -40, '#d9a21e')}`,
 ][Math.floor(((new Date().getMonth() + 1) % 12) / 3)];
 
-const SVG = `<svg viewBox="0 0 120 212" aria-hidden="true">
+export const CUCKOO_SVG = `<svg viewBox="0 0 120 212" aria-hidden="true">
 <defs><linearGradient id="cqw" x1="0" x2="1"><stop offset="0" stop-color="#a8703a"/><stop offset=".5" stop-color="#c99158"/><stop offset="1" stop-color="#8a5a30"/></linearGradient></defs>
 ${cone(40, 168)}${cone(80, 176)}
 <g class="cq-pend"><line x1="60" y1="150" x2="60" y2="190" stroke="#8a6420" stroke-width="2"/><circle cx="60" cy="194" r="10" fill="#d4a23a" stroke="#7a5214" stroke-width="2"/><path d="M55 194 q5-7 10 0 q-5 7-10 0Z" fill="#7a5214" opacity=".6"/></g>
@@ -60,45 +60,13 @@ ${SEASON}
 </svg>`;
 
 /** Cuck-oo, cuck-oo. */
-const cuckooCall = () =>
+export const cuckooCall = () =>
   tone([
     [784, 0.32],
     [622, 0.5],
     [784, 0.32],
     [622, 0.5],
   ]);
-
-export const cuckooHTML = () => `<a class="cuckoo" href="#time"><span class="sr">זמן – שעון קוקיה</span>${SVG}</a>`;
-
-/** Sets the hands to now and calls on the quarter hours while the clock is on screen; a tap calls, then goes in. */
-export function wireCuckoo(el: HTMLAnchorElement) {
-  let last = -1;
-  const call = (say: boolean) => {
-    cuckooCall();
-    if (say) speak(timeWords(...now()));
-    if (still()) return;
-    el.classList.remove('call');
-    void el.offsetWidth; // restart the animation
-    el.classList.add('call');
-  };
-  const set = () => {
-    if (!el.isConnected) return clearInterval(id);
-    const [h, m] = now();
-    el.style.setProperty('--h', `${(h % 12) * 30 + m / 2}deg`);
-    el.style.setProperty('--m', `${m * 6}deg`);
-    if (m % 15 === 0 && m !== last && last !== -1) call(false);
-    last = m;
-  };
-  const id = setInterval(set, 10_000);
-  set();
-  el.onclick = (e) => {
-    call(true);
-    if (still() || e.ctrlKey || e.metaKey) return;
-    e.preventDefault();
-    const h = location.hash;
-    setTimeout(() => location.hash === h && (location.hash = 'time'), 1400);
-  };
-}
 
 /* ---------- rest: after 20 minutes of practice the cuckoo calls for a short break ---------- */
 const REST_MS = 20 * 60_000;

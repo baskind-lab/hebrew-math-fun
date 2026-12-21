@@ -1,7 +1,7 @@
 import { numOpts, one, pick, rnd, shuffle } from './util.ts';
 import { confetti, gx, sNo, sOk, tone } from './core.ts';
-import { G_, L_, SUB } from './games.ts';
-import type { QGen } from './types.ts';
+import { G_, L_ } from './games.ts';
+import type { QGen, TopicsBy } from './types.ts';
 
 /** [emoji, Hebrew name] and, once priced, [emoji, name, price]. */
 type Item = readonly [emoji: string, name: string];
@@ -29,10 +29,12 @@ const ITEMS: Item[] = [
 const sh = (n: number) => `<span class="eq">${n} ₪</span>`;
 const DENOMS = [200, 100, 50, 20, 10, 5, 2, 1];
 /** A coin (under 20 ₪) or a bank note, as HTML. */
-export const moneyEl = (v: number, tag = 'span', attrs = '') =>
-  v >= 20
-    ? `<${tag} class="bill b${v}" ${attrs}><i>${v}</i> ₪</${tag}>`
-    : `<${tag} class="coin c${v}" ${attrs}><i>${v}</i></${tag}>`;
+const isBill = (v: number) => v >= 20;
+/** The look of a coin or a note (its classes), and what is written on it. */
+export const moneyClass = (v: number) => (isBill(v) ? `bill b${v}` : `coin c${v}`);
+export const moneyFace = (v: number) => `<i>${v}</i>${isBill(v) ? ' ₪' : ''}`;
+const moneyEl = (v: number, tag = 'span', attrs = '') =>
+  `<${tag} class="${moneyClass(v)}" ${attrs}>${moneyFace(v)}</${tag}>`;
 const cash = (list: (number | '?')[]) =>
   `<div class="cash">${list.map((v) => (v === '?' ? '<span class="coin cq"><i>?</i></span>' : moneyEl(v))).join('')}</div>`;
 const priced = (l: number, n = 1): Priced[] =>
@@ -221,12 +223,16 @@ L_.money = (el) => {
   };
   draw();
 };
-SUB.fin!.topics.splice(1, 0, {
-  id: 'money',
-  t: 'כסף וקניות',
-  ic: '🛒',
-  d: 'מחירים, עודף ופריטה',
-  learn: L_.money,
-  g: ['mTotal', 'mChange', 'mAfford', 'mCount', 'mExchange', 'mPay'],
-});
-SUB.fin!.topics.find((t) => t.mix)!.g.push('mTotal', 'mChange', 'mAfford', 'mCount', 'mExchange');
+
+export const TOPICS: TopicsBy = {
+  fin: [
+    {
+      id: 'money',
+      t: 'כסף וקניות',
+      ic: '🛒',
+      d: 'מחירים, עודף ופריטה',
+      learn: L_.money,
+      g: ['mTotal', 'mChange', 'mAfford', 'mCount', 'mExchange', 'mPay'],
+    },
+  ],
+};

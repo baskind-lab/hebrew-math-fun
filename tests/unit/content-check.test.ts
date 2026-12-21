@@ -5,14 +5,14 @@
  * `npm run content` prints the same checks as a readable report (plus words pointed two ways).
  */
 import { describe, expect, it } from 'vitest';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import ENGLISH from 'an-array-of-english-words' with { type: 'json' };
-import { checkWord, words } from '../../tools/nikud.ts';
+import { checkWord, textFiles, words } from '../../tools/nikud.ts';
 import type { Question } from '../../src/types.ts';
 
 await import('./quiet-app.ts');
 await (await import('../../src/knowledge.ts')).loadContent();
-const { G_, SUBJECTS, ask } = await import('../../src/games.ts');
+const { G_, STATEFUL, ask } = await import('../../src/games.ts');
 const { ABC, COLORS, NUMS, STORIES, TEXTS, VOCAB, WORDS } = await import('../../src/data.ts');
 
 const RUNS = 50;
@@ -39,13 +39,12 @@ const calc = (e: string): number =>
       );
     }, 0);
 
-describe('every topic has working questions', () => {
-  const ids = SUBJECTS.flatMap((s) => s.topics?.flatMap((t) => t.g) ?? []);
-  it.each(ids)('generator %s exists', (g) => expect(G_[g]).toBeTypeOf('function'));
-});
-
 describe.each(Object.keys(G_))('questions: %s', (id) => {
   const qs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap((l) => Array.from({ length: RUNS }, () => ask(id, l)));
+  it('the same seed builds the same question (the mistakes notebook keeps only the seed)', () => {
+    if (!STATEFUL.has(id))
+      for (const l of [1, 5, 10]) expect(JSON.stringify(ask(id, l, 7 * l))).toBe(JSON.stringify(ask(id, l, 7 * l)));
+  });
   it('multiple choice always offers 4 answers', () => {
     for (const q of qs) if (q.opts) expect(q.opts.length, JSON.stringify(q)).toBe(4);
   });
@@ -108,19 +107,7 @@ describe('word lists', () => {
 });
 
 describe('all Hebrew text in the site', () => {
-  const files = [...readdirSync('src').map((f) => `src/${f}`), 'public/words.json'].filter((f) =>
-    /\.(ts|json)$/.test(f),
-  );
-  it.each(files)('%s: nikud is spelled right', (f) => {
+  it.each(textFiles())('%s: nikud is spelled right', (f) => {
     expect(nikudErrors(readFileSync(f, 'utf8'))).toEqual([]);
-  });
-});
-
-describe('topics', () => {
-  it('every topic, Shvilim books included, practises generators that exist', () => {
-    const missing = SUBJECTS.flatMap((s) =>
-      s.topics.flatMap((t) => t.g.filter((g) => !G_[g]).map((g) => `${s.id}-${t.id}: ${g}`)),
-    );
-    expect(missing).toEqual([]);
   });
 });

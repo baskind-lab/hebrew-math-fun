@@ -1,13 +1,7 @@
-import type { QGen, QOption, Question, Subject, Word } from './types.ts';
-import { knowledgeSubject } from './knowledge.ts';
-import { SCIENCE } from './science.ts';
-import { HOMELAND } from './homeland.ts';
-import { logicSubject } from './logic.ts';
-import { grade2 } from './grade2.ts';
+import type { QGen, Question, Topic, TopicsBy, Word } from './types.ts';
 import type { Pos } from './data.ts';
-import { eq, esc, numOpts, one, pick, quizOpts, rnd, shuffle } from './util.ts';
+import { $, addTo, eq, esc, numOpts, one, others, pick, quizOpts, rnd, seeded, shuffle } from './util.ts';
 import { grOf, speak } from './core.ts';
-import { micButtons, wireMics } from './voice.ts';
 import {
   ABC,
   ADJ,
@@ -120,8 +114,20 @@ const UPTO = [10, 15, 20, 30, 40, 50, 60, 80, 100, 100];
 /** Generators that use all 10 levels; the rest know 3 (easy 1–3, middle 4–7, hard 8–10). */
 const FINE = new Set(['add', 'sub', 'mul', 'cmp', 'quick']);
 const tier = (l: number) => (l <= 3 ? 1 : l <= 7 ? 2 : 3);
+/** Generators that carry on from the question before (a picture painted part by part): they cannot be rebuilt from a seed. */
+export const STATEFUL = new Set(['kpaint']);
 /** A question from generator `g` at level `l` (1–10). */
-export const ask = (g: string, l: number): Question => ({ ...G_[g]!(FINE.has(g) ? l : tier(l)), g });
+export function ask(g: string, l: number, seed = (Math.random() * 2 ** 32) >>> 0): Question {
+  // the generator draws from a seeded random, so (g, l, seed) is enough to build the same question again
+  const real = Math.random;
+  Math.random = seeded(seed);
+  try {
+    const q = G_[g]!(FINE.has(g) ? l : tier(l));
+    return STATEFUL.has(g) ? { ...q, g } : { ...q, g, lv: l, seed };
+  } finally {
+    Math.random = real;
+  }
+}
 /** Every question generator by name. Registering a name twice is a bug, so it stops loudly. */
 export const G_: Record<string, QGen> = new Proxy<Record<string, QGen>>(
   {
@@ -285,25 +291,13 @@ export const G_: Record<string, QGen> = new Proxy<Record<string, QGen>>(
       return {
         q,
         html,
-        opts: shuffle([
-          ans,
-          ...pick(
-            LETTERS.filter((x) => x !== ans),
-            3,
-          ),
-        ]).map((v) => ({ v, l: v })),
+        opts: shuffle([ans, ...others(LETTERS, ans)]).map((v) => ({ v, l: v })),
         ans,
       };
     },
     first: (l) => {
       const w = one(WORDS);
-      const L = [
-        w[2],
-        ...pick(
-          LETTERS.filter((x) => x !== w[2]),
-          3,
-        ),
-      ];
+      const L = [w[2], ...others(LETTERS, w[2])];
       return {
         q: 'באיזו אות מתחילה המילה?',
         say: w[1],
@@ -314,13 +308,7 @@ export const G_: Record<string, QGen> = new Proxy<Record<string, QGen>>(
     },
     read: () => {
       const w = one(WORDS);
-      const O = [
-        w,
-        ...pick(
-          WORDS.filter((x) => x !== w),
-          3,
-        ),
-      ];
+      const O = [w, ...others(WORDS, w)];
       return {
         q: 'איזו מילה מתאימה לתמונה?',
         html: `<div class="big">${w[0]}</div>`,
@@ -401,13 +389,7 @@ export const G_: Record<string, QGen> = new Proxy<Record<string, QGen>>(
     },
     abcFirst: (l) => {
       const w = one(ABC);
-      const L = [
-        w[0],
-        ...pick(
-          ABC.filter((x) => x !== w),
-          3,
-        ).map((x) => x[0]),
-      ];
+      const L = [w[0], ...others(ABC, w).map((x) => x[0])];
       return {
         q: 'באיזו אות מתחילה המילה באנגלית?',
         say: w[1],
@@ -419,13 +401,7 @@ export const G_: Record<string, QGen> = new Proxy<Record<string, QGen>>(
     },
     vPic: () => {
       const w = one(VOCAB),
-        O = [
-          w,
-          ...pick(
-            VOCAB.filter((x) => x !== w),
-            3,
-          ),
-        ];
+        O = [w, ...others(VOCAB, w)];
       return {
         q: 'איך אומרים באנגלית?',
         html: `<div class="big">${w[2]}</div>`,
@@ -435,13 +411,7 @@ export const G_: Record<string, QGen> = new Proxy<Record<string, QGen>>(
     },
     vHeb: () => {
       const w = one(VOCAB),
-        O = [
-          w,
-          ...pick(
-            VOCAB.filter((x) => x !== w),
-            3,
-          ),
-        ];
+        O = [w, ...others(VOCAB, w)];
       return {
         q: 'מה הפירוש בעברית?',
         say: w[0],
@@ -453,13 +423,7 @@ export const G_: Record<string, QGen> = new Proxy<Record<string, QGen>>(
     },
     vHear: () => {
       const w = one(VOCAB),
-        O = [
-          w,
-          ...pick(
-            VOCAB.filter((x) => x !== w),
-            3,
-          ),
-        ];
+        O = [w, ...others(VOCAB, w)];
       return {
         q: 'מה שמעתם?',
         say: w[0],
@@ -471,13 +435,7 @@ export const G_: Record<string, QGen> = new Proxy<Record<string, QGen>>(
     },
     colWord: () => {
       const c = one(COLORS),
-        O = [
-          c,
-          ...pick(
-            COLORS.filter((x) => x !== c),
-            3,
-          ),
-        ];
+        O = [c, ...others(COLORS, c)];
       return {
         q: 'איזה צבע זה באנגלית?',
         html: `<div class="swatch" style="background:${c[2]}"></div>`,
@@ -487,13 +445,7 @@ export const G_: Record<string, QGen> = new Proxy<Record<string, QGen>>(
     },
     colPick: () => {
       const c = one(COLORS),
-        O = [
-          c,
-          ...pick(
-            COLORS.filter((x) => x !== c),
-            3,
-          ),
-        ];
+        O = [c, ...others(COLORS, c)];
       return {
         q: 'מצאו את הצבע:',
         say: c[0],
@@ -505,13 +457,7 @@ export const G_: Record<string, QGen> = new Proxy<Record<string, QGen>>(
     },
     numWord: () => {
       const n = rnd(1, 10),
-        O = [
-          n,
-          ...pick(
-            [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((x) => x !== n),
-            3,
-          ),
-        ];
+        O = [n, ...others([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], n)];
       if (Math.random() < 0.5)
         return {
           q: 'איך כותבים את המספר באנגלית?',
@@ -531,13 +477,7 @@ export const G_: Record<string, QGen> = new Proxy<Record<string, QGen>>(
     numCount: () => {
       const n = rnd(1, 10),
         e = one(['🍎', '⭐', '🐞', '🎈', '🐟']),
-        O = [
-          n,
-          ...pick(
-            [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((x) => x !== n),
-            3,
-          ),
-        ];
+        O = [n, ...others([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], n)];
       return {
         q: 'How many? כמה יש?',
         html: `<div class="emojis">${(e + ' ').repeat(n)}</div>`,
@@ -549,13 +489,7 @@ export const G_: Record<string, QGen> = new Proxy<Record<string, QGen>>(
     // ---- Tanakh ----
     dayWhat: () => {
       const d = rnd(0, 6),
-        O = [
-          d,
-          ...pick(
-            [0, 1, 2, 3, 4, 5, 6].filter((x) => x !== d),
-            3,
-          ),
-        ];
+        O = [d, ...others([0, 1, 2, 3, 4, 5, 6], d)];
       return {
         q: `מָה הָיָה בַּיּוֹם ${ORD[d]}?`,
         html: `<div class="big">📜</div>`,
@@ -565,13 +499,7 @@ export const G_: Record<string, QGen> = new Proxy<Record<string, QGen>>(
     },
     dayWhich: () => {
       const d = rnd(0, 6),
-        O = [
-          d,
-          ...pick(
-            [0, 1, 2, 3, 4, 5, 6].filter((x) => x !== d),
-            3,
-          ),
-        ];
+        O = [d, ...others([0, 1, 2, 3, 4, 5, 6], d)];
       return {
         q: DAYS[d].which,
         html: `<div class="big">${DAYS[d].e}</div>`,
@@ -588,7 +516,7 @@ export const G_: Record<string, QGen> = new Proxy<Record<string, QGen>>(
     },
   },
 );
-function storyGen(key: string): QGen {
+export function storyGen(key: string): QGen {
   return () => {
     const S = STORIES[key]!,
       Q = one(S.q);
@@ -602,16 +530,9 @@ function storyGen(key: string): QGen {
 }
 
 /* ===================== learn pages ===================== */
-/** The answer buttons of a multiple-choice question. */
-export const optsHTML = (opts: QOption[]) =>
-  opts
-    .map(
-      (o, i) =>
-        `<button class="opt ${o.w ? 'word' : ''} ${o.clk ? 'clk' : ''} ${o.en ? 'en' : ''} ${o.emo ? 'emo' : ''}" data-k="${i}">${optLabel(o)}</button>`,
-    )
-    .join('');
-/** The face of an answer option: its picture, a word, or a math expression. */
-const optLabel = (o: QOption): string => o.h || (o.w || o.emo ? esc(o.l) : `<span class="eq">${esc(o.l)}</span>`);
+/** An English word to tap and hear: its picture, the word, and the Hebrew. */
+export const engCard = ([en, he, pic]: readonly string[]) =>
+  `<button class="wcard" data-say="${en}" data-lang="en"><span>${pic}</span><b class="en">${en}</b><small>${he}</small></button>`;
 export const spk = (t: string, lang = 'he', cls = 'say') =>
   `<button class="${cls}" data-say="${esc(t)}" data-lang="${lang}">🔊</button>`;
 /** "Learn" pages by topic id: fill the element with an explanation and examples. */
@@ -787,14 +708,13 @@ export const L_: Record<string, (el: HTMLElement) => void> = {
     el.innerHTML = `<div class="tip">לַחֲצוּ עַל כַּרְטִיס כְּדֵי לִשְׁמֹעַ אֶת הַמִּלָּה.</div><div class="cards">${WORDS.map((w) => `<button class="wcard" data-say="${w[1]}" data-lang="he"><span>${w[0]}</span>${w[1]}</button>`).join('')}</div>`;
   },
   dict(el) {
-    el.innerHTML = `<div class="tip">📝 מִלִּים לַהַכְתָּבָה: <b>${esc(DICT_TITLE)}</b>. לַחֲצוּ 🔊 לִשְׁמֹעַ${micButtons('') ? ', 🎙️ לְהַקְלִיט אֶת עַצְמְכֶם וְ👧 לִשְׁמֹעַ אֶת הַקּוֹל שֶׁלָּכֶם' : ''}.</div>
-  ${WINTER.map((w) => `<div class="wl"><span>${w[2]}</span><b>${w[1]}</b>${spk(w[1])}${micButtons(w[1])}</div>`).join('')}
+    el.innerHTML = `<div class="tip">📝 מִלִּים לַהַכְתָּבָה: <b>${esc(DICT_TITLE)}</b>. לַחֲצוּ 🔊 לִשְׁמֹעַ.</div>
+  ${WINTER.map((w) => `<div class="wl"><span>${w[2]}</span><b>${w[1]}</b>${spk(w[1])}</div>`).join('')}
   ${SENT.map((s) => `<div class="wl"><b style="font-size:1.35rem">${s}</b>${spk(s)}</div>`).join('')}
   <h3>✏️ טִיפִּים לִכְתִיבָה נְכוֹנָה</h3>
   <div class="tip"><b>אוֹתִיּוֹת שֶׁנִּשְׁמָעוֹת אוֹתוֹ דָּבָר</b> – צָרִיךְ לִזְכֹּר אֵיךְ כּוֹתְבִים:<br>ח / כ: <b>חֹרֶף</b>, <b>רוּחַ</b> – עִם ח. &nbsp; <b>כֶּלֶב</b> – עִם כ.<br>ט / ת: <b>טִפְטוּף</b> – עִם ט. &nbsp; ב / ו: <b>סְוֶדֶר</b> – עִם ו. &nbsp; א / ע.</div>
   <div class="tip"><b>נִקּוּד שֶׁנִּשְׁמָע אוֹתוֹ דָּבָר</b>: קָמַץ ( ָ ) וּפַתָּח ( ַ ) נִשְׁמָעִים "אַ". צֵירֵי ( ֵ ) וְסֶגּוֹל ( ֶ ) נִשְׁמָעִים "אֶ".</div>
   <div class="tip"><b>כְּתִיב חָסֵר וּכְתִיב מָלֵא</b>:<br>עִם נִקּוּד כּוֹתְבִים <b>כְּתִיב חָסֵר</b>: <b>חֹרֶף</b>, <b>סְוֶדֶר</b>.<br>בְּלִי נִקּוּד כּוֹתְבִים <b>כְּתִיב מָלֵא</b> – מוֹסִיפִים ו אוֹ י כְּדֵי שֶׁיִּהְיֶה קַל לִקְרֹא: <b>חורף</b>, <b>סוודר</b>.<br>אֶת הַצְּלִיל "אוּ" כּוֹתְבִים בְּשׁוּרוּק <b>וּ</b> (מַבּוּל) אוֹ בְּקֻבּוּץ <b>ֻ</b> (שֻׁלְחָן).</div>`;
-    wireMics(el);
   },
   pos(el) {
     const box = (k: Pos, c: string, d: string, ex: string[]) =>
@@ -815,7 +735,7 @@ export const L_: Record<string, (el: HTMLElement) => void> = {
     el.innerHTML = `<div class="tip">לחצו על אות כדי לשמוע אותה ומילה שמתחילה בה.</div><div class="cards en">${ABC.map((x) => `<button class="wcard" data-say="${x[0]}. ${x[1]}" data-lang="en"><span>${x[2]}</span><b>${x[0]}${x[0].toLowerCase()}</b><small>${x[1]}</small></button>`).join('')}</div>`;
   },
   vocab(el) {
-    el.innerHTML = `<div class="tip">לחצו על כרטיס כדי לשמוע את המילה באנגלית.</div><div class="cards">${VOCAB.map((x) => `<button class="wcard" data-say="${x[0]}" data-lang="en"><span>${x[2]}</span><b class="en">${x[0]}</b><small>${x[1]}</small></button>`).join('')}</div>`;
+    el.innerHTML = `<div class="tip">לחצו על כרטיס כדי לשמוע את המילה באנגלית.</div><div class="cards">${VOCAB.map(engCard).join('')}</div>`;
   },
   colors(el) {
     el.innerHTML = `<div class="cards">${COLORS.map((x) => `<button class="wcard" data-say="${x[0]}" data-lang="en"><span class="dot" style="background:${x[2]}"></span><b class="en">${x[0]}</b><small>${x[1]}</small></button>`).join('')}</div>`;
@@ -834,7 +754,7 @@ export const L_: Record<string, (el: HTMLElement) => void> = {
   },
 };
 /** The learn page of a Torah story: its parts, each with a speaker button. */
-const storyLearn = (key: string) => (el: HTMLElement) => {
+export const storyLearn = (key: string) => (el: HTMLElement) => {
   const S = STORIES[key]!;
   el.innerHTML =
     S.parts.map((p) => `<div class="story"><span>${p[0]}</span><div><p>${p[1]}</p></div>${spk(p[1])}</div>`).join('') +
@@ -842,92 +762,9 @@ const storyLearn = (key: string) => (el: HTMLElement) => {
   el.querySelector<HTMLElement>('[data-all]')!.onclick = () => speak(S.parts.map((p) => p[1]).join(' '));
 };
 
-/* ===================== subjects & topics ===================== */
-export const SUBJECTS: Subject[] = [
-  {
-    id: 'math',
-    t: 'מתמטיקה',
-    ic: '🔢',
-    c: '#3fa7ff',
-    topics: [
-      { id: 'addsub', t: 'חיבור וחיסור', ic: '➕', d: 'עד 100', learn: L_.addsub, g: ['add', 'sub'] },
-      { id: 'carry', t: 'חיבור עם המרה', ic: '🔁', d: 'מעבירים עשרת', learn: L_.carry, g: ['carry'] },
-      { id: 'mul', t: 'כפל', ic: '✖️', d: 'קבוצות ולוח הכפל', learn: L_.mul, g: ['mul', 'groups'] },
-      {
-        id: 'numbers',
-        t: 'מספרים עד 100',
-        ic: '💯',
-        d: 'עשרות, יחידות, גדול וקטן',
-        learn: L_.numbers,
-        g: ['tens', 'cmp', 'count', 'ten'],
-      },
-    ],
-  },
-  {
-    id: 'time',
-    t: 'זמן',
-    ic: '⏰',
-    c: '#0ea5e9',
-    topics: [
-      { id: 'clock', t: 'השעון', ic: '⏰', d: 'קוראים שעון', gr: [1, 5], learn: L_.clock, g: ['clock', 'clock2'] },
-    ],
-  },
-  // money topics join in money.ts
-  { id: 'fin', t: 'חינוך פיננסי', ic: '💰', c: '#eab308', topics: [] },
-  {
-    id: 'heb',
-    t: 'שפה',
-    ic: '📝',
-    c: '#ff6fae',
-    topics: [
-      { id: 'letters', t: 'האותיות', ic: '🔤', d: 'אלף־בית', learn: L_.letters, g: ['letter', 'order'] },
-      { id: 'words', t: 'מילים ותמונות', ic: '🖼️', d: 'קוראים מילים', learn: L_.words, g: ['first', 'read'] },
-      { id: 'dict', t: 'הכתבה', ic: '✏️', d: 'אלף־בית של חורף', learn: L_.dict, g: ['spell'] },
-      { id: 'pos', t: 'חלקי הדיבר', ic: '🧩', d: 'שם עצם, פועל, שם תואר', learn: L_.pos, g: ['pos'] },
-      { id: 'comp', t: 'הבנת הנקרא', ic: '📚', d: 'קוראים ועונים', learn: L_.comp, g: ['comp'] },
-    ],
-  },
-  {
-    id: 'eng',
-    t: 'אנגלית',
-    ic: '🔠',
-    c: '#22c55e',
-    topics: [
-      { id: 'abc', t: 'ABC', ic: '🅰️', d: 'האותיות באנגלית', learn: L_.abc, g: ['abcCase', 'abcHear', 'abcFirst'] },
-      { id: 'vocab', t: 'מילים', ic: '🐶', d: 'חיות, אוכל וחפצים', learn: L_.vocab, g: ['vPic', 'vHeb', 'vHear'] },
-      { id: 'colors', t: 'צבעים', ic: '🎨', d: 'Colors', learn: L_.colors, g: ['colWord', 'colPick'] },
-      { id: 'nums', t: 'מספרים', ic: '🔢', d: 'one, two, three', learn: L_.nums, g: ['numWord', 'numCount'] },
-    ],
-  },
-  {
-    id: 'tanakh',
-    t: 'תורה',
-    ic: '📜',
-    c: '#f59e0b',
-    topics: [
-      {
-        id: 'creation',
-        t: 'בריאת העולם',
-        ic: '🌍',
-        d: 'שבעת ימי הבריאה',
-        learn: L_.creation,
-        g: ['dayWhat', 'dayWhich'],
-      },
-      { id: 'eden', t: 'גן עדן', ic: '🌳', d: 'אדם וחוה', learn: storyLearn('eden'), g: ['eden'] },
-      { id: 'noah', t: 'נח והתיבה', ic: '🚢', d: 'המבול והקשת', learn: storyLearn('noah'), g: ['noah'] },
-      { id: 'babel', t: 'מגדל בבל', ic: '🏗️', d: 'שפה אחת', learn: storyLearn('babel'), g: ['babel'] },
-    ],
-  },
-  knowledgeSubject({ id: 'sci', t: 'מדע', ic: '🔬', c: '#14b8a6' }, SCIENCE, G_),
-  knowledgeSubject({ id: 'mol', t: 'מולדת', ic: '🗺️', c: '#ef4444' }, HOMELAND, G_),
-  logicSubject(G_),
-];
 G_.eden = storyGen('eden');
 G_.noah = storyGen('noah');
 G_.babel = storyGen('babel');
-export const SUB: Record<string, Subject> = Object.fromEntries(SUBJECTS.map((s) => [s.id, s]));
-/** Subjects that open from a card inside another subject rather than from a door: time, money and thinking live in maths. */
-export const PART_OF: Record<string, string> = { time: 'math', fin: 'math', logic: 'math' };
 
 /* ===================== writing (typing) with nikud ===================== */
 export const NIKUD = [
@@ -1017,14 +854,15 @@ L_.write = (el) => {
 };
 /** Dictation: the word is only heard, with no picture to lean on. */
 G_.dictate = (l) => ({ ...G_.write!(l), q: 'הכתבה: שומעים וכותבים', html: '<div class="big">👂</div>' });
-SUB.heb.topics.splice(3, 0, {
+/** Typing with nikud; it joins handwriting in one topic (pencil.ts). */
+export const typing: Topic = {
   id: 'write',
   t: 'כותבים לבד',
   ic: '⌨️',
   d: 'כתיבה – גם עם ניקוד',
   learn: L_.write,
   g: ['write', 'dictate'],
-});
+};
 
 /* ===== nikud-aware spelling mistakes: letters (L), vowels (V), ktiv male/haser (K) ===== */
 const DG = '\u05BC',
@@ -1190,26 +1028,101 @@ L_.missing = (el) => {
  <h3>דֻּגְמָה</h3><div class="big nk missw">חֹרֶ<span class="gap">◌</span></div><div class="tip center">הַתְּשׁוּבָה: <b>ף</b> – <span class="nk">חֹרֶף</span> ${spk('חֹרֶף')}</div>
  <h3>מִלִּים לְתִרְגּוּל</h3><div class="cards">${WINTER.map((w) => `<button class="wcard" data-say="${w[1]}" data-lang="he"><span>${w[2]}</span>${w[1]}</button>`).join('')}</div>`;
 };
-SUB.heb!.topics.splice(2, 0, {
-  id: 'miss',
-  t: 'האות החסרה',
-  ic: '🔍',
-  d: 'משלימים את המילה',
-  learn: L_.missing,
-  g: ['missing'],
-});
-SUB.heb!.topics.find((t) => t.id === 'dict')!.g.push('missing');
+/** Topics that share a page and a practice: each part keeps its own section on the learn page. */
+export function merged(nt: Pick<Topic, 'id' | 't' | 'ic' | 'd' | 'gr'>, parts: Topic[]): Topic {
+  return {
+    ...nt,
+    g: [...new Set(parts.flatMap((p) => p.g))],
+    learn: (el) => {
+      el.innerHTML = parts
+        .map((p, i) => `<div class="lsec"><h2>${p.ic} ${p.t}</h2><div id="lsec${i}"></div></div>`)
+        .join('<hr class="lhr">');
+      parts.forEach((p, i) => p.learn?.($(`#lsec${i}`)!));
+    },
+  };
+}
 
-grade2(G_, SUB);
-
-/* mixed practice per subject: every question drawn from all the subject's topics */
-SUBJECTS.forEach((s) =>
-  s.topics.unshift({
-    id: 'mix',
-    t: 'הכול מעורבב',
-    ic: '🎲',
-    d: 'שאלות מכל הנושאים בהגרלה',
-    mix: true,
-    g: [...new Set(s.topics.flatMap((t) => t.g))],
-  }),
-);
+/* ===================== the topics defined here (their order is in subjects.ts) ===================== */
+export const TOPICS: TopicsBy = {
+  math: [
+    merged({ id: 'addsub', gr: [2, 4], t: 'חיבור וחיסור', ic: '➕', d: 'עד 100, גם עם המרה' }, [
+      { id: 'addsub', t: 'חיבור וחיסור', ic: '➕', learn: L_.addsub, g: ['add', 'sub'] },
+      { id: 'carry', t: 'חיבור עם המרה', ic: '🔁', learn: L_.carry, g: ['carry'] },
+    ]),
+    {
+      id: 'mul',
+      gr: [3, 5],
+      t: 'כפל וחילוק',
+      ic: '✖️',
+      d: 'קבוצות, לוח הכפל וחלוקה',
+      learn: addTo(
+        L_.mul!,
+        `<div class="tip">➗ <b>חִלּוּק</b> הוּא חֲלֻקָּה שָׁוָה: 12 עוּגִיּוֹת בֵּין 3 יְלָדִים – כָּל אֶחָד מְקַבֵּל 4, כִּי <span class="eq">3 × 4 = 12</span>, וְלָכֵן <span class="eq">12 : 3 = 4</span>.</div>`,
+      ),
+      g: ['mul', 'groups', 'div'],
+    },
+    {
+      id: 'numbers',
+      gr: [2, 3],
+      t: 'מספרים עד 100',
+      ic: '💯',
+      d: 'עשרות, יחידות, גדול וקטן',
+      learn: addTo(
+        L_.numbers!,
+        `<div class="tip">👫 <b>זוּגִי</b>: אֶפְשָׁר לְסַדֵּר בְּזוּגוֹת בְּלִי שֶׁיִּשָּׁאֵר אֶחָד לְבַד – 2, 4, 6, 8, 10. <b>אִי־זוּגִי</b>: נִשְׁאָר אֶחָד – 1, 3, 5, 7, 9. מַסְתַּכְּלִים עַל סִפְרַת הָאֲחָדוֹת!</div>`,
+      ),
+      g: ['tens', 'cmp', 'count', 'ten', 'even'],
+    },
+  ],
+  time: [{ id: 'clock', t: 'השעון', ic: '⏰', d: 'קוראים שעון', gr: [1, 5], learn: L_.clock, g: ['clock', 'clock2'] }],
+  heb: [
+    merged({ id: 'letters', gr: [0, 3], t: 'אותיות ומילים', ic: '🔤', d: 'אלף־בית וקריאה' }, [
+      { id: 'letters', t: 'האותיות', ic: '🔤', learn: L_.letters, g: ['letter', 'order'] },
+      { id: 'words', t: 'מילים ותמונות', ic: '🖼️', learn: L_.words, g: ['first', 'read'] },
+    ]),
+    merged({ id: 'dict', gr: [2, 4], t: 'הכתבה', ic: '✏️', d: 'אלף־בית של חורף + האות החסרה' }, [
+      { id: 'dict', t: 'הכתבה', ic: '✏️', learn: L_.dict, g: ['spell', 'missing'] },
+      { id: 'miss', t: 'האות החסרה', ic: '🔍', learn: L_.missing, g: ['missing'] },
+    ]),
+    { id: 'pos', gr: [3, 5], t: 'חלקי הדיבר', ic: '🧩', d: 'שם עצם, פועל, שם תואר', learn: L_.pos, g: ['pos'] },
+    { id: 'comp', t: 'הבנת הנקרא', ic: '📚', d: 'קוראים ועונים', learn: L_.comp, g: ['comp'] },
+  ],
+  eng: [
+    {
+      id: 'abc',
+      gr: [0, 4],
+      t: 'ABC',
+      ic: '🅰️',
+      d: 'האותיות באנגלית',
+      learn: L_.abc,
+      g: ['abcCase', 'abcHear', 'abcFirst'],
+    },
+    {
+      id: 'vocab',
+      gr: [1, 5],
+      t: 'מילים',
+      ic: '🐶',
+      d: 'חיות, אוכל וחפצים',
+      learn: L_.vocab,
+      g: ['vPic', 'vHeb', 'vHear'],
+    },
+    merged({ id: 'colors', gr: [2, 3], t: 'צבעים ומספרים', ic: '🎨', d: 'Colors & Numbers' }, [
+      { id: 'colors', t: 'צבעים', ic: '🎨', learn: L_.colors, g: ['colWord', 'colPick'] },
+      { id: 'nums', t: 'מספרים', ic: '🔢', learn: L_.nums, g: ['numWord', 'numCount'] },
+    ]),
+  ],
+  tanakh: [
+    {
+      id: 'creation',
+      gr: [0, 3],
+      t: 'בריאת העולם',
+      ic: '🌍',
+      d: 'שבעת ימי הבריאה',
+      learn: L_.creation,
+      g: ['dayWhat', 'dayWhich'],
+    },
+    { id: 'eden', gr: [2, 3], t: 'גן עדן', ic: '🌳', d: 'אדם וחוה', learn: storyLearn('eden'), g: ['eden'] },
+    { id: 'noah', gr: [0, 3], t: 'נח והתיבה', ic: '🚢', d: 'המבול והקשת', learn: storyLearn('noah'), g: ['noah'] },
+    { id: 'babel', gr: [2, 3], t: 'מגדל בבל', ic: '🏗️', d: 'שפה אחת', learn: storyLearn('babel'), g: ['babel'] },
+  ],
+};

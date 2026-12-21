@@ -1,12 +1,7 @@
-import { $, esc, one } from './util.ts';
-import { S, confetti, gx, me, save, toast, tone } from './core.ts';
-import { PENDING, app, go, setPENDING, topbar } from './app.ts';
-import { gradeButtons } from './grades.ts';
-import { adultGate } from './gate.ts';
-import type { Player } from './types.ts';
+import { esc } from './util.ts';
 
-/* ===================== original hero avatars + cool sign-up page ===================== */
-const HEROES = [
+/* Original hero avatars (the sign-up screen is ui/Players.svelte). */
+export const HEROES = [
   {
     id: 'cat',
     n: 'קפטן ירח',
@@ -117,7 +112,7 @@ const HEROES = [
     mask: '#312e81',
   },
 ];
-const HERO = Object.fromEntries(HEROES.map((h) => [h.id, h]));
+export const HERO = Object.fromEntries(HEROES.map((h) => [h.id, h]));
 let HUID = 0;
 /** Lighten (a > 0) or darken (a < 0) a #rrggbb colour. */
 const shade = (hex: string, a: number) => {
@@ -214,223 +209,8 @@ export const avHTML = (a: string | undefined, s = 30) =>
     ? `<span class="hav" style="width:${s}px;height:${s}px">${heroSVG(a.slice(2), s > 60)}</span>`
     : esc(a || '🙂');
 /** Hash of the 4-digit code, so it is not stored as plain text. */
-const codeHash = (c: string) => {
+export const codeHash = (c: string) => {
   let h = 5381;
   for (const ch of 'hmf:' + c) h = ((h << 5) + h + ch.charCodeAt(0)) | 0;
   return h.toString(36);
 };
-
-/* ---------- sign-up / sign-in ---------- */
-export function players() {
-  let mode = S.players.length ? 'who' : 'new',
-    hid = one(HEROES).id,
-    code = '',
-    nm = '',
-    sel = -1,
-    err = '',
-    del = -1,
-    gen: Player['g'],
-    gr: number | undefined;
-  const after = () => {
-    if (!me()!.g) {
-      mode = 'g';
-      return draw();
-    }
-    if (PENDING) {
-      const h = PENDING;
-      setPENDING(null);
-      go(h);
-    } else go('');
-  };
-  const sexPick = () =>
-    `<div class="sex">${(
-      [
-        ['m', '👦', 'בֵּן'],
-        ['f', '👧', 'בַּת'],
-      ] as const
-    )
-      .map(([v, e, t]) => `<button class="${gen === v ? 'on' : ''}" data-g="${v}"><span>${e}</span>${t}</button>`)
-      .join('')}</div>`;
-  const keypad =
-    () => `<div class="dots">${[0, 1, 2, 3].map((i) => `<i class="${i < code.length ? 'on' : ''}"></i>`).join('')}</div>
-  <div class="kp">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0].map((k) => `<button data-k="${k}">${k}</button>`).join('')}</div>`;
-  const wireKeys = (cb: () => void) =>
-    app.querySelectorAll<HTMLElement>('[data-k]').forEach(
-      (b) =>
-        (b.onclick = () => {
-          const k = b.dataset.k;
-          tone([[500 + Math.random() * 200, 0.05]]);
-          if (k === '⌫') code = code.slice(0, -1);
-          else if (code.length < 4) code += k;
-          err = '';
-          draw(true);
-          if (code.length === 4) setTimeout(cb, 150);
-        }),
-    );
-  const draw = (keep = false) => {
-    if (mode === 'g') {
-      app.innerHTML = `${topbar('')}<div class="reg"><h1>${esc(me()!.name)}, בֵּן אוֹ בַּת?</h1><div class="panel center">${sexPick()}</div></div>`;
-      app.querySelectorAll<HTMLElement>('[data-g]').forEach(
-        (b) =>
-          (b.onclick = () => {
-            me()!.g = b.dataset.g as Player['g'];
-            save();
-            after();
-          }),
-      );
-      return;
-    }
-    if (mode === 'who') {
-      app.innerHTML = `${topbar('')}<h1>מי משחק? 🦸</h1><div class="panel"><div class="heroes who">${S.players.map((p, i) => `<div class="pcard ${i === sel ? 'sel' : ''}"><button class="hc" data-i="${i}">${avHTML(p.avatar, 76)}<b>${esc(p.name)}</b><small>⭐ ${p.stars || 0}</small></button>${i === sel && p.code ? `<button class="x" data-d="${i}">${del === i ? 'למחוק? כן' : '✕'}</button>` : ''}</div>`).join('')}</div>
-   ${sel >= 0 && S.players[sel].code ? `<div class="center"><div class="q">הקוד הסודי של ${esc(S.players[sel].name)}</div>${keypad()}<div class="fb">${err}</div></div>` : ''}</div>
-   <div class="center"><button class="btn2 lotto" id="new">✨ שחקן חדש – נרשמים!</button></div>`;
-      app.querySelectorAll<HTMLElement>('.hc').forEach(
-        (b) =>
-          (b.onclick = () => {
-            const i = Number(b.dataset.i),
-              p = S.players[i];
-            if (!p.code) {
-              S.cur = i;
-              save();
-              return after();
-            }
-            sel = i;
-            code = '';
-            err = '';
-            del = -1;
-            draw();
-          }),
-      );
-      app.querySelectorAll<HTMLElement>('[data-d]').forEach(
-        (b) =>
-          (b.onclick = async () => {
-            const i = Number(b.dataset.d);
-            if (del === i) {
-              if (!(await adultGate())) return toast('רק הורים יכולים למחוק 🔒');
-              S.players.splice(i, 1);
-              S.cur = S.players.length ? 0 : -1;
-              sel = -1;
-              save();
-              if (!S.players.length) mode = 'new';
-            } else del = i;
-            draw();
-          }),
-      );
-      $('#new').onclick = async () => {
-        if (!(await adultGate())) return toast('הורים מוסיפים שחקן חדש 🔒');
-        mode = 'new';
-        code = '';
-        nm = '';
-        draw();
-      };
-      if (sel >= 0 && S.players[sel].code)
-        wireKeys(() => {
-          if (codeHash(code) === S.players[sel].code) {
-            S.cur = sel;
-            save();
-            toast(`${gx('ברוך שובך', 'ברוכה השבה', S.players[sel])} ${S.players[sel].name}! 🦸`);
-            after();
-          } else {
-            err = 'הקוד לא נכון, נסו שוב 🙂';
-            code = '';
-            draw(true);
-          }
-        });
-      return;
-    }
-    const h = HERO[hid];
-    app.innerHTML = `${topbar('')}<div class="reg"><h1>${S.players.length ? 'שחקן חדש' : 'ברוכים הבאים'}! בּוֹחֲרִים דְּמוּת 🦸</h1>
-   <div class="stage"><div class="big-hero" id="bh">${heroSVG(hid)}</div><div class="hname">${h.n}</div></div>
-   <div class="heroes">${HEROES.map((x) => `<button class="hc ${x.id === hid ? 'on' : ''}" data-h="${x.id}" aria-label="${x.n}">${heroSVG(x.id)}</button>`).join('')}</div>
-   <div class="panel center"><div class="q">בֵּן אוֹ בַּת?</div>${sexPick()}<div class="q">בְּאֵיזוֹ כִּתָּה?</div><div class="grades">${gradeButtons(gr)}</div><div class="q">איך קוראים לך?</div><input type="text" id="pname" maxlength="14" placeholder="השם שלך" autocomplete="off" value="${esc(nm)}">
-   <div class="q" style="margin-top:14px">קוד סודי של 4 ספרות 🔒</div>${keypad()}<div class="fb">${err}</div>
-   <button class="btn2" id="go">יוצאים להרפתקה! 🚀</button>${S.players.length ? '<button class="x" id="bk">← חזרה</button>' : ''}</div></div>`;
-    app.querySelectorAll<HTMLElement>('[data-h]').forEach(
-      (b) =>
-        (b.onclick = () => {
-          nm = $<HTMLInputElement>('#pname').value;
-          hid = b.dataset.h!;
-
-          tone([
-            [600, 0.06],
-            [800, 0.08],
-          ]);
-          draw(true);
-          const e = $('#bh');
-          if (e) e.classList.add('pop');
-        }),
-    );
-    const bk = $('#bk');
-    if (bk)
-      bk.onclick = () => {
-        mode = 'who';
-        sel = -1;
-        draw();
-      };
-    app.querySelectorAll<HTMLElement>('[data-g]').forEach(
-      (b) =>
-        (b.onclick = () => {
-          nm = $<HTMLInputElement>('#pname').value;
-          gen = b.dataset.g as Player['g'];
-          draw(true);
-        }),
-    );
-    app.querySelectorAll<HTMLElement>('[data-gr]').forEach(
-      (b) =>
-        (b.onclick = () => {
-          nm = $<HTMLInputElement>('#pname').value;
-          gr = Number(b.dataset.gr);
-          draw(true);
-        }),
-    );
-    $('#pname').oninput = (e) => (nm = (e.target as HTMLInputElement).value);
-    wireKeys(() => {});
-    $('#go').onclick = () => {
-      nm = $<HTMLInputElement>('#pname').value.trim();
-      if (!nm) {
-        err = 'כתבו את השם שלכם';
-        draw(true);
-        return;
-      }
-      if (S.players.some((p) => p.name === nm)) {
-        err = 'השם הזה כבר קיים, הוסיפו אות או סימן 🙂';
-        draw(true);
-        return;
-      }
-      if (!gen) {
-        err = 'בּוֹחֲרִים בֵּן אוֹ בַּת 🙂';
-        draw(true);
-        return;
-      }
-      if (gr === undefined) {
-        err = 'בּוֹחֲרִים כִּתָּה 🙂';
-        draw(true);
-        return;
-      }
-      if (code.length < 4) {
-        err = 'צריך קוד של 4 ספרות';
-        draw(true);
-        return;
-      }
-      S.players.push({
-        name: nm,
-        avatar: 'h:' + hid,
-        g: gen,
-        gr,
-        code: codeHash(code),
-        stars: 0,
-        coins: 0,
-        hist: [],
-        album: [],
-        squishies: [],
-      });
-      S.cur = S.players.length - 1;
-      save();
-      confetti(30);
-      toast(`${gx('בָּרוּךְ הַבָּא', 'בְּרוּכָה הַבָּאָה')} ${nm}! 🎉`);
-      after();
-    };
-    if (keep && err) return;
-  };
-  draw();
-}

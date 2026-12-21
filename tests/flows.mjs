@@ -1,0 +1,133 @@
+// Every way into practice and back out: from the board, a schoolbook, the daily path and a learn page,
+// into a round, its finish screen, each game it opens, and back again – by the ✕, the back arrow and the phone's back button.
+// Run: npm run e2e (after the build), or node tests/flows.mjs once dist/ exists.
+import { bonus, check, endRound, finish, launch, openPage, signUp, today } from './browser.mjs';
+import { serveDist } from './serve.mjs';
+
+const server = serveDist(),
+  browser = await launch(),
+  { page, errors, wait, go, set } = await openPage(browser);
+const hash = () => page.evaluate(() => location.hash);
+const backHref = () => page.locator('.top a.back').first().getAttribute('href');
+/** Clicks `link` and waits for the new round it starts (not the one before it). */
+const startRound = async (link) => {
+  await page.evaluate(() => G && (G.old = true));
+  await page.locator(link).first().click();
+  await page.waitForFunction(() => location.hash === '#game' && G?.q && !G.old, null, { timeout: 5000 });
+};
+// sign up, grade ב, today's daily path done (so the games are open)
+await page.goto(server.url);
+await signUp(page);
+await set({ quest: today() });
+
+/**
+ * From page `from`, the link `link` starts a round; ✕, every finish-screen game, and both ways back lead to `from`.
+ * `games` lists the games the finish screen must offer.
+ */
+async function flow(name, from, link, games) {
+  await go(from);
+  await startRound(link);
+  check(`${name}: "practise" opens the round at once`, true);
+  check(`${name}: ✕ in the round leads back`, (await backHref()) === `#${from}`, await backHref());
+  // the phone's back button: back where the child was, not into another round
+  await page.goBack();
+  await wait(400);
+  check(`${name}: the phone's back button leads back`, (await hash()) === `#${from}`, await hash());
+
+  await startRound(link);
+  await endRound(page);
+  check(`${name}: the finish screen's back arrow leads back`, (await backHref()) === `#${from}`, await backHref());
+  check(`${name}: the finish screen offers one bonus game`, (await page.locator('[data-mode]').count()) === 1);
+
+  for (const m of games) {
+    check(`${name}: the bonus can be ${m}`, await bonus(page, m));
+    await page.click(`.bonus[data-mode="${m}"]`, { force: true }); // it bounces
+    await wait(500);
+    check(`${name}: ${m} opens its own screen`, (await hash()) === `#${m}`, await hash());
+    check(`${name}: ${m} leads back`, (await backHref()) === `#${from}`, await backHref());
+    await page.locator('.top a.back').first().click();
+    await wait(400);
+    check(`${name}: leaving ${m} returns to the start`, (await hash()) === `#${from}`, await hash());
+    // the next game starts from a fresh finish screen
+    await startRound(link);
+    await endRound(page);
+  }
+  // "again" starts a new round with the same way back
+  await startRound('#again');
+  check(`${name}: "again" keeps the way back`, (await backHref()) === `#${from}`, await backHref());
+}
+
+// every topic offers "learn" and "practise"; mixed practice only practises
+for (const gr of [0, 1, 2, 3, 4, 5]) {
+  await set({ gr });
+  const subs = await page.evaluate(() => SUBJECTS.map((s) => s.id));
+  const bad = [];
+  for (const sub of subs) {
+    await go(sub);
+    bad.push(
+      ...(await page.evaluate(() =>
+        [...document.querySelectorAll('.topic')]
+          .filter((c) => c.querySelector('a.play'))
+          .filter((c) => {
+            const learn = c.querySelector('a.learn[href$="-learn"]'),
+              mix = c.querySelector('a.play').getAttribute('href').endsWith('-mix-play');
+            return mix ? !!learn : !learn;
+          })
+          .map((c) => c.querySelector('a.play').getAttribute('href')),
+      )),
+    );
+  }
+  check(`stage ${gr}: every topic offers learn and practise`, !bad.length, bad.join(', '));
+}
+await set({ gr: 3 });
+
+await flow('the board', 'math', 'a.play[href="#math-addsub-play"]', ['balloons', 'speed']);
+// boards inside maths: "learn" opens their topics, "practise" a round of all of them mixed
+for (const sub of ['fin', 'logic']) {
+  await go('math');
+  check(
+    `${sub}: the card's "learn" opens its topics`,
+    (await page.locator(`.topic a.learn[href="#${sub}"]`).count()) === 1,
+  );
+  await flow(`the ${sub} card`, 'math', `a.play[href="#${sub}-mix-play"]`, []);
+}
+await flow('a Shvilim book', 'books-math', '.bookc', ['balloons', 'speed']);
+await flow('a Kesem ve-Haverim book', 'books-heb', '.bookc', ['speed']);
+await flow('a learn page', 'math-addsub-learn', 'a.lgo', ['balloons', 'speed']);
+// today's path is random, and some topics (writing) have no games: start it from a fixed topic
+await set({ path: { d: today(), stops: [['new', 'math-addsub']] } });
+await flow('the daily path', 'daily', '.path a', ['speed']);
+
+// memory pairs: on the colours topic for the youngest
+await set({ gr: 1 });
+const pairs = await page.evaluate(() =>
+  SUBJECTS.flatMap((s) =>
+    topicsFor(s)
+      .filter((t) => t.pairs && !t.mix)
+      .map((t) => [s.id, t.id]),
+  ),
+);
+check('a topic offers memory pairs', pairs.length > 0);
+if (pairs.length) {
+  const [s, t] = pairs[0];
+  await flow('memory pairs', s, `a.play[href="#${s}-${t}-play"]`, ['speed', 'memory']);
+}
+
+// before today's path the finish screen only says the games are coming
+await set({ gr: 3, quest: '' });
+await go('math');
+await startRound('a.play[href="#math-addsub-play"]');
+await endRound(page);
+check(
+  'the games stay closed before the daily path',
+  (await page.locator('[data-mode]').count()) === 0 &&
+    (await page.getByText('אחרי המסלול היומי נפתח כאן משחק בונוס').count()) === 1,
+);
+// a round opened from a shared link (no screen before it) leads home
+await page.goto('about:blank');
+await page.goto(server.url.replace('?e2e', '?e2e#math-sh5-play'));
+await page.waitForFunction(() => G?.q, null, { timeout: 5000 });
+check('a round opened from a link leads home', (await backHref()) === '#', await backHref());
+
+check('no page errors', !errors.length, errors.slice(0, 3).join(' | '));
+await finish(browser, server);

@@ -1,8 +1,8 @@
 /** Kindergarten listening games: hear a word in Hebrew or English and tap its picture, say it aloud, and paint a picture by spoken instructions. */
-import type { QGen, QOption, Topic } from './types.ts';
+import type { QGen, QOption, Topic, TopicsBy } from './types.ts';
 import { esc, one, pick, shuffle } from './util.ts';
-import { COLORS, NUMS } from './data.ts';
-import { G_, SUB } from './games.ts';
+import * as data from './data.ts';
+import { G_ } from './games.ts';
 import { GL } from './progress.ts';
 import { NUMW, SHAPES, shapeOpt, tip } from './young.ts';
 
@@ -14,7 +14,7 @@ interface Item {
   pic: string;
 }
 const dot = (c: string) => `<span class="dot" style="background:${c}"></span>`;
-const COL: Item[] = COLORS.map(([en, he, c]) => ({
+const COL: Item[] = data.COLORS.map(([en, he, c]) => ({
   en,
   he,
   o: { v: en, h: dot(c) },
@@ -22,40 +22,17 @@ const COL: Item[] = COLORS.map(([en, he, c]) => ({
 }));
 const emo = (rows: [string, string, string][]): Item[] =>
   rows.map(([en, he, e]) => ({ en, he, o: { v: en, l: e, emo: 1 }, pic: `<div class="big">${e}</div>` }));
-const ANIMALS = emo([
-  ['cat', 'חתול', '🐱'],
-  ['dog', 'כלב', '🐶'],
-  ['fish', 'דג', '🐟'],
-  ['bird', 'ציפור', '🐦'],
-  ['cow', 'פרה', '🐮'],
-  ['horse', 'סוס', '🐴'],
-  ['lion', 'אריה', '🦁'],
-  ['monkey', 'קוף', '🐵'],
-  ['frog', 'צפרדע', '🐸'],
-  ['elephant', 'פיל', '🐘'],
-  ['rabbit', 'ארנב', '🐰'],
-  ['duck', 'ברווז', '🦆'],
-]);
-const FRUIT = emo([
-  ['apple', 'תפוח', '🍎'],
-  ['banana', 'בננה', '🍌'],
-  ['grapes', 'ענבים', '🍇'],
-  ['orange', 'תפוז', '🍊'],
-  ['lemon', 'לימון', '🍋'],
-  ['strawberry', 'תות', '🍓'],
-  ['cherries', 'דובדבנים', '🍒'],
-  ['watermelon', 'אבטיח', '🍉'],
-  ['pear', 'אגס', '🍐'],
-]);
+const ANIMALS = emo(data.ANIMALS),
+  FRUIT = emo(data.FRUIT);
 const SHAPE_EN = ['circle', 'square', 'triangle', 'rectangle', 'star', 'heart'];
 const SHAPE: Item[] = SHAPES.map(([he], i) => {
   const o = { ...shapeOpt(i, i), v: SHAPE_EN[i]! };
   return { en: SHAPE_EN[i]!, he, o, pic: `<div class="kshapebig">${o.h}</div>` };
 });
 const NUMBER: Item[] = Array.from({ length: 10 }, (_, i) => ({
-  en: NUMS[i + 1]!,
+  en: data.NUMS[i + 1]!,
   he: NUMW[i + 1]!,
-  o: { v: NUMS[i + 1]!, l: i + 1 },
+  o: { v: data.NUMS[i + 1]!, l: i + 1 },
   pic: `<div class="big eq">${i + 1}</div>`,
 }));
 const ALL = [COL, ANIMALS, FRUIT, SHAPE, NUMBER];
@@ -124,7 +101,7 @@ const kpaint: QGen = () => {
   if (paint.part >= PICTURES[paint.pic]!.length) paint = { pic: (paint.pic + 1) % PICTURES.length, part: 0, fills: [] };
   const parts = PICTURES[paint.pic]!,
     i = paint.part,
-    O = pick(COLORS, 4),
+    O = pick(data.COLORS, 4),
     c = O[0]!;
   const svg = `<svg class="paint" viewBox="0 0 120 100" role="img" aria-label="ציור">${parts
     .map(
@@ -203,14 +180,19 @@ const hebTopics: Topic[] = [
     learn: tip('מקשיבים: איזה חלק בציור צובעים, ובאיזה צבע? בוחרים את הצבע והציור מתמלא.', cards(false, [COL])),
   },
 ];
-SUB.heb!.topics.splice(1, 0, ...hebTopics);
-SUB.eng!.topics.unshift({
-  id: 'khear',
-  t: 'שומעים ובוחרים',
-  ic: '👂',
-  d: 'red, cat, apple, one',
-  gr: [0, 2],
-  g: ['kcolEn', 'khearEn', 'ksayEn'],
-  pairs: colPairs(true),
-  learn: tip('לוחצים על תמונה ושומעים איך קוראים לה באנגלית.', cards(true, ALL)),
-});
+
+export const TOPICS: TopicsBy = {
+  heb: [...hebTopics],
+  eng: [
+    {
+      id: 'khear',
+      t: 'שומעים ובוחרים',
+      ic: '👂',
+      d: 'red, cat, apple, one',
+      gr: [0, 2],
+      g: ['kcolEn', 'khearEn', 'ksayEn'],
+      pairs: colPairs(true),
+      learn: tip('לוחצים על תמונה ושומעים איך קוראים לה באנגלית.', cards(true, ALL)),
+    },
+  ],
+};

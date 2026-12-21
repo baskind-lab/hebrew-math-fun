@@ -1,10 +1,8 @@
-import type { Question } from './types.ts';
-import { $, esc, numOpts, one, rnd, shuffle } from './util.ts';
-import { sNo, speak, tone } from './core.ts';
+import type { TopicsBy } from './types.ts';
+import { numOpts, one, rnd, shuffle } from './util.ts';
 import { SENT } from './data.ts';
-import { G_, L_, SUB, spk } from './games.ts';
-import { GL, SUBOF } from './progress.ts';
-import { G, correct } from './app.ts';
+import { G_, L_, spk } from './games.ts';
+import { GL } from './progress.ts';
 
 /* ===================== word problems (math) & sentence building (Hebrew) ===================== */
 const PNAMES = [
@@ -87,15 +85,6 @@ L_.story = (el) => {
  <h3>דֻּגְמָה</h3><div class="passage">לְנוֹעָה יֵשׁ 5 בָּלוֹנִים. נוֹעָה קִבְּלָה עוֹד 3 בָּלוֹנִים. כַּמָּה בָּלוֹנִים יֵשׁ לְנוֹעָה עַכְשָׁו? ${spk('לְנוֹעָה יֵשׁ 5 בָּלוֹנִים. נוֹעָה קִבְּלָה עוֹד 3 בָּלוֹנִים. כַּמָּה בָּלוֹנִים יֵשׁ לְנוֹעָה עַכְשָׁו?')}</div>
  <div class="emojis">🎈🎈🎈🎈🎈 ➕ 🎈🎈🎈</div><div class="tip big2">"קִבְּלָה עוֹד" ← מוֹסִיפִים: <span class="eq">5 + 3 = 8</span> בָּלוֹנִים 🎉</div>`;
 };
-SUB.math.topics.push({
-  id: 'story',
-  t: 'בעיות מילוליות',
-  ic: '📖',
-  d: 'קוראים סיפור ופותרים',
-  learn: L_.story,
-  g: ['story'],
-});
-SUB.math!.topics.find((t) => t.mix)!.g.push('story');
 
 const SENTS = [
   ['הַכֶּלֶב רָץ בַּגַּן.'],
@@ -140,73 +129,27 @@ L_.sentence = (el) => {
   el.innerHTML = `<div class="tip">🧩 <b>בּוֹנִים מִשְׁפָּט:</b> הַמִּלִּים הִתְבַּלְבְּלוּ! לוֹחֲצִים עַל הַמִּלִּים לְפִי הַסֵּדֶר הַנָּכוֹן, וְהֵן עוֹלוֹת לַשּׁוּרָה.<br>💡 מִשְׁפָּט טוֹב מַתְחִיל בְּ<b>מִי</b> (שֵׁם עֶצֶם), אַחַר כָּךְ <b>מָה עוֹשֶׂה</b> (פּוֹעַל), וְאַחַר כָּךְ <b>אֵיפֹה, מָה אוֹ אֵיךְ</b>.<br>לְחִיצָה עַל מִלָּה בַּשּׁוּרָה מַחְזִירָה אוֹתָהּ לְמַטָּה.</div>
  <h3>דֻּגְמָה</h3><div class="tip big2"><b style="color:#1f4f9a">הַכֶּלֶב</b> <b style="color:#b0262a">רָץ</b> <b style="color:#2f6b1f">בַּגַּן</b>. ${spk('הַכֶּלֶב רָץ בַּגַּן.')}<br><small>מִי? הַכֶּלֶב • מָה עוֹשֶׂה? רָץ • אֵיפֹה? בַּגַּן</small></div>`;
 };
-SUB.heb.topics.splice(SUB.heb.topics.findIndex((t) => t.id === 'pos') + 1, 0, {
-  id: 'sentence',
-  t: 'בונים משפט',
-  ic: '🧩',
-  d: 'מסדרים מילים למשפט',
-  learn: L_.sentence,
-  g: ['sentence'],
-});
-SUB.heb!.topics.find((t) => t.mix)!.g.push('sentence');
 Object.assign(GL, { story: 'בעיות מילוליות', sentence: 'בניית משפטים' });
-SUBOF.story = 'math';
-SUBOF.sentence = 'heb';
-/** Sentence building: tap word tiles into the right order. */
-export function orderInit(q: Question & Required<Pick<Question, 'tiles' | 'alts' | 'target'>>) {
-  G!.line = [];
-  G!.left = q.tiles.map((w, i) => ({ w, i }));
-  const draw = () => {
-    $('#line').innerHTML = G!.line.length
-      ? G!.line.map((t, k) => `<button class="wtile in" data-o="${k}">${esc(t.w)}</button>`).join('') +
-        (G!.left.length ? '' : '<span class="dotend">.</span>')
-      : '<span class="ph">לַחֲצוּ עַל הַמִּלִּים לְפִי הַסֵּדֶר 👇</span>';
-    $('#tiles').innerHTML = G!.left.map((t, k) => `<button class="wtile" data-t="${k}">${esc(t.w)}</button>`).join('');
-    $('#line')
-      .querySelectorAll<HTMLElement>('[data-o]')
-      .forEach(
-        (b) =>
-          (b.onclick = () => {
-            if (G!.busy) return;
-            G!.left.push(G!.line.splice(Number(b.dataset.o), 1)[0]);
-            draw();
-          }),
-      );
-    $('#tiles')
-      .querySelectorAll<HTMLElement>('[data-t]')
-      .forEach(
-        (b) =>
-          (b.onclick = () => {
-            if (G!.busy) return;
-            G!.line.push(G!.left.splice(Number(b.dataset.t), 1)[0]);
-            tone([[700, 0.05]]);
-            draw();
-            if (!G!.left.length) check();
-          }),
-      );
-  };
-  const check = () => {
-    const s = G!.line.map((t) => t.w).join(' ');
-    if (q.alts.includes(s)) {
-      $('#line').classList.add('okt');
-      speak(q.target);
-      correct();
-    } else {
-      G!.wrong++;
-      sNo();
-      const L = $('#line');
-      L.classList.remove('shk');
-      void L.offsetWidth;
-      L.classList.add('shk');
-      $('#fb').textContent = G!.wrong >= 2 ? `רֶמֶז: הַמִּשְׁפָּט מַתְחִיל בַּמִּלָּה "${q.target.split(/\s+/)[0]}"` : 'נַסּוּ סֵדֶר אַחֵר 🙂';
-    }
-  };
-  $('#qp').querySelector<HTMLElement>('[data-clr]')!.onclick = () => {
-    G!.left = q.tiles.map((w: string, i: number) => ({ w, i }));
-
-    G!.line = [];
-    $('#line').classList.remove('okt');
-    draw();
-  };
-  draw();
-}
+export const TOPICS: TopicsBy = {
+  math: [
+    {
+      id: 'story',
+      t: 'בעיות מילוליות',
+      ic: '📖',
+      d: 'קוראים סיפור ופותרים',
+      learn: L_.story,
+      g: ['story'],
+    },
+  ],
+  heb: [
+    {
+      id: 'sentence',
+      gr: [2, 4],
+      t: 'בונים משפט',
+      ic: '🧩',
+      d: 'מסדרים מילים למשפט',
+      learn: L_.sentence,
+      g: ['sentence'],
+    },
+  ],
+};

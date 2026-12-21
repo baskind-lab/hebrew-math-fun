@@ -3,7 +3,6 @@
  * is kept on this device; the progress report lists the reports and can send them to the site's maintainers.
  */
 import { toast } from './core.ts';
-import { esc } from './util.ts';
 
 interface Report {
   /** when (ms) */
@@ -71,40 +70,17 @@ document.addEventListener('click', (e) => {
 const asText = (r: Report) =>
   `${r.kind}\nמסך: ${r.where} (${r.at})\n${r.note ? `הערה: ${r.note}\n` : ''}על המסך: ${r.seen}\n(${new Date(r.t).toLocaleString('he-IL')})`;
 
-/** The report-page panel: the reports, and sending them on. */
-export function reportsPanel(): string {
-  const rs = load();
-  if (!rs.length) return '';
-  return `<div class="panel"><h2>🚩 דיווחים על טעויות (${rs.length})</h2><p class="hint">הילדים סימנו כאן מסכים שנראו להם שגויים.</p>
-  <ul class="flags">${rs
-    .toReversed()
-    .map(
-      (r) =>
-        `<li><b>${esc(r.kind)}</b> <small>${new Date(r.t).toLocaleDateString('he-IL')} · ${/^#[\w-]+-[\w-]+$/.test(r.at) ? `<a href="${r.at}">${esc(r.where)}</a>` : esc(r.where)}</small>${r.note ? `<div>${esc(r.note)}</div>` : ''}<div class="seen">${esc(r.seen.slice(0, 140))}…</div></li>`,
-    )
-    .join('')}</ul>
-  <div class="center"><button class="btn2" data-flags="send">📤 שליחה לצוות האתר</button><button class="btn2 alt" data-flags="clear">🗑️ ניקוי</button></div></div>`;
-}
-/** Wire the panel's buttons; `redraw` shows the page again. */
-export function wireReports(root: HTMLElement, redraw: () => void) {
-  root.querySelectorAll<HTMLElement>('[data-flags]').forEach((b) =>
-    b.addEventListener('click', async () => {
-      const rs = load();
-      if (b.dataset.flags === 'clear') {
-        if (confirm('למחוק את כל הדיווחים?')) localStorage.removeItem(KEY);
-        return redraw();
-      }
-      const text = rs.map(asText).join('\n\n---\n\n');
-      // On phones: the share sheet (WhatsApp, mail…). Elsewhere: a ready-made GitHub issue.
-      if (navigator.share) {
-        try {
-          return await navigator.share({ title: 'טעויות באתר לומדים בכיף', text });
-        } catch {
-          return;
-        }
-      }
-      const url = `${ISSUES}?${new URLSearchParams({ title: `דיווח על ${rs.length} טעויות בתוכן`, body: text, labels: 'content' })}`;
-      open(url.slice(0, 7800), '_blank', 'noopener');
-    }),
-  );
+export const loadReports = load;
+export const clearReports = () => localStorage.removeItem(KEY);
+/** Send the reports on: the share sheet on phones (WhatsApp, mail…), elsewhere a ready-made GitHub issue. */
+export async function sendReports(rs: Report[]) {
+  const text = rs.map(asText).join('\n\n---\n\n');
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'טעויות באתר לומדים בכיף', text });
+    } catch {}
+    return;
+  }
+  const url = `${ISSUES}?${new URLSearchParams({ title: `דיווח על ${rs.length} טעויות בתוכן`, body: text, labels: 'content' })}`;
+  open(url.slice(0, 7800), '_blank', 'noopener');
 }

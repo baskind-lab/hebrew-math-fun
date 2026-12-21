@@ -4,7 +4,7 @@
  */
 import { one, pick, shuffle } from './util.ts';
 import { spk } from './games.ts';
-import type { QGen, Subject, Topic } from './types.ts';
+import type { QGen, Topic } from './types.ts';
 
 /** A learn card: picture, title, text. */
 type Card = [emoji: string, title: string, text: string];
@@ -28,6 +28,7 @@ export interface KBody {
   asks: Ask[];
 }
 
+const PIC = /^\p{Extended_Pictographic}/u;
 /** Questions from a bank: the answer and three wrong ones. */
 const fromBank = (asks: Ask[]): ReturnType<QGen> => {
   const [q, e, ans, wrong] = one(asks);
@@ -35,7 +36,8 @@ const fromBank = (asks: Ask[]): ReturnType<QGen> => {
     q,
     html: `<div class="big">${e}</div>`,
     say: q,
-    opts: shuffle([ans, ...pick(wrong, 3)]).map((v) => ({ v, l: v, w: 1 })),
+    // picture answers (for the youngest, who do not read yet) show big; word answers as words
+    opts: shuffle([ans, ...pick(wrong, 3)]).map((v) => (PIC.test(v) ? { v, l: v, emo: 1 } : { v, l: v, w: 1 })),
     ans,
   };
 };
@@ -77,13 +79,3 @@ export function kTopic(prefix: string, k: KMeta, gens: Record<string, QGen>): To
   KSKILL[g] = k.skill;
   return { id: k.id, t: k.t, ic: k.ic, d: k.d, gr: k.gr, learn: (el) => learn(BODY[g]!)(el), g: [g] };
 }
-
-/** Build a subject from its topics; its generators go into `gens` (id = subject_topic). */
-export const knowledgeSubject = (
-  base: Omit<Subject, 'topics'>,
-  topics: KMeta[],
-  gens: Record<string, QGen>,
-): Subject => ({
-  ...base,
-  topics: topics.map((k) => kTopic(base.id, k, gens)),
-});

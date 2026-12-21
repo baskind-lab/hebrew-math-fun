@@ -1,16 +1,18 @@
-import { $, esc, one } from './util.ts';
-import { sNo } from './core.ts';
+import { one } from './util.ts';
 import { LETTERS, LNAME, WINTER } from './data.ts';
-import { G_, L_, SUB, spk } from './games.ts';
-import { G, correct } from './app.ts';
-import type { QGen, Question } from './types.ts';
+import { G_, L_, merged, spk, typing } from './games.ts';
+import type { QGen, Question, TopicsBy } from './types.ts';
 import { readLetter } from './hand.ts';
 import '@fontsource/gveret-levin/hebrew-400.css';
 
 /** Handwriting letters, as taught from grade 1. */
 const SCRIPT_FONT = '"Gveret Levin"';
-const fontReady = (script?: boolean) =>
-  script && document.fonts ? document.fonts.load(`400 100px ${SCRIPT_FONT}`, 'אב') : Promise.resolve();
+/** Settles once the letters' fonts are in (or cannot come), so the model letter is drawn right. */
+export const fontsReady = (script?: boolean) =>
+  Promise.allSettled([
+    document.fonts?.load('700 100px "Noto Sans Hebrew"'),
+    script && document.fonts?.load(`400 100px ${SCRIPT_FONT}`, 'אב'),
+  ]);
 
 /* ===================== pencil & drawing board: trace (checked on device) or free writing (the child checks against the answer) ===================== */
 type Point = [x: number, y: number];
@@ -18,7 +20,7 @@ type Stroke = Point[];
 /** Text drawing style for the template letter. */
 type InkStyle = Partial<Pick<CanvasRenderingContext2D, 'fillStyle' | 'strokeStyle' | 'lineWidth'>>;
 /** A drawing pad: a lined background canvas and an ink canvas with the child's strokes. */
-interface Pad {
+export interface Pad {
   W: number;
   H: number;
   ink: HTMLCanvasElement;
@@ -26,6 +28,10 @@ interface Pad {
   lw: number;
   drawTemplate(ctx: CanvasRenderingContext2D, t: string, style: InkStyle): void;
   redraw(): void;
+  clear(): void;
+  undo(): void;
+  /** copy tasks: the computer writes the model letter again */
+  demo(): void;
 }
 /** What the pad needs to know about the task. */
 type PadTask = Pick<Question, 'mode' | 'target' | 'script'>;
@@ -88,11 +94,8 @@ G_.kscript = ((l) => {
 }) satisfies QGen;
 /** Letters with few strokes, for the first steps. */
 const EASY = 'בגדהוזכלנרת'.split('');
-export function pencilBody(q: Question) {
-  return `${q.html || ''}<div class="pad" id="pad"><canvas id="padbg"></canvas><canvas id="padink"></canvas></div><div id="fb" class="fb"></div>
-  <div class="kbc"><button class="bs" data-clr>🧽 נַקֵּה</button><button class="hintb" data-undo>↩️ בַּטֵּל</button>${q.mode === 'copy' ? '<button class="hintb" data-demo>👀 שוב</button>' : ''}<button class="okb" data-chk>✔ בְּדִיקָה</button></div>`;
-}
-function padSetup(pad: HTMLElement, q: PadTask): Pad {
+/** A drawing pad on `pad`'s two canvases. */
+export function padSetup(pad: HTMLElement, q: PadTask): Pad {
   const bg = pad.querySelector<HTMLCanvasElement>('#padbg')!,
     ink = pad.querySelector<HTMLCanvasElement>('#padink')!,
     dpr = window.devicePixelRatio || 1;
@@ -150,12 +153,8 @@ function padSetup(pad: HTMLElement, q: PadTask): Pad {
       strokeStyle: 'rgba(142,108,245,.12)',
       lineWidth: 10,
     });
-  if (q.mode === 'copy') {
-    const blank = b.getImageData(0, 0, bg.width, bg.height);
-    P_demo = () => demo(b, blank, W, H, (x) => drawTemplate(x, q.target!, { fillStyle: '#6b3f1d' }));
-    P_demo();
-  }
-  const ctx = ctx2d(ink);
+  const blank = b.getImageData(0, 0, bg.width, bg.height),
+    ctx = ctx2d(ink);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   const P: Pad = {
@@ -171,7 +170,17 @@ function padSetup(pad: HTMLElement, q: PadTask): Pad {
       ctx.lineWidth = P.lw;
       strokePath(ctx, P.strokes, true);
     },
+    clear() {
+      P.strokes = [];
+      P.redraw();
+    },
+    undo() {
+      P.strokes.pop();
+      P.redraw();
+    },
+    demo: () => demo(b, blank, W, H, (x) => drawTemplate(x, q.target!, { fillStyle: '#6b3f1d' })),
   };
+  if (q.mode === 'copy') P.demo();
   let cur: Stroke | null = null;
   const pt = (e: PointerEvent): Point => {
     const r = ink.getBoundingClientRect();
@@ -194,8 +203,6 @@ function padSetup(pad: HTMLElement, q: PadTask): Pad {
   };
   return P;
 }
-/** Replays the computer writing the model letter. */
-let P_demo = () => {};
 /** The computer writes: the letter appears from right to left under a moving pencil, stays a moment, then is wiped off. */
 function demo(
   b: CanvasRenderingContext2D,
@@ -225,39 +232,6 @@ function demo(
     }
   };
   requestAnimationFrame(frame);
-}
-export function pencilInit(q: Question) {
-  void fontReady(q.script).then(
-    () => G?.q === q && padInit(q),
-    () => padInit(q),
-  );
-}
-function padInit(q: Question) {
-  const P = padSetup($('#pad'), q);
-  const fb = $('#fb');
-  $('#qp').querySelector<HTMLElement>('[data-clr]')!.onclick = () => {
-    P.strokes = [];
-    P.redraw();
-    fb.textContent = '';
-    fb.className = 'fb';
-  };
-  const again = $('#qp').querySelector<HTMLElement>('[data-demo]');
-  if (again) again.onclick = () => P_demo();
-  $('#qp').querySelector<HTMLElement>('[data-undo]')!.onclick = () => {
-    P.strokes.pop();
-    P.redraw();
-  };
-  $('#qp').querySelector<HTMLElement>('[data-chk]')!.onclick = () => {
-    if (G!.busy) return;
-    if (!P.strokes.length) {
-      fb.textContent = 'עוד לא כתבתם 🙂';
-      return;
-    }
-    if (q.mode === 'trace') checkTrace(q.target!, P);
-    else if (q.mode === 'copy') void checkCopy(q, P);
-    else if (q.target!.length === 1) void readFree(q, P);
-    else selfCheck(q.target!, P);
-  };
 }
 /** Renders with `draw` at 1/4 size and returns a 0/1 mask of the inked pixels. */
 function gridOf(P: Pad, draw: (x: CanvasRenderingContext2D) => void) {
@@ -308,19 +282,17 @@ function score(target: string, P: Pad, strokes: Stroke[], wide: number) {
   }
   return { cov: t ? tc / t : 0, prec: n ? nin / n : 0, T };
 }
+/** What a check found, and what to tell the child. */
+interface Verdict {
+  ok: boolean;
+  say: string;
+}
 /** Trace check: enough of the letter covered and not too much outside it. */
-function checkTrace(target: string, P: Pad) {
+export function checkTrace(target: string, P: Pad): Verdict {
   const { cov, prec } = score(target, P, P.strokes, 26);
-  const fb = $('#fb');
-  fb.className = 'fb';
-  if (cov >= 0.6 && prec >= 0.75) {
-    fb.textContent = `✨ ${Math.round(cov * 100)}% מֵהָאוֹת – יָפֶה מְאוֹד!`;
-    correct();
-  } else {
-    G!.wrong++;
-    sNo();
-    fb.textContent = prec < 0.75 ? 'יָצָאתָ קְצָת מֵהַקַּו – נַסּוּ לִכְתֹּב עַל הָאוֹת הַסְּגֻלָּה 🙂' : 'עוֹד לֹא עָבַרְתָּ עַל כָּל הָאוֹת – הַמְשִׁיכוּ! ✏️';
-  }
+  if (prec < 0.75) return { ok: false, say: 'יָצָאתָ קְצָת מֵהַקַּו – נַסּוּ לִכְתֹּב עַל הָאוֹת הַסְּגֻלָּה 🙂' };
+  if (cov < 0.6) return { ok: false, say: 'עוֹד לֹא עָבַרְתָּ עַל כָּל הָאוֹת – הַמְשִׁיכוּ! ✏️' };
+  return { ok: true, say: `✨ ${Math.round(cov * 100)}% מֵהָאוֹת – יָפֶה מְאוֹד!` };
 }
 /** The network's chance for the target letter, and its best guess ([] when it could not run). */
 async function guess(target: string, P: Pad) {
@@ -331,12 +303,8 @@ async function guess(target: string, P: Pad) {
  * Copy check: the network reads the letter, and the child's letter, wherever and however big, is also stretched
  * onto the model letter and compared. Either may pass it; a clear other letter is named.
  */
-async function checkCopy(q: Question, P: Pad) {
-  const target = q.target!;
-  G!.busy = true;
+export async function checkCopy(target: string, P: Pad): Promise<Verdict> {
   const read = await guess(target, P);
-  if (G?.q !== q) return;
-  G.busy = false;
   const box = (pts: Point[]) => {
     const xs = pts.map((p) => p[0]),
       ys = pts.map((p) => p[1]);
@@ -354,49 +322,20 @@ async function checkCopy(q: Question, P: Pad) {
       st.map(([x, y]): Point => [(ax + bx) / 2 + (x - (cx + dx) / 2) * k, (ay + by) / 2 + (y - (cy + dy) / 2) * k]),
     );
   const { cov, prec } = score(target, P, moved, 30);
-  const fb = $('#fb');
-  fb.className = 'fb';
-  if (read.top[0] === target || read.p >= 0.25 || (cov >= 0.55 && prec >= 0.7 && read.p >= 0.02)) {
-    fb.textContent = 'כתבת יפה מאוד! ✨';
-    correct();
-  } else {
-    G!.wrong++;
-    sNo();
-    fb.textContent =
+  if (read.top[0] === target || read.p >= 0.25 || (cov >= 0.55 && prec >= 0.7 && read.p >= 0.02))
+    return { ok: true, say: 'כתבת יפה מאוד! ✨' };
+  return {
+    ok: false,
+    say:
       read.top[1] >= 0.6 && read.p < 0.05
         ? `זה נראה כמו ${LNAME[read.top[0]] ?? read.top[0]} – לחצו 👀 שוב, הסתכלו ונסו עוד פעם ✏️`
-        : 'עוד לא דומה לאות – לחצו 👀 שוב, הסתכלו ונסו עוד פעם ✏️';
-    P.strokes = [];
-    P.redraw();
-  }
-}
-/** Free writing of one letter: if the network reads it, well done; if not, the child compares with the answer. */
-async function readFree(q: Question, P: Pad) {
-  G!.busy = true;
-  const read = await guess(q.target!, P);
-  if (G?.q !== q) return;
-  G.busy = false;
-  if (read.top[0] === q.target || read.p >= 0.25) {
-    $('#fb').textContent = 'קראתי את האות – כתבת נכון! ✨';
-    correct();
-  } else selfCheck(q.target!, P);
-}
-/** Free writing: show the answer and let the child say if it matches. */
-function selfCheck(target: string, P: Pad) {
-  const fb = $('#fb');
-  fb.className = 'fb self';
-  fb.innerHTML = `הַתְּשׁוּבָה: <b class="nk">${esc(target)}</b><br>הַאִם כָּתַבְתָּ נָכוֹן? <button class="say" data-yes>✅ כֵּן</button><button class="say" data-no>❌ לֹא – נְנַסֶּה שׁוּב</button>`;
-  fb.querySelector<HTMLElement>('[data-yes]')!.onclick = () => {
-    fb.textContent = '';
-    correct();
+        : 'עוד לא דומה לאות – לחצו 👀 שוב, הסתכלו ונסו עוד פעם ✏️',
   };
-  fb.querySelector<HTMLElement>('[data-no]')!.onclick = () => {
-    G!.wrong++;
-    P.strokes = [];
-    P.redraw();
-    fb.textContent = '';
-    fb.className = 'fb';
-  };
+}
+/** Free writing of one letter: well done if the network reads it; null when it does not, and the child compares. */
+export async function readsAs(target: string, P: Pad): Promise<Verdict | null> {
+  const read = await guess(target, P);
+  return read.top[0] === target || read.p >= 0.25 ? { ok: true, say: 'קראתי את האות – כתבת נכון! ✨' } : null;
 }
 L_.pencil = (el) => {
   let t = one(LETTERS);
@@ -405,42 +344,43 @@ L_.pencil = (el) => {
   <h3>לוּחַ אִמּוּן – עִבְרוּ עַל הָאוֹת ${LNAME[t]} ${spk(LNAME[t])}</h3><div class="pad" id="pad"><canvas id="padbg"></canvas><canvas id="padink"></canvas></div>
   <div class="center"><button class="btn2 alt" data-c>🧽 נַקֵּה</button><button class="btn2" data-n>🔄 אוֹת אַחֶרֶת</button></div>`;
     const P = padSetup(el.querySelector<HTMLElement>('#pad')!, { mode: 'trace', target: t });
-    el.querySelector<HTMLElement>('[data-c]')!.onclick = () => {
-      P.strokes = [];
-      P.redraw();
-    };
+    el.querySelector<HTMLElement>('[data-c]')!.onclick = P.clear;
     el.querySelector<HTMLElement>('[data-n]')!.onclick = () => {
       t = one(LETTERS);
       draw();
     };
   };
-  (document.fonts ? document.fonts.load('700 100px "Noto Sans Hebrew"') : Promise.resolve()).then(draw, draw);
+  void fontsReady().then(draw);
 };
-SUB.heb!.topics.splice(
-  SUB.heb!.topics.findIndex((t) => t.id === 'write'),
-  0,
-  { id: 'pencil', t: 'כותבים בעיפרון', ic: '✏️', d: 'כותבים על הלוח – והמחשב בודק', learn: L_.pencil, g: ['pencil'] },
-);
 /** Learn handwriting: every letter in print and in script, and a board to trace on. */
 L_.kscript = (el) => {
   el.innerHTML = `<div class="tip">✍️ בכתב יד כותבים מהר ובלי להרים הרבה את העיפרון. הנה כל האותיות – בדפוס ובכתב יד:</div>
   <div class="abc">${LETTERS.map((t) => `<div class="wcard"><b class="scr">${t}</b><small>${t}</small></div>`).join('')}</div>`;
 };
-SUB.heb!.topics.splice(1, 0, {
-  id: 'kwrite',
-  t: 'כותבים אותיות',
-  ic: '✍️',
-  d: 'המחשב כותב – ואני אחריו',
-  gr: [1, 2],
-  g: ['kwrite'],
-  learn: L_.pencil,
-});
-SUB.heb!.topics.splice(2, 0, {
-  id: 'kscript',
-  t: 'כתב יד',
-  ic: '🖋️',
-  d: 'אותיות כתב – המחשב כותב ואני אחריו',
-  gr: [2, 3],
-  g: ['kscript'],
-  learn: L_.kscript,
-});
+
+export const TOPICS: TopicsBy = {
+  heb: [
+    merged({ id: 'write', t: 'כותבים', ic: '🖍️', d: 'בעיפרון ובמקלדת עם ניקוד' }, [
+      { id: 'pencil', t: 'כותבים בעיפרון', ic: '✏️', learn: L_.pencil!, g: ['pencil'] },
+      typing,
+    ]),
+    {
+      id: 'kwrite',
+      t: 'כותבים אותיות',
+      ic: '✍️',
+      d: 'המחשב כותב – ואני אחריו',
+      gr: [1, 2],
+      g: ['kwrite'],
+      learn: L_.pencil,
+    },
+    {
+      id: 'kscript',
+      t: 'כתב יד',
+      ic: '🖋️',
+      d: 'אותיות כתב – המחשב כותב ואני אחריו',
+      gr: [2, 3],
+      g: ['kscript'],
+      learn: L_.kscript,
+    },
+  ],
+};

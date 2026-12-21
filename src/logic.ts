@@ -2,7 +2,7 @@
 import { numOpts, one, pick, rnd, shuffle } from './util.ts';
 import { spk } from './games.ts';
 import { KSKILL } from './knowledge.ts';
-import type { QGen, QOption, Subject } from './types.ts';
+import type { QGen, QOption, Topic } from './types.ts';
 
 const emoOpts = (ans: string, others: string[]): QOption[] =>
   shuffle([ans, ...others]).map((v) => ({ v, l: v, emo: +!/^\d+$/.test(v) }));
@@ -224,17 +224,13 @@ const learn = (gen: QGen, intro: string) => (el: HTMLElement) => {
 };
 
 /** The thinking subject; its generators go into `gens` as logic_<topic>. */
-export function logicSubject(gens: Record<string, QGen>): Subject {
-  return {
-    id: 'logic',
-    t: 'חשיבה',
-    ic: '🧠',
-    c: '#8b5cf6',
-    topics: TOPICS.map(([id, t, ic, d, gen, intro]) => {
-      const g = `logic_${id}`;
-      gens[g] = gen;
-      KSKILL[g] = SKILL[id]!;
-      return { id, t, ic, d, learn: learn(gen, intro), g: [g] };
-    }),
-  };
-}
+/** The thinking topics; their generators go into `gens`. */
+export const logicTopics = (gens: Record<string, QGen>): Topic[] =>
+  TOPICS.map(([id, t, ic, d, gen, intro]) => {
+    const g = `logic_${id}`;
+    gens[g] = gen;
+    KSKILL[g] = SKILL[id]!;
+    return { id, t, ic, d, gr: GRADES[id] ?? [2, 5], learn: learn(gen, intro), g: [g] };
+  });
+/** School stages per thinking topic (the rest: grades 1–4). */
+const GRADES: Record<string, [number, number]> = { odd: [0, 5], sudoku: [1, 5], pattern: [1, 5] };

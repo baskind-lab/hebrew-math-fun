@@ -1,0 +1,223 @@
+/* A subject's board, its schoolbooks, and the daily path. */
+
+/* topic cards on a subject page: bright game tiles, two to a row */
+.topics {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  row-gap: 34px;
+  padding-top: 18px;
+}
+@media (min-width: 700px) {
+  .topics {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 699px) {
+  .topic:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: calc(50% - 7px);
+  }
+}
+.topic {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 16px 10px 12px;
+  text-align: center;
+  animation: popin 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+  transform-origin: 50% 0;
+}
+.topic .ticon {
+  width: 64px;
+  height: 64px;
+}
+.topic b {
+  font-family: var(--fun);
+  font-size: 1.15rem;
+  line-height: 1.2;
+  margin-top: 4px;
+}
+.two {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  margin-top: 6px;
+}
+.two a {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 7px 2px 8px;
+  border-radius: 14px;
+  font-weight: 800;
+  font-size: 0.9rem;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: transform 0.1s;
+}
+.topics .topic:nth-child(2) {
+  animation-delay: 0.05s;
+}
+.topics .topic:nth-child(3) {
+  animation-delay: 0.1s;
+}
+.topics .topic:nth-child(4) {
+  animation-delay: 0.15s;
+}
+.topics .topic:nth-child(n + 5) {
+  animation-delay: 0.2s;
+}
+
+/* topic icon: white drawing on the subject gradient */
+.ticon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle,
+      transparent 30%,
+      rgba(120, 70, 30, 0.12) 31% 33%,
+      transparent 34% 52%,
+      rgba(120, 70, 30, 0.12) 53% 55%,
+      transparent 56%
+    ),
+    radial-gradient(circle at 40% 35%, #f3dcae, #d9b47a);
+  box-shadow:
+    0 0 0 4px #6b4222,
+    0 0 0 6px #3b2410,
+    inset 0 0 10px rgba(90, 50, 20, 0.35),
+    0 6px 10px rgba(0, 0, 0, 0.35);
+  color: #3b1e0a;
+}
+.ticon svg {
+  width: 32px;
+  height: 32px;
+  stroke: currentColor;
+  filter: drop-shadow(0 0 1px rgba(90, 40, 5, 0.7)) drop-shadow(0 1px 0 rgba(255, 235, 200, 0.6));
+}
+.ticon .temo {
+  font-size: 1.8rem;
+}
+/* the drawing inside each topic icon moves a little, each topic a beat after the one before */
+.ticon > * {
+  animation: float 3.2s ease-in-out infinite;
+}
+.two a span {
+  font-size: 1.35rem;
+}
+.lhead .ticon {
+  width: 68px;
+  height: 68px;
+}
+.topic.swing {
+  animation: swing 0.45s ease-in-out;
+}
+/* topic signs hang from a nail on a twisted rope */
+.topic::before {
+  content: '';
+  position: absolute;
+  top: -22px;
+  left: 22%;
+  right: 22%;
+  height: 24px;
+  background: var(--rope) center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+/* 👣 the journey: stepping stones, one per topic, in one scrolling row */
+.topic .tlv {
+  position: absolute;
+  top: 26px;
+  inset-inline-end: 14px;
+  z-index: 2;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #3b2a1a;
+  background: linear-gradient(#ffe08a, #f2b632);
+  box-shadow: 0 2px 0 #a0761e;
+}
+.topic .tlv.next {
+  background: #fff3dc;
+  box-shadow: 0 2px 0 #c9b48a;
+}
+/* practice by the book */
+.bklist {
+  display: grid;
+  gap: 10px;
+}
+.bookc {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border-inline-start: 10px solid #2563eb;
+  background: #fffdf5;
+  box-shadow: 0 3px 0 #c9b48a;
+  color: #3a2414;
+  text-decoration: none;
+}
+.bookc b {
+  font-size: 1.2rem;
+}
+.bookc span {
+  justify-self: start;
+  font-weight: 800;
+  color: #1d4ed8;
+}
+.tenf i.two::after {
+  background: radial-gradient(circle at 35% 35%, #8ab4ff, #1e4fd6);
+}
+/* the daily path */
+.path {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: stop;
+}
+.path li {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: 0 3px 0 var(--paper-d);
+  color: #3a2414;
+}
+.path li b {
+  font-size: 1.2rem;
+}
+.path li.done {
+  opacity: 0.75;
+  background: #e8f5e0;
+}
+.path li.done span {
+  font-weight: 800;
+  color: #2e7d32;
+}
+@keyframes float {
+  50% {
+    transform: translateY(-7px);
+  }
+}
+@keyframes swing {
+  30% {
+    rotate: -4deg;
+  }
+  65% {
+    rotate: 2.5deg;
+  }
+}

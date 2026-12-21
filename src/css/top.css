@@ -1,0 +1,322 @@
+/* The bar on top of every screen, and its "how it works" help. */
+
+.top {
+  justify-content: space-between;
+  position: sticky;
+  top: 6px;
+  z-index: 40;
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px !important;
+  padding: 6px;
+  margin: 0 -2px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--grain-h), linear-gradient(180deg, #8a5a30, #5e3a1e);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 220, 170, 0.2),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.35),
+    0 8px 16px rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.ttl {
+  font-weight: 800;
+  font-size: 1.3rem;
+  text-align: center;
+  flex: 1;
+}
+.chip,
+.back {
+  padding: 8px 16px;
+  font-weight: 700;
+  font-size: 1.05rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.chip .av {
+  font-size: 1.5rem;
+  display: inline-flex;
+  vertical-align: middle;
+  margin-inline-end: 4px;
+}
+.mute {
+  width: 42px;
+  height: 42px;
+  font-size: 1.2rem;
+}
+/* a new screen slides in below the top bar; the bar itself stays put, so "back" works at once */
+.fade > :not(.top) {
+  animation: enter 0.35s ease-out;
+}
+/* coins + shop */
+.tr {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.coinchip b {
+  font-weight: 900;
+}
+.chip.cpop {
+  animation: pop 0.4s;
+}
+@media (max-width: 520px) {
+  .top {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    gap: 6px;
+  }
+  .chip,
+  .back,
+  .mute {
+    padding: 6px 11px;
+    font-size: 0.95rem;
+  }
+  .ttl {
+    font-size: 1.05rem;
+  }
+}
+.top:not(:has(.ttl)) {
+  /* game screens: ✕, progress and counters in one row */
+  display: flex !important;
+  flex-wrap: nowrap;
+}
+.top .chip:empty {
+  display: none;
+}
+.top .ttl {
+  margin: 0;
+  font-size: clamp(1rem, 4.2vw, 1.35rem) !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+  color: #fbefd5;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.6);
+}
+.top .tr {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+.top .chip,
+.top .back,
+.top .mute {
+  height: 44px;
+  min-width: 44px;
+  padding: 0 12px !important;
+  font-size: 1rem !important;
+  justify-content: center;
+}
+.top .back .ar {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+.top .mechip {
+  padding: 0 6px !important;
+}
+.top .mechip .av {
+  display: grid;
+  place-items: center;
+}
+.top .mute {
+  display: grid;
+  place-items: center;
+  padding: 0 !important;
+  width: 44px;
+}
+/* the menu: small, tucked to the left */
+.top .tr :is(.chip, .mute) {
+  height: 34px;
+  min-width: 34px;
+  font-size: 0.85rem !important;
+}
+.top .tr .mute {
+  width: 34px;
+}
+.howto {
+  max-width: min(92vw, 380px);
+  margin: auto;
+  padding: 18px 20px;
+  line-height: 1.6;
+  border: 4px solid var(--walnut);
+  border-radius: 10px;
+}
+.howto h2 {
+  margin: 0 0 6px;
+  text-align: center;
+}
+.howto ul {
+  margin: 0;
+  padding-inline-start: 1.1rem;
+  display: grid;
+  gap: 4px;
+}
+@media (max-width: 520px) {
+  .top .bt-t {
+    display: none;
+  }
+  .top .back {
+    width: 44px;
+    padding: 0 !important;
+  }
+}
+/* headings that sit straight on the dark sky get a light pill, so the dark text stays readable */
+.night :is(.brand, #app > h1) {
+  width: fit-content;
+  margin-inline: auto;
+  padding: 4px 18px;
+  border-radius: 26px;
+  background: var(--card);
+}
+.brand {
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  font-weight: 700;
+  font-size: clamp(2rem, 9vw, 3rem);
+  font-family: var(--fun);
+  text-align: center;
+  margin: 6px 0 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  flex-wrap: wrap;
+}
+.brandlogo {
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: 0.36em;
+  box-shadow: 0 6px 16px rgba(124, 58, 237, 0.35);
+  animation: bob 3s ease-in-out infinite;
+}
+.brand span {
+  background: linear-gradient(90deg, #e11d48, #9333ea, #2563eb, #9333ea, #e11d48) 0 0 / 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 3px 0 #fff);
+  animation: shine 6s linear infinite;
+}
+.howto::backdrop {
+  background: rgba(20, 10, 0, 0.45);
+}
+.chip,
+.mute,
+.top .chip,
+.top .mute {
+  color: var(--ink);
+  border: 0;
+  border-radius: 10px;
+  background: var(--grain-h), linear-gradient(180deg, #f1dcae, #d6b277);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 3px 0 #3b2410,
+    0 4px 6px rgba(0, 0, 0, 0.4);
+}
+.top .coinchip {
+  color: #4a2f05;
+  background:
+    radial-gradient(80% 60% at 40% 25%, rgba(255, 255, 255, 0.6), transparent 60%),
+    linear-gradient(180deg, #f5d77e, #c99a3a);
+}
+.back,
+.top .back {
+  color: #fff;
+  border: 0;
+  border-radius: 10px;
+  background: var(--grain-h), linear-gradient(180deg, #b8523a, #8a3424);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 3px 0 #4a1a10,
+    0 4px 6px rgba(0, 0, 0, 0.4);
+}
+.top .help {
+  color: var(--walnut);
+  font: 900 1rem var(--fun);
+}
+/* the beam has a straw roof: thatch above, a ragged fringe hanging below */
+.top::before,
+.top::after {
+  content: '';
+  position: absolute;
+  inset-inline: -6px;
+  pointer-events: none;
+  background: var(--thatch) 0 0 / 160px 100% repeat-x;
+  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.45));
+}
+.top::after {
+  bottom: -15px;
+  height: 18px;
+  z-index: -1;
+}
+.top::before {
+  top: -6px;
+  height: 12px;
+  border-radius: 8px 8px 0 0;
+  background:
+    var(--thatch) 40px 0 / 160px 100% repeat-x,
+    linear-gradient(180deg, #8a6420, #b98a35);
+  scale: 1 -1;
+  z-index: -1;
+}
+/* the tiny chip avatar gets coarser, softer fur so its face stays readable */
+.mechip .av svg {
+  filter: url(#fur-s);
+}
+/* home: the name and logo sit in the top bar, beside the small buttons */
+#app .top .brand {
+  justify-content: start;
+  flex-wrap: nowrap;
+  gap: 0.3em;
+  width: auto;
+  margin: 0;
+  padding: 0 4px;
+  font-size: clamp(1.2rem, 5.4vw, 1.7rem);
+  white-space: nowrap;
+  color: #fbefd5;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.6);
+  background: none;
+  box-shadow: none;
+}
+.top .brandlogo {
+  width: 1.4em;
+  height: 1.4em;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+.top .brand span {
+  background-image: linear-gradient(90deg, #fda4af, #d8b4fe, #93c5fd, #d8b4fe, #fda4af);
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.5));
+}
+@media (max-width: 480px) {
+  #app .top .brand {
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: 6px;
+    font-size: 1.05rem;
+    line-height: 1.05;
+    white-space: normal;
+  }
+  #app .top .brandlogo {
+    grid-row: span 2;
+    width: 2.3em;
+    height: 2.3em;
+  }
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes shine {
+  to {
+    background-position: 200% 0;
+  }
+}

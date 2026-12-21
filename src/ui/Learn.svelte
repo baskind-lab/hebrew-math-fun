@@ -1,0 +1,27 @@
+<!-- A topic's "learn" page: its header, the topic's own explanation and lab (drawn by the topic), and the way to practise. -->
+<script lang="ts">
+  import { TONES, topicIcon } from '../art.ts';
+  import { hydrateSolids } from '../solid-slot.ts';
+  import type { Subject, Topic } from '../types.ts';
+  import TopBar from './TopBar.svelte';
+
+  let { s, t }: { s: Subject; t: Topic } = $props();
+  const tn = $derived(TONES[s.id]!);
+
+  /** The topic fills its panel itself. */
+  function fill(el: HTMLElement) {
+    t.learn?.(el);
+    hydrateSolids(el);
+  }
+</script>
+
+<TopBar back={s.id} title={s.t} />
+<div class="lhead" style:--a={tn.a} style:--b={tn.b}>
+  {@html topicIcon(s.id, t.id, t.ic)}
+  <div>
+    <h1>{t.t}</h1>
+    {#if t.d}<p>{t.d}</p>{/if}
+  </div>
+</div>
+<div class="panel learnp" id="lp" {@attach fill}></div>
+<a class="lgo" href="#{s.id}-{t.id}-play"><span aria-hidden="true">🎮</span> עַכְשָׁיו מְתַרְגְּלִים!</a>

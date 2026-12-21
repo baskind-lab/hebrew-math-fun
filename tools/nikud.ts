@@ -1,4 +1,11 @@
 /** Spell-checks Hebrew written with nikud: rules that hold for every correctly pointed word. */
+import { readdirSync } from 'node:fs';
+
+/** Every file that holds text of the site: the modules, the screens and the weekly words. */
+export const textFiles = () =>
+  [...['src', 'src/ui'].flatMap((d) => readdirSync(d).map((f) => `${d}/${f}`)), 'public/words.json'].filter((f) =>
+    /\.(ts|svelte|json)$/.test(f),
+  );
 
 const VOWEL = /[\u05B0-\u05BB\u05C7]/; // sheva … qubuts, qamats qatan (not dagesh, not shin/sin dots)
 const DAGESH = '\u05BC';
