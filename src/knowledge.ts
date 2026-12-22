@@ -3,7 +3,7 @@
  * A topic becomes a "learn" page (cards read aloud) and a question generator (more options at higher levels).
  */
 import { one, pick, shuffle } from './util.ts';
-import { spk } from './games.ts';
+import { note } from './games.ts';
 import type { QGen, Topic } from './types.ts';
 
 /** A learn card: picture, title, text. */
@@ -43,18 +43,16 @@ const fromBank = (asks: Ask[]): ReturnType<QGen> => {
 };
 
 export const learn = (k: Pick<KBody, 'intro' | 'cards'>) => (el: HTMLElement) => {
-  el.innerHTML = `<div class="tip">${k.intro}</div>${k.cards
-    .map(
-      ([e, t, x]) => `<div class="story"><span>${e}</span><div><b>${t}</b><p>${x}</p></div>${spk(`${t}. ${x}`)}</div>`,
-    )
-    .join('')}`;
+  el.innerHTML = `<div class="tip">${k.intro}</div>${k.cards.map(([e, t, x]) => note(e, x, t)).join('')}`;
 };
 
 /* ---------- content that loads later: banks and learn cards, by generator id ---------- */
-const BODY: Record<string, KBody> = {},
-  BANK: Record<string, Ask[]> = {};
+const BODY: Record<string, KBody> = {};
+export const BANK: Record<string, Ask[]> = {};
 export const addBody = (g: string, b: KBody) => void ((BODY[g] = b), (BANK[g] = b.asks));
 export const addBank = (g: string, asks: Ask[]) => void (BANK[g] = asks);
+/** What the learn cards of a generator's topic say. */
+export const cardsOf = (g: string) => (BODY[g]?.cards ?? []).map(([, title, x]) => `${title}: ${x}`);
 let loading: Promise<void> | null = null,
   loaded = false;
 /** Load the cards and question banks once (content.ts). Subject screens wait for it; home starts it when idle. */

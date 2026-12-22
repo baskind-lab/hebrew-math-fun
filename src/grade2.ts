@@ -3,32 +3,37 @@
  * picture charts and even/odd numbers (math); singular/plural, boy/girl forms, opposites, rhymes
  * and punctuation (Hebrew). `grade2()` adds the topics before each subject's mixed practice is built.
  */
+import { sticks } from './art.ts';
 import { addTo, numOpts, one, others, pick, rnd, shuffle } from './util.ts';
 import { KSKILL, bankOf, kTopic, learn } from './knowledge.ts';
 import type { KMeta } from './knowledge.ts';
 import type { QGen, TopicsBy } from './types.ts';
 import { WORDS } from './data.ts';
+import { byFives, chain, m, oneByOne, solve } from './steps.ts';
 
 /* ---------------- shapes ---------------- */
 type Shape = [name: string, sides: number, svg: string];
-const INK = 'stroke="#1e1b4b" stroke-width="3" stroke-linejoin="round"';
+const INK = 'stroke="#3a2414" stroke-width="3" stroke-linejoin="round"';
+/** A painted wooden block, its corners a little rounded. */
+const block = (paint: string, shape: string) =>
+  `<g fill="${paint}" stroke="${paint}" stroke-width="5" stroke-linejoin="round">${shape}</g>`;
 const poly = (n: number, fill: string) => {
   const pts = Array.from({ length: n }, (_, i) => {
     const a = (i / n) * 2 * Math.PI - Math.PI / 2;
     return `${(50 + 42 * Math.cos(a)).toFixed(1)},${(52 + 42 * Math.sin(a)).toFixed(1)}`;
   }).join(' ');
-  return `<polygon points="${pts}" fill="${fill}" ${INK}/>`;
+  return block(fill, `<polygon points="${pts}"/>`);
 };
 const SHAPES: Shape[] = [
-  ['מְשֻׁלָּשׁ', 3, poly(3, '#fb7185')],
-  ['רִבּוּעַ', 4, `<rect x="16" y="16" width="68" height="68" rx="3" fill="#60a5fa" ${INK}/>`],
-  ['מַלְבֵּן', 4, `<rect x="6" y="28" width="88" height="46" rx="3" fill="#34d399" ${INK}/>`],
-  ['מְחֻמָּשׁ', 5, poly(5, '#fbbf24')],
-  ['מְשֻׁשֶּׁה', 6, poly(6, '#a78bfa')],
-  ['עִגּוּל', 0, `<circle cx="50" cy="50" r="42" fill="#f472b6" ${INK}/>`],
+  ['מְשֻׁלָּשׁ', 3, poly(3, '#d8402f')],
+  ['רִבּוּעַ', 4, block('#2a78c2', '<rect x="16" y="16" width="68" height="68"/>')],
+  ['מַלְבֵּן', 4, block('#3f9a3a', '<rect x="6" y="28" width="88" height="46"/>')],
+  ['מְחֻמָּשׁ', 5, poly(5, '#f0b01e')],
+  ['מְשֻׁשֶּׁה', 6, poly(6, '#8a4fb0')],
+  ['עִגּוּל', 0, block('#e0559a', '<circle cx="50" cy="50" r="41"/>')],
 ];
 const svg = (inner: string, size = 110) =>
-  `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true">${inner}</svg>`;
+  `<svg class="shp" viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true">${inner}</svg>`;
 
 const shape: QGen = (l) => {
   const polys = SHAPES.filter((s) => s[1]);
@@ -40,6 +45,10 @@ const shape: QGen = (l) => {
       html: `<div class="big">${svg(pic, 130)}</div>`,
       opts: shuffle([3, 4, 5, 6]).map((v) => ({ v, l: v })),
       ans: n,
+      how: [
+        corners ? 'קָדְקוֹד הוּא פִּנָּה. מְסַמְּנִים פִּנָּה אַחַת וְסוֹפְרִים סָבִיב.' : 'צֶלַע הִיא קַו יָשָׁר. מְסַמְּנִים אַחַת וְסוֹפְרִים סָבִיב.',
+        oneByOne(n),
+      ],
     };
   }
   if (l === 3) {
@@ -52,7 +61,7 @@ const shape: QGen = (l) => {
     return {
       q: `לְאֵיזוֹ צוּרָה יֵשׁ ${n} צְלָעוֹת?`,
       html: '',
-      opts: shuffle([right, ...wrong]).map((s) => ({ v: s[0], h: svg(s[2], 70) })),
+      opts: shuffle([right, ...wrong]).map((s) => ({ v: s[0], h: svg(s[2], 70), why: `לְ${s[0]} יֵשׁ ${s[1]} צְלָעוֹת` })),
       ans: right[0],
     };
   }
@@ -62,21 +71,16 @@ const shape: QGen = (l) => {
     html: `<div class="big">${svg(right[2], 130)}</div>`,
     opts: shuffle([right, ...others(SHAPES, right)]).map((s) => ({ v: s[0], l: s[0], w: 1 })),
     ans: right[0],
+    how: [
+      'סוֹפְרִים אֶת הַצְּלָעוֹת שֶׁל הַצּוּרָה.',
+      right[1] ? `${right[1]} צְלָעוֹת – ${right[0]}` : `אֵין צְלָעוֹת וְאֵין פִּנּוֹת – ${right[0]}`,
+    ],
   };
 };
 
 /* ---------------- right angles ---------------- */
-/** Two rays from a corner, `deg` apart, turned by `rot`; a right angle gets its little square. */
-const angleSVG = (deg: number, rot: number) => {
-  const r = (d: number) =>
-    [50 + 40 * Math.cos((d * Math.PI) / 180), 60 - 40 * Math.sin((d * Math.PI) / 180)].map((v) => v.toFixed(1));
-  const [ax, ay] = r(rot),
-    [bx, by] = r(rot + deg);
-  return svg(
-    `<path d="M${ax} ${ay} L50 60 L${bx} ${by}" fill="none" stroke="#1e1b4b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="50" cy="60" r="4" fill="#e11d48"/>`,
-    70,
-  );
-};
+const angleSVG = (deg: number, rot: number) =>
+  `<svg viewBox="0 0 100 100" width="100" height="100" aria-hidden="true">${sticks(50, 50, 40, deg, rot)}</svg>`;
 const RIGHTS: [name: string, n: number][] = [
   ['רִבּוּעַ', 4],
   ['מַלְבֵּן', 4],
@@ -92,6 +96,7 @@ const angle: QGen = (l) => {
       html: `<div class="big">${svg(pic, 120)}</div>`,
       opts: [0, 1, 2, 4].map((v) => ({ v, l: v })),
       ans: n,
+      how: ['מַשְׁוִים כָּל פִּנָּה שֶׁל הַצּוּרָה לְפִנָּה שֶׁל דַּף. מַתְאִימָה בְּדִיּוּק? זוֹ זָוִית יְשָׁרָה.', `לַ${name} יֵשׁ ${m(n)}`],
     };
   }
   const rot = rnd(0, 7) * 45,
@@ -99,7 +104,11 @@ const angle: QGen = (l) => {
   return {
     q: 'אֵיזוֹ זָוִית הִיא זָוִית יְשָׁרָה?',
     html: '<div class="tip">📐 זָוִית יְשָׁרָה הִיא כְּמוֹ הַפִּנָּה שֶׁל דַּף אוֹ שֶׁל רִבּוּעַ.</div>',
-    opts: degs.map((d) => ({ v: d, h: angleSVG(d, rot) })),
+    opts: degs.map((d) => ({
+      v: d,
+      h: angleSVG(d, rot),
+      why: d < 90 ? 'זוֹ זָוִית חַדָּה: צָרָה מִפִּנָּה שֶׁל דַּף' : 'זוֹ זָוִית קֵהָה: רְחָבָה מִפִּנָּה שֶׁל דַּף',
+    })),
     ans: 90,
   };
 };
@@ -132,6 +141,7 @@ const div: QGen = (l) => {
     html: n <= 24 ? `<div class="emojis">${e.repeat(n)}</div>` : '',
     opts: numOpts(each, 4, 1),
     ans: each,
+    how: ['מְחַלְּקִים שָׁוֶה בְּשָׁוֶה – זֶה תַּרְגִּיל חִלּוּק.', ...solve(n, ':', k)],
   };
 };
 
@@ -162,6 +172,7 @@ const frac: QGen = (l) => {
       html: `<div class="big">${pie(k, m)}</div>`,
       opts: shuffle([name, ...pick(others, 3)]).map((v) => ({ v, l: v, w: 1 })),
       ans: name,
+      how: [`לְכַמָּה חֲלָקִים שָׁוִים מְחֻלָּק הָעִגּוּל? ${k}. כַּמָּה צְבוּעִים? ${m}.`, `${m} מִתּוֹךְ ${k} – ${name}`],
     };
   }
   const quarter = l > 1 && Math.random() < 0.5,
@@ -172,6 +183,7 @@ const frac: QGen = (l) => {
     html: n <= 24 ? `<div class="emojis">${'🍓'.repeat(n)}</div>` : '',
     opts: numOpts(n / d, 4, 1),
     ans: n / d,
+    how: [quarter ? 'רֶבַע – מְחַלְּקִים לְ־4 קְבוּצוֹת שָׁווֹת' : 'חֲצִי – מְחַלְּקִים לִשְׁתֵּי קְבוּצוֹת שָׁווֹת', ...solve(n, ':', d).slice(1)],
   };
 };
 const fracLearn = (el: HTMLElement) => {
@@ -210,6 +222,7 @@ const chart: QGen = (l) => {
       q: `בַּסַּל יֵשׁ פֵּרוֹת. מִמָּה יֵשׁ הֲכִי ${kind === 1 ? 'הַרְבֵּה' : 'מְעַט'}?`,
       opts: shuffle(names).map((v) => ({ v, l: v, w: 1 })),
       ans,
+      how: ['סוֹפְרִים כַּמָּה יֵשׁ מִכָּל פְּרִי, וּמַשְׁוִים.', FRUIT.map(([e], i) => `${e} ${n[i]}`).join(' &nbsp; ')],
     };
   }
   if (kind === 3) {
@@ -217,14 +230,32 @@ const chart: QGen = (l) => {
       .slice(0, 2)
       .toSorted((x, y) => n[y]! - n[x]!) as [number, number];
     const d = n[a]! - n[b]!;
-    return { ...base, q: `בְּכַמָּה יֵשׁ יוֹתֵר ${names[a]} מִ${names[b]}?`, opts: numOpts(d, 4, 0), ans: d };
+    return {
+      ...base,
+      q: `בְּכַמָּה יֵשׁ יוֹתֵר ${names[a]} מִ${names[b]}?`,
+      opts: numOpts(d, 4, 0),
+      ans: d,
+      how: ['"בְּכַמָּה יוֹתֵר" – מוֹרִידִים אֶת הַקָּטָן מֵהַגָּדוֹל.', ...solve(n[a]!, '−', n[b]!)],
+    };
   }
   if (kind === 4) {
     const sum = n.reduce((s, v) => s + v, 0);
-    return { ...base, q: 'כַּמָּה פֵּרוֹת יֵשׁ בַּסַּל בְּסַךְ הַכֹּל?', opts: numOpts(sum, 4, 1), ans: sum };
+    return {
+      ...base,
+      q: 'כַּמָּה פֵּרוֹת יֵשׁ בַּסַּל בְּסַךְ הַכֹּל?',
+      opts: numOpts(sum, 4, 1),
+      ans: sum,
+      how: ['"בְּסַךְ הַכֹּל" – מְחַבְּרִים אֶת כֻּלָּם.', ...chain(n)],
+    };
   }
   const i = rnd(0, 3);
-  return { ...base, q: `כַּמָּה ${names[i]} יֵשׁ בַּסַּל?`, opts: numOpts(n[i]!, 4, 1), ans: n[i] };
+  return {
+    ...base,
+    q: `כַּמָּה ${names[i]} יֵשׁ בַּסַּל?`,
+    opts: numOpts(n[i]!, 4, 1),
+    ans: n[i],
+    how: [`מוֹצְאִים אֶת הַשּׁוּרָה שֶׁל ${FRUIT[i]![0]} וְסוֹפְרִים רַק אוֹתָהּ.`, byFives(n[i]!)],
+  };
 };
 const CHART_TIP = `<h3>📊 דִּיאַגְרָמָה</h3><div class="tip">📊 <b>דִּיאַגְרָמָה</b> מַרְאָה כַּמָּה יֵשׁ מִכָּל דָּבָר. כָּל צִיּוּר הוּא פְּרִי אֶחָד. הַשּׁוּרָה הֲכִי אֲרֻכָּה – מִמֶּנָּה יֵשׁ הֲכִי הַרְבֵּה.</div>
   <div class="chart"><div><span>🍎🍎🍎</span><b class="eq">3</b></div><div><span>🍌🍌🍌🍌🍌</span><b class="eq">5</b></div><div><span>🍓🍓</span><b class="eq">2</b></div></div>
@@ -248,6 +279,10 @@ const even: QGen = (l) => {
     html: '',
     opts: shuffle([ans, ...wrong]).map((v) => ({ v, l: v })),
     ans,
+    how: [
+      'מִסְתַּכְּלִים רַק עַל הַסִּפְרָה הָאַחֲרוֹנָה. 0, 2, 4, 6, 8 – זוּגִי. 1, 3, 5, 7, 9 – אִי־זוּגִי.',
+      `${m(ans)} נִגְמָר בְּ־${ans % 10}`,
+    ],
   };
 };
 
@@ -256,6 +291,7 @@ const GRAM: [id: string, skill: string][] = [
   ['plural', 'יחיד ורבים'],
   ['gender', 'זכר ונקבה'],
   ['opp', 'הפכים'],
+  ['syn', 'מילים נרדפות'],
   ['rhyme', 'חרוזים'],
 ];
 const PUNCT_CARD: [string, string, string] = [
@@ -269,6 +305,7 @@ const gramLearn = learn({
     ['👦', 'יָחִיד וְרַבִּים', 'יֶלֶד אֶחָד – הַרְבֵּה יְלָדִים. יַלְדָּה אַחַת – הַרְבֵּה יְלָדוֹת. בְּרַבִּים מוֹסִיפִים "ִים" אוֹ "וֹת".'],
     ['👧', 'זָכָר וּנְקֵבָה', 'תַּלְמִיד – תַּלְמִידָה, חָבֵר – חֲבֵרָה. לִנְקֵבָה מוֹסִיפִים לְרֹב "ָה" אוֹ "ֶת".'],
     ['↔️', 'הֲפָכִים', 'מִלִּים שֶׁאוֹמְרוֹת אֶת הַדָּבָר הַהֲפוּךְ: גָּדוֹל – קָטָן, חַם – קַר, יוֹם – לַיְלָה.'],
+    ['🟰', 'מִלִּים נִרְדָּפוֹת', 'מִלִּים שׁוֹנוֹת שֶׁאוֹמְרוֹת כִּמְעַט אוֹתוֹ דָּבָר: שָׂמֵחַ – עַלִּיז, יָפֶה – נָאֶה.'],
     ['🎵', 'חֲרוּזִים', 'מִלִּים שֶׁנִּשְׁמָעוֹת אוֹתוֹ דָּבָר בַּסּוֹף: בַּיִת – זַיִת, חַלּוֹן – בָּלוֹן.'],
     PUNCT_CARD,
   ],
@@ -315,6 +352,13 @@ const dicto: QGen = (l) => {
     html: '<div class="tip">🔤 בּוֹדְקִים אֶת הָאוֹת הָרִאשׁוֹנָה לְפִי הָאָלֶף־בֵּית. אִם הִיא זֵהָה – בּוֹדְקִים אֶת הַשְּׁנִיָּה.</div>',
     opts: pool.map((w) => ({ v: w[1], l: w[1], w: 1 })),
     ans: firstW[1],
+    how: [
+      'מְסַדְּרִים לְפִי הָאָלֶף־בֵּית. אִם הָאוֹת הָרִאשׁוֹנָה זֵהָה – לְפִי הַשְּׁנִיָּה.',
+      pool
+        .toSorted((a, b) => (dkey(a[1]) < dkey(b[1]) ? -1 : 1))
+        .map((w) => w[1])
+        .join(' ← '),
+    ],
   };
 };
 
@@ -343,6 +387,10 @@ const punct: QGen = () => {
     say: text,
     opts: shuffle(['?', '!', '.', ',']).map((v) => ({ v, l: v })),
     ans: mark,
+    how: [
+      'קוֹרְאִים בְּקוֹל: שׁוֹאֲלִים מַשֶּׁהוּ? מִתְרַגְּשִׁים? אוֹ פָּשׁוּט מְסַפְּרִים?',
+      { '?': 'זוֹ שְׁאֵלָה – סִימַן שְׁאֵלָה', '!': 'זוֹ הִתְרַגְּשׁוּת – סִימַן קְרִיאָה', '.': 'זֶה מִשְׁפָּט רָגִיל – נְקֻדָּה' }[mark]!,
+    ],
   };
 };
 
@@ -377,7 +425,7 @@ export function grade2(G_: Record<string, QGen>): TopicsBy {
         gr: [3, 5],
         t: 'מילים ודקדוק',
         ic: '📝',
-        d: 'רבים, נקבה, הפכים, חרוזים ופיסוק',
+        d: 'רבים, נקבה, הפכים, נרדפות ופיסוק',
         learn: gramLearn,
         g: [...GRAM.map(([id]) => id), 'punct'],
       },

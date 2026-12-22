@@ -16,8 +16,10 @@
 .mineg {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 40px 0;
-  padding: 20px 6px 30px;
+  gap: 20px 0;
+  max-width: 800px; /* two full shelves of five */
+  margin: 0 auto 20px;
+  padding: 20px 6px 24px;
   border-radius: 6px;
   background:
     radial-gradient(90% 50% at 50% 0%, rgba(255, 200, 120, 0.2), transparent 70%), var(--grain-v),
@@ -39,11 +41,22 @@
 .shopi .sh-img {
   width: 100%;
   max-width: 130px;
-  animation: breathe 3s ease-in-out infinite;
+  position: relative;
 }
-.shopi svg {
+.sh-img svg {
   width: 100%;
   display: block;
+  transform-origin: 50% 92%;
+}
+/* they are alive: each breathes at its own pace, and now and then gives a small hop */
+:where(.sh-img, .mineg) svg {
+  animation: breathe 9s ease-in-out -2s infinite;
+}
+:where(.shopi:nth-child(3n), .mineg button:nth-child(3n)) svg {
+  animation-duration: 11s;
+}
+:where(.shopi:nth-child(4n + 1), .mineg button:nth-child(4n + 1)) svg {
+  animation-delay: -6s;
 }
 .rtag {
   position: absolute;
@@ -121,18 +134,60 @@
 .mineg button small {
   color: #fbefd5;
 }
-/* each item stands on its own piece of shelf; side by side they make one board */
+/* the shadow under each toy */
+.sh-img::before {
+  content: '';
+  position: absolute;
+  inset: auto 8% -5px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.75), transparent);
+}
+/* each toy stands on its own piece of shelf (side by side they make one board), its labels hang below */
+.mineg button {
+  display: flex;
+  flex-direction: column;
+}
 .shopi::after,
 .mineg button::after {
   content: '';
-  position: absolute;
+  align-self: stretch;
   height: 16px;
+  margin: -8px -13px 2px;
   background: var(--grain-h), linear-gradient(180deg, #d9ae72, #a8703a 70%, #6b4222);
   box-shadow:
     0 6px 8px rgba(0, 0, 0, 0.55),
     inset 0 1px 0 rgba(255, 230, 190, 0.5);
-  z-index: -1;
-  inset: auto -10px -22px;
+}
+:is(.shopi > b, .buy, .owned, .mineg small) {
+  order: 1;
+}
+.sh-img,
+.mineg svg {
+  z-index: 1;
+}
+@keyframes breathe {
+  0%,
+  28%,
+  56%,
+  84%,
+  100% {
+    transform: none;
+  }
+  14%,
+  42%,
+  70% {
+    transform: scale(0.965, 1.05);
+  }
+  87% {
+    transform: scale(1.08, 0.88);
+  }
+  91% {
+    transform: translateY(-7%) scale(0.96, 1.06);
+  }
+  95% {
+    transform: scale(1.05, 0.93);
+  }
 }
 /* the item's name on a small paper label */
 .shopi > b {

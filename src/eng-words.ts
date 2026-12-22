@@ -1,14 +1,14 @@
-/** 🇬🇧 English words by theme: food, the body, clothes, at home and at school, and action words. */
+/** 🇬🇧 English words by theme: food and the body; clothes, home and school; actions; family; the city; nature. */
 import type { QGen, TopicsBy } from './types.ts';
 import { one, others, shuffle } from './util.ts';
-import { G_, engCard } from './games.ts';
+import { G_, engCard, means } from './games.ts';
 import { tip } from './young.ts';
 
 type Word = [en: string, he: string, pic: string];
 const THEMES: { id: string; t: string; ic: string; gr: [number, number]; words: Word[] }[] = [
   {
     id: 'food',
-    t: 'אוכל',
+    t: 'אוכל והגוף',
     ic: '🍎',
     gr: [1, 3],
     words: [
@@ -24,14 +24,8 @@ const THEMES: { id: string; t: string; ic: string; gr: [number, number]; words: 
       ['pizza', 'פיצה', '🍕'],
       ['cake', 'עוגה', '🍰'],
       ['corn', 'תירס', '🌽'],
-    ],
-  },
-  {
-    id: 'body',
-    t: 'הגוף',
-    ic: '👂',
-    gr: [1, 3],
-    words: [
+      ['tomato', 'עגבנייה', '🍅'],
+      ['ice cream', 'גלידה', '🍦'],
       ['eye', 'עין', '👁️'],
       ['ear', 'אוזן', '👂'],
       ['nose', 'אף', '👃'],
@@ -46,7 +40,7 @@ const THEMES: { id: string; t: string; ic: string; gr: [number, number]; words: 
   },
   {
     id: 'clothes',
-    t: 'בגדים',
+    t: 'בגדים, בית וכיתה',
     ic: '👕',
     gr: [2, 4],
     words: [
@@ -60,14 +54,8 @@ const THEMES: { id: string; t: string; ic: string; gr: [number, number]; words: 
       ['pants', 'מכנסיים', '👖'],
       ['scarf', 'צעיף', '🧣'],
       ['glasses', 'משקפיים', '👓'],
-    ],
-  },
-  {
-    id: 'home',
-    t: 'בבית ובכיתה',
-    ic: '🎒',
-    gr: [2, 4],
-    words: [
+      ['gloves', 'כפפות', '🧤'],
+      ['boots', 'מגפיים', '👢'],
       ['bed', 'מיטה', '🛏️'],
       ['chair', 'כיסא', '🪑'],
       ['door', 'דלת', '🚪'],
@@ -99,6 +87,72 @@ const THEMES: { id: string; t: string; ic: string; gr: [number, number]; words: 
       ['cry', 'בוכה', '😢'],
       ['laugh', 'צוחק', '😂'],
       ['cook', 'מבשל', '🍳'],
+      ['climb', 'מטפס', '🧗'],
+      ['ride', 'רוכב', '🚴'],
+      ['walk', 'הולך', '🚶'],
+      ['think', 'חושב', '🤔'],
+    ],
+  },
+  {
+    id: 'family',
+    t: 'משפחה ואנשים',
+    ic: '👨‍👩‍👧',
+    gr: [2, 5],
+    words: [
+      ['mother', 'אימא', '👩'],
+      ['father', 'אבא', '👨'],
+      ['boy', 'ילד', '👦'],
+      ['girl', 'ילדה', '👧'],
+      ['baby', 'תינוק', '👶'],
+      ['grandmother', 'סבתא', '👵'],
+      ['grandfather', 'סבא', '👴'],
+      ['teacher', 'מורה', '👩‍🏫'],
+      ['doctor', 'רופאה', '👩‍⚕️'],
+      ['clown', 'ליצן', '🤡'],
+      ['king', 'מלך', '🤴'],
+      ['queen', 'מלכה', '👸'],
+    ],
+  },
+  {
+    id: 'city',
+    t: 'בעיר ובדרכים',
+    ic: '🏙️',
+    gr: [4, 5],
+    words: [
+      ['house', 'בית', '🏠'],
+      ['school', 'בית ספר', '🏫'],
+      ['hospital', 'בית חולים', '🏥'],
+      ['bank', 'בנק', '🏦'],
+      ['park', 'פארק', '🏞️'],
+      ['bridge', 'גשר', '🌉'],
+      ['bus', 'אוטובוס', '🚌'],
+      ['train', 'רכבת', '🚆'],
+      ['taxi', 'מונית', '🚕'],
+      ['plane', 'מטוס', '✈️'],
+      ['boat', 'סירה', '⛵'],
+      ['bicycle', 'אופניים', '🚲'],
+    ],
+  },
+  {
+    id: 'nature',
+    t: 'ים, ספארי ומזג אוויר',
+    ic: '🏖️',
+    gr: [4, 5],
+    words: [
+      ['beach', 'חוף', '🏖️'],
+      ['wave', 'גל', '🌊'],
+      ['shell', 'צדף', '🐚'],
+      ['crab', 'סרטן', '🦀'],
+      ['shark', 'כריש', '🦈'],
+      ['giraffe', 'ג׳ירפה', '🦒'],
+      ['zebra', 'זברה', '🦓'],
+      ['elephant', 'פיל', '🐘'],
+      ['monkey', 'קוף', '🐒'],
+      ['crocodile', 'תנין', '🐊'],
+      ['mountain', 'הר', '⛰️'],
+      ['rain', 'גשם', '🌧️'],
+      ['snow', 'שלג', '❄️'],
+      ['rainbow', 'קשת', '🌈'],
     ],
   },
 ];
@@ -115,7 +169,7 @@ const askWords =
         say: w[0],
         lang: 'en',
         html: '<div class="big">👂</div>',
-        opts: four.map((x) => ({ v: x[0], l: x[2], emo: 1 })),
+        opts: four.map((x) => ({ v: x[0], l: x[2], emo: 1, why: means(x) })),
         ans: w[0],
       };
     return {
@@ -123,7 +177,7 @@ const askWords =
         ? { q: 'איך אומרים באנגלית?' }
         : { q: `איך אומרים באנגלית: <b>${w[1]}</b>?`, say: `איך אומרים באנגלית ${w[1]}?` }),
       html: `<div class="big">${w[2]}</div>`,
-      opts: four.map((x) => ({ v: x[0], l: x[0], w: 1, en: 1 })),
+      opts: four.map((x) => ({ v: x[0], l: x[0], w: 1, en: 1, why: means(x) })),
       ans: w[0],
     };
   };

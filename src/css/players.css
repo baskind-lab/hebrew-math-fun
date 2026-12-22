@@ -5,10 +5,34 @@
   display: inline-block;
   vertical-align: middle;
 }
-.hsvg {
+.hpic {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+}
+.hpic > * {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
+}
+.hpic.alive img {
+  visibility: hidden;
+}
+/* an avatar: the hero in a slice of a log; hats and ears may stick out on top */
+.hbadge {
   display: block;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--bg) 87%, #b98a52 88% 90%, #dcb27a 91% 94%, #6b4226 95%);
+  box-shadow: inset 0 3px 8px rgba(60, 30, 5, 0.35);
+}
+.hbadge .hpic {
+  clip-path: inset(-20% 5% 5% round 0 0 50% 50%);
+}
+.hbadge .hpic > * {
+  scale: 1.22;
+  transform-origin: 50% 62%;
 }
 .stage {
   text-align: center;
@@ -22,8 +46,14 @@
   filter: drop-shadow(0 14px 14px rgba(60, 30, 140, 0.3));
 }
 .hname {
-  font-size: 1.6rem;
+  width: fit-content;
+  margin: 4px auto;
+  padding: 0 18px;
+  font-size: 1.5rem;
   font-weight: 800;
+  color: var(--ink);
+  background: var(--slip);
+  border-radius: 8px;
 }
 .heroes {
   display: grid;
@@ -32,7 +62,8 @@
   margin: 12px 0;
 }
 .heroes.who {
-  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(110px, 140px));
+  justify-content: center;
 }
 .heroes.who .hc {
   aspect-ratio: auto;
@@ -68,7 +99,7 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #e5dcff;
+  background: var(--paper-d);
 }
 .dots i.on {
   background: var(--purple);
@@ -96,35 +127,6 @@
   animation: popin 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
 }
 
-/* heroes: shading done in SVG, life done here */
-.hsvg .h-eyes,
-.hsvg .h-mouth,
-.hsvg .h-cape,
-.hsvg .h-ears,
-.hsvg .h-head,
-.hsvg .h-blink,
-.hsvg .h-all {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.hsvg.live .h-eyes {
-  animation: blink 5s infinite;
-}
-.hsvg.live .h-cape {
-  transform-origin: 50% 0;
-  animation: cape 2.2s ease-in-out infinite;
-}
-.hsvg.live .h-ears {
-  transform-origin: 50% 100%;
-  animation: ears 3s ease-in-out infinite;
-}
-.hsvg.live .h-blink {
-  animation: glow 1.4s ease-in-out infinite;
-}
-.hsvg.live .h-head {
-  transform-origin: 50% 90%;
-  animation: nod 3.6s ease-in-out infinite;
-}
 .reg h1 {
   font-size: clamp(1.35rem, 6.4vw, 2.4rem);
   line-height: 1.25;
@@ -170,34 +172,4 @@
   padding: 8px 6px;
   font: 800 1rem var(--fun);
   cursor: pointer;
-}
-@keyframes blink {
-  0%,
-  92%,
-  100% {
-    transform: scaleY(1);
-  }
-  95% {
-    transform: scaleY(0.1);
-  }
-}
-@keyframes cape {
-  50% {
-    transform: skewX(4deg) scaleX(1.04);
-  }
-}
-@keyframes ears {
-  50% {
-    transform: rotate(-4deg);
-  }
-}
-@keyframes glow {
-  50% {
-    opacity: 0.35;
-  }
-}
-@keyframes nod {
-  50% {
-    transform: rotate(3deg);
-  }
 }

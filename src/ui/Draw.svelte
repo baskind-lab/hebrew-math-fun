@@ -1,10 +1,11 @@
 <!-- Writing with the pencil: tracing, copying what the computer writes, or writing freely. The device checks, or the child does. -->
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { fontsReady, padSetup, readsAs, checkCopy, checkTrace, type Pad } from '../pencil.ts';
   import { G, correct, miss } from '../round.ts';
   import type { Question } from '../types.ts';
 
-  let { q }: { q: Question } = $props();
+  let { q, children }: { q: Question; children: Snippet } = $props();
   let pad: Pad | undefined,
     fb = $state(''),
     self = $state(false); // the child compares with the answer
@@ -62,6 +63,7 @@
     </button>
   {:else}{fb}{/if}
 </div>
+{@render children()}
 <div class="kbc">
   <button class="bs" data-clr onclick={clear}>🧽 נַקֵּה</button>
   <button class="hintb" data-undo onclick={() => pad?.undo()}>↩️ בַּטֵּל</button>

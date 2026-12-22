@@ -1,5 +1,5 @@
 /** A signed-up child for the tests, playing in the loaded app. */
-import { S } from '../../src/core.ts';
+import { S, enter } from '../../src/core.ts';
 import type { Player } from '../../src/types.ts';
 
 export function newPlayer(fields: Partial<Player> = {}): Player {
@@ -15,6 +15,6 @@ export function newPlayer(fields: Partial<Player> = {}): Player {
     ...fields,
   };
   S.players = [p];
-  S.cur = 0;
+  enter(p);
   return p;
 }

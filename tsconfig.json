@@ -13,7 +13,7 @@
     "isolatedModules": true,
     "moduleDetection": "force",
     "skipLibCheck": true,
-    "types": ["vite/client", "vite-plugin-pwa/client"]
+    "types": ["vite/client"]
   },
   "include": ["src", "tests/unit", "tools", "vite.config.ts"],
   "contentMappers": [

@@ -11,9 +11,11 @@ import { checkWord, textFiles, words } from '../../tools/nikud.ts';
 import type { Question } from '../../src/types.ts';
 
 await import('./quiet-app.ts');
-await (await import('../../src/knowledge.ts')).loadContent();
+const { BANK, loadContent } = await import('../../src/knowledge.ts');
+await loadContent();
 const { G_, STATEFUL, ask } = await import('../../src/games.ts');
-const { ABC, COLORS, NUMS, STORIES, TEXTS, VOCAB, WORDS } = await import('../../src/data.ts');
+const { ABC, COLORS, NUMS, TEXTS, VOCAB, WORDS } = await import('../../src/data.ts');
+const { STORIES } = await import('../../src/torah.ts');
 
 const RUNS = 50;
 /** Games that show misspelled or half words on purpose ("which is spelled right?", "which letter is missing?"). */
@@ -48,6 +50,9 @@ describe.each(Object.keys(G_))('questions: %s', (id) => {
   it('multiple choice always offers 4 answers', () => {
     for (const q of qs) if (q.opts) expect(q.opts.length, JSON.stringify(q)).toBe(4);
   });
+  it('every answer shows something', () => {
+    for (const q of qs) for (const o of q.opts ?? []) expect(String(o.h ?? o.l ?? '').trim(), q.q).not.toBe('');
+  });
   it('exactly one right answer, no repeated options', () => {
     for (const q of qs) {
       if (!q.opts) continue;
@@ -80,6 +85,13 @@ describe.each(Object.keys(G_))('questions: %s', (id) => {
       expect(notEnglish(en.join(' '))).toEqual([]);
     }
   });
+});
+
+it('a round of ten never runs out of questions: every story and question bank holds at least ten', () => {
+  const banks = Object.entries({ ...BANK, ...Object.fromEntries(Object.entries(STORIES).map(([k, x]) => [k, x.q])) });
+  expect(banks.length).toBeGreaterThan(30);
+  const texts = (b: readonly (readonly unknown[])[]) => new Set(b.map((x) => `${x[0]}${x[1]}${x[2]}`)).size;
+  expect(banks.filter(([, b]) => texts(b) < 10).map(([k, b]) => `${k}: ${texts(b)}`)).toEqual([]);
 });
 
 describe('word lists', () => {

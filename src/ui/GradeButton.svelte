@@ -2,6 +2,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { GRADES, grOf } from '../core.ts';
+  import { satchelArt } from '../art.ts';
   import { adultGate } from '../gate.ts';
   import { setGrade } from '../grades.ts';
   import type { Player } from '../types.ts';
@@ -18,10 +19,10 @@
   }
 </script>
 
-<button class="btn2 alt gradeb" id="grade" onclick={() => dlg!.showModal()}>🎒 {GRADES[gr]}</button>
+<button class="btn2 alt gradeb" id="grade" onclick={() => dlg!.showModal()}>{@html satchelArt} {GRADES[gr]}</button>
 <dialog class="flagd" bind:this={dlg}>
   <form method="dialog">
-    <h2>🎒 באיזו כיתה?</h2>
+    <h2>{@html satchelArt} באיזו כיתה?</h2>
     <p class="sub">הכיתה קובעת אילו נושאים מופיעים ומאיזו רמה מתחילים.</p>
     <GradePick cur={gr} {pick} />
     <button class="btn2 alt" value="">ביטול</button>

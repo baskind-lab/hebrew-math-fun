@@ -57,6 +57,25 @@ describe('a practice round', () => {
     const seen = Array.from({ length: 10 }, () => round.nextQuestion()).map((q) => `${q.q}|${q.html}|${q.ans}`);
     expect(new Set(seen).size).toBe(10);
   });
+  it('a question missed early comes back at the end of the round, answers in place, and not twice in a row', () => {
+    const asked: string[] = [];
+    for (let i = 0; i < 10; i++) {
+      const q = round.nextQuestion();
+      asked.push(`${q.q}|${q.html}|${q.ans}`);
+      expect(q.opts?.some((o) => o.v === q.ans) ?? true).toBe(true);
+      if (i === 2 || i === 8) round.miss();
+      round.correct();
+    }
+    expect(asked[7]).toBe(asked[2]);
+    expect(new Set(asked).size).toBe(9);
+  });
+  it('a hard round offers the learn page, a good one the way home', () => {
+    for (let i = 0; i < 10; i++) answer(1);
+    expect(endRound().learn).toBe('math-addsub');
+    round.start(math, topic, 'math');
+    for (let i = 0; i < 10; i++) answer();
+    expect(endRound().learn).toBeUndefined();
+  });
   it('the end is written down once: history, a squishy, coins for the task', () => {
     for (let i = 0; i < 10; i++) answer(i < 3 ? 1 : 0);
     expect(endRound()).toMatchObject({ back: 'math', score: '⭐ 7 מתוך 10', msg: 'כל הכבוד! 👏' });

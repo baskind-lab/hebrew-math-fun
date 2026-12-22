@@ -5,7 +5,6 @@ import type { Player } from './types.ts';
 /* ---------------- saved data (localStorage) ---------------- */
 interface Store {
   players: Player[];
-  cur: number;
   mute?: boolean;
   /** text size for the whole site (1 = normal) */
   zoom?: number;
@@ -16,7 +15,7 @@ interface Store {
 }
 export type A11y = 'contrast' | 'still' | 'links' | 'font' | 'slow';
 
-function load<T>(key: string, fallback: T): T {
+export function load<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
     return raw ? (JSON.parse(raw) as T) : fallback;
@@ -24,7 +23,7 @@ function load<T>(key: string, fallback: T): T {
     return fallback;
   }
 }
-function store(key: string, value: unknown): boolean {
+export function store(key: string, value: unknown): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(value));
     return true;
@@ -33,7 +32,8 @@ function store(key: string, value: unknown): boolean {
   }
 }
 
-export const S: Store = load('hmf1', { players: [], cur: -1 });
+export const S: Store = load('hmf1', { players: [] });
+delete (S as Store & { cur?: number }).cur; // older versions stayed signed in
 // Players saved by older versions may miss newer fields.
 for (const p of S.players) {
   p.hist ??= [];
@@ -45,35 +45,114 @@ for (const p of S.players) {
   delete old.stars;
   delete old.album;
 }
+/** Topics that were joined into others: what a child earned in the old one counts in the new one. */
+const JOINED: Record<string, string> = {
+  'eng-wbody': 'eng-wfood',
+  'eng-whome': 'eng-wclothes',
+  'mol-home': 'mol-fam',
+  'math-symm': 'math-vol',
+};
+for (const p of S.players) {
+  for (const [was, now] of Object.entries(JOINED)) {
+    if (p.lv?.[was]) {
+      p.lv[now] = Math.max(p.lv[now] ?? 1, p.lv[was]);
+      delete p.lv[was];
+    }
+    if (p.focus === was) p.focus = now;
+  }
+  for (const h of p.hist)
+    [h.sub, h.tp] = (JOINED[`${h.sub}-${h.tp}`] ?? `${h.sub}-${h.tp}`).split('-') as [string, string];
+}
 /** Recently asked questions, so the same one does not come back too soon. */
 export let RECENT: string[] = load('hmf_recent', []);
 
-export const save = () => void store('hmf1', S);
+let warned = false;
+export function save() {
+  if (store('hmf1', S) || warned) return;
+  warned = true;
+  toast('⚠️ אין מקום לשמור את ההתקדמות במכשיר');
+}
+/** Asks the browser to keep the saved data even when the phone runs out of space. */
+export const keepData = () => void navigator.storage?.persist?.().catch(() => {});
 export function saveRecent() {
   RECENT = RECENT.slice(-400);
   store('hmf_recent', RECENT);
 }
-export const me = (): Player | undefined => S.players[S.cur];
-/** Bedtime: dim, no sound effects, no motion. */
-const evening = () => today(new Date().getHours() < 6 ? 1 : 0);
-export const isQuiet = (): boolean => {
-  const h = new Date().getHours();
-  return S.quiet?.d === evening() ? S.quiet.on : h >= 19 || h < 6;
-};
-/** Choose bedtime for this evening (or just apply the current state). */
+
+/* ---------------- who plays now ---------------- */
+/** Signed in for this visit only: closing the site, or this long without a touch, signs out – so siblings do not play as each other. */
+const IDLE = 15 * 60_000;
+const VISIT = 'hmf_in';
+let current: Player | undefined, // a player from the list, or a guest: a visitor who is never saved
+  touched = Date.now();
+/** Kept in the tab's own storage, so a refresh (or a new version) does not sign out. */
+function keepVisit() {
+  const i = S.players.indexOf(current!);
+  try {
+    if (i < 0) sessionStorage.removeItem(VISIT);
+    else sessionStorage.setItem(VISIT, `${i} ${touched}`);
+  } catch {} // storage blocked: signed in until the page closes
+}
+const away = () => Date.now() - touched > IDLE;
+try {
+  const [i, t] = (sessionStorage.getItem(VISIT) ?? '-1 0').split(' ').map(Number);
+  touched = t!;
+  if (!away()) current = S.players[i!];
+} catch {}
+touched = Date.now();
+
+export const me = (): Player | undefined => current;
+/** This player plays now; without one, the site asks who it is again. */
+export function enter(p?: Player) {
+  current = p;
+  touched = Date.now();
+  keepVisit();
+}
+/** Signs out whoever has gone, and calls `gone`. */
+export function watchIdle(gone: () => void) {
+  const check = () => {
+    if (!current || !away()) return;
+    enter();
+    gone();
+  };
+  for (const e of ['pointerdown', 'keydown'])
+    addEventListener(
+      e,
+      () => {
+        check(); // the phone slept: this touch may be another child's
+        touched = Date.now();
+      },
+      { capture: true, passive: true },
+    );
+  addEventListener('pagehide', keepVisit);
+  addEventListener('visibilitychange', () => (document.hidden ? keepVisit() : check()));
+  setInterval(check, 30_000);
+}
+
+/** The light is out: dim, no sound effects, no motion. By itself from 19:00 to 6:00, or with the lamp (ui/Lamp.svelte). */
+const isNight = () => new Date().getHours() >= 19 || new Date().getHours() < 6;
+/** This day or this night: what the lamp was told by day does not count for the night. */
+const watch = () => (isNight() ? 'night ' : 'day ') + today(new Date().getHours() < 6 ? 1 : 0);
+export const isQuiet = (): boolean => (S.quiet?.d === watch() ? S.quiet.on : isNight());
+/** Put the light out or on until the day or the night ends (or just apply the current state). */
 export function setQuiet(on?: boolean) {
-  if (on != null) S.quiet = { on, d: evening() };
+  if (on != null) S.quiet = { on, d: watch() };
   document.documentElement.classList.toggle('quiet', isQuiet());
 }
 export const isMuted = (): boolean => !!S.mute || isQuiet();
 /** Timed games run twice as long with the "more time" setting. */
 export const slowX = () => (S.a11y?.slow ? 2 : 1);
-/** No moving effects: the "stop animations" setting or the device's reduce-motion setting. */
-export const still = () => !!S.a11y?.still || isQuiet() || matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Nothing may move: the "stop animations" setting or the device's reduce-motion setting. */
+const frozen = () => !!S.a11y?.still || matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** No moving effects: also when the light is out (only the fire burns on). */
+export const still = () => frozen() || isQuiet();
 /** Apply the saved text size (the whole page scales, layout included). */
 export function applyZoom(z = S.zoom ?? 1) {
   S.zoom = z;
   document.documentElement.style.zoom = String(z);
+  // the top bar keeps to what matters, also when the browser's own text is large
+  const text = (z * parseFloat(getComputedStyle(document.documentElement).fontSize)) / 16;
+  document.documentElement.classList.toggle('tight', innerWidth / text < 345);
 }
 
 /* ---------------- grades ---------------- */
@@ -90,12 +169,18 @@ export function grade(p: Player, sub?: string): number | null {
 /* ---------------- sounds ---------------- */
 let ac: AudioContext | undefined;
 type Note = [freq: number, dur: number, type?: OscillatorType];
-/** Play a short melody of synthesized notes (silent when muted). */
-export function tone(seq: Note[]) {
+/** Make a sound (silent when muted, and on a device without audio). */
+export function play(sound: (ac: AudioContext) => void) {
   if (isMuted()) return;
   try {
     ac ??= new AudioContext();
     if (ac.state === 'suspended') void ac.resume();
+    sound(ac);
+  } catch {}
+}
+/** Play a short melody of synthesized notes. */
+export const tone = (seq: Note[]) =>
+  play((ac) => {
     let t = ac.currentTime;
     for (const [f, d, type] of seq) {
       const o = ac.createOscillator();
@@ -109,10 +194,7 @@ export function tone(seq: Note[]) {
       o.stop(t + d);
       t += d * 0.85;
     }
-  } catch {
-    /* no audio on this device */
-  }
-}
+  });
 
 /** Visual effects for right / wrong / win; fx.ts registers them (keeps core free of upward imports). */
 type Fx = Record<'ok' | 'no' | 'win', () => void>;
@@ -210,10 +292,15 @@ export const GRADES = ['טרום חובה', 'גן חובה', 'כיתה א׳', '�
 export const grOf = (p = me()): number => p?.gr ?? 3;
 
 /* ---------------- adaptive level (1.00 – 10.99 per topic and game) ---------------- */
-const MAX_LV = 10;
+export const MAX_LV = 10;
 /** Older children start a new topic a few levels up. */
 const START = [1, 1, 1, 1, 3, 5];
 export const lvGet = (key: string): number => me()?.lv?.[key] || START[grOf()]!;
+/** A parent sets the level by hand: one step up or down. */
+export function lvStep(p: Player, key: string, by: 1 | -1) {
+  (p.lv ??= {})[key] = Math.max(1, Math.min(MAX_LV, Math.floor(lvGet(key)) + by));
+  save();
+}
 /** Level to play now: the fraction is the chance of the next level up. */
 export const lvPick = (x: number): number =>
   Math.min(MAX_LV, Math.floor(x) + (Math.random() < x - Math.floor(x) ? 1 : 0));

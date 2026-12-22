@@ -65,7 +65,7 @@ export const ARC: Record<string, ArcadeGame> = {
     gens: (t) => spGens(t),
   },
 };
-const SP_NO = ['write', 'comp', 'mPay', 'pencil', 'kwrite', 'kscript', 'sentence', 'story'],
+const SP_NO = ['write', 'dictate', 'comp', 'mPay', 'pencil', 'kwrite', 'kscript', 'sentence', 'story'],
   BAL_OK = ['add', 'sub', 'carry', 'mul', 'ten'];
 /** Generators that fit a fast game (no writing, paying or long stories). */
 const spGens = (t: Topic) => t.g.filter((g) => !SP_NO.includes(g));

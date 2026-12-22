@@ -2,7 +2,7 @@
 import type { QGen, QOption, Topic, TopicsBy } from './types.ts';
 import { esc, one, pick, shuffle } from './util.ts';
 import * as data from './data.ts';
-import { G_ } from './games.ts';
+import { G_, means } from './games.ts';
 import { GL } from './progress.ts';
 import { NUMW, SHAPES, shapeOpt, tip } from './young.ts';
 
@@ -13,7 +13,7 @@ interface Item {
   o: QOption;
   pic: string;
 }
-const dot = (c: string) => `<span class="dot" style="background:${c}"></span>`;
+const dot = (c: string) => `<span class="dot" style="--c:${c}"></span>`;
 const COL: Item[] = data.COLORS.map(([en, he, c]) => ({
   en,
   he,
@@ -48,7 +48,7 @@ const hear =
       say: en ? c.en : c.he,
       lang: en ? 'en' : 'he',
       html: '<div class="big">👂</div>',
-      opts: shuffle(O).map((x) => x.o),
+      opts: shuffle(O).map((x) => ({ ...x.o, why: `זה ${en ? means([x.en, x.he]) : x.he}` })),
       ans: c.en,
     };
   };
@@ -62,7 +62,9 @@ const sayIt =
       q: en ? 'איך אומרים באנגלית?' : 'מה זה?',
       html: c.pic,
       talk: en ? 'en' : 'he',
-      opts: shuffle(O).map((x) => (en ? { v: x.en, l: x.en, w: 1, en: 1 } : { v: x.en, l: x.he, w: 1 })),
+      opts: shuffle(O).map((x) =>
+        en ? { v: x.en, l: x.en, w: 1, en: 1, why: means([x.en, x.he]) } : { v: x.en, l: x.he, w: 1 },
+      ),
       ans: c.en,
     };
   };
@@ -106,7 +108,7 @@ const kpaint: QGen = () => {
   const svg = `<svg class="paint" viewBox="0 0 120 100" role="img" aria-label="ציור">${parts
     .map(
       ([, d], k) =>
-        `<g class="${k === i ? 'ptarget' : ''}" fill="${paint.fills[k] ?? '#fffdf6'}" stroke="#2e1a0b" stroke-width="1.6">${d}</g>`,
+        `<g class="${k === i ? 'ptarget' : paint.fills[k] ? 'done' : ''}" fill="${paint.fills[k] ?? '#fffdf6'}" stroke="#2e1a0b" stroke-width="1.6">${d}</g>`,
     )
     .join('')}</svg>`;
   paint.fills[i] = c[2]; // the next question shows this part painted
@@ -157,7 +159,7 @@ const hebTopics: Topic[] = [
     ic: '👂',
     d: 'צבעים, חיות, פירות ומספרים',
     gr: KG,
-    g: ['kcolHe', 'khearHe', 'kcolEn', 'khearEn'],
+    g: ['kcolHe', 'khearHe'],
     pairs: colPairs(false),
     learn: tip('לוחצים על תמונה ושומעים את השם שלה.', cards(false, [COL, ANIMALS, FRUIT])),
   },

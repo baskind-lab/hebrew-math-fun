@@ -9,6 +9,7 @@ import { G_, spk } from './games.ts';
 import { GL } from './progress.ts';
 import { tip } from './young.ts';
 import { canTalk } from './talk.ts';
+import { byFives, oneByOne } from './steps.ts';
 
 const four = (ans: string, wrong: readonly string[], extra: Partial<QOption> = {}): QOption[] =>
   shuffle([ans, ...pick(wrong, 3)]).map((v) => ({ v, l: v, w: 1, ...extra }));
@@ -79,11 +80,25 @@ const frame = (a: number, b = 0) =>
 const kten: QGen = (l) => {
   if (l === 1) {
     const n = rnd(1, 10);
-    return { q: 'כמה נקודות יש במסגרת?', say: 'כמה נקודות יש במסגרת?', html: frame(n), opts: numOpts(n, 4, 1), ans: n };
+    return {
+      q: 'כמה נקודות יש במסגרת?',
+      say: 'כמה נקודות יש במסגרת?',
+      html: frame(n),
+      opts: numOpts(n, 4, 1),
+      ans: n,
+      how: ['שורה מלאה היא 5. סופרים ממנה והלאה.', byFives(n)],
+    };
   }
   if (l === 2) {
     const n = rnd(1, 9);
-    return { q: 'כמה חסר עד 10?', say: 'כמה חסר עד עשר?', html: frame(n), opts: numOpts(10 - n, 4, 1), ans: 10 - n };
+    return {
+      q: 'כמה חסר עד 10?',
+      say: 'כמה חסר עד עשר?',
+      html: frame(n),
+      opts: numOpts(10 - n, 4, 1),
+      ans: 10 - n,
+      how: ['במסגרת יש 10 מקומות. סופרים רק את הריקים.', oneByOne(10 - n)],
+    };
   }
   const a = rnd(1, 7),
     b = rnd(1, 10 - a);
@@ -93,6 +108,7 @@ const kten: QGen = (l) => {
     html: frame(a, b),
     opts: numOpts(a + b, 4, 1),
     ans: a + b,
+    how: ['סופרים את כל הנקודות, אדומות וכחולות.', oneByOne(a + b)],
   };
 };
 
@@ -180,7 +196,11 @@ const compx: QGen = () => {
 /** Four pictures to choose from: the word's own, and three others from its list. */
 const picOpts = (list: readonly (readonly [word: string, pic: string])[], word: string): QOption[] => {
   const own = list.find((x) => x[0] === word)!;
-  return shuffle([own, ...others(list, own)]).map(([v, p]) => ({ v, h: `<span class="big">${p}</span>` }));
+  return shuffle([own, ...others(list, own)]).map(([v, p]) => ({
+    v,
+    h: `<span class="big">${p}</span>`,
+    why: `${p} = ${v}`,
+  }));
 };
 
 /* ---------- English phonics ---------- */
@@ -208,6 +228,11 @@ const CVC: [word: string, pic: string][] = [
   ['box', '📦'],
   ['cup', '☕'],
   ['net', '🥅'],
+  ['pen', '🖊️'],
+  ['bat', '🦇'],
+  ['pot', '🍲'],
+  ['leg', '🦵'],
+  ['bug', '🐛'],
 ];
 const ephon: QGen = (l) => {
   if (l === 1) {
@@ -254,6 +279,10 @@ const SAYW: [word: string, pic: string][] = [
   ['duck', '🦆'],
   ['egg', '🥚'],
   ['house', '🏠'],
+  ['bird', '🐦'],
+  ['milk', '🥛'],
+  ['shoe', '👟'],
+  ['cake', '🍰'],
 ];
 const PAIRS: [words: string, pic: string][] = [
   ['red apple', '🍎'],
@@ -264,6 +293,12 @@ const PAIRS: [words: string, pic: string][] = [
   ['blue car', '🚙'],
   ['white egg', '🥚'],
   ['brown bear', '🐻'],
+  ['pink pig', '🐷'],
+  ['orange fox', '🦊'],
+  ['green tree', '🌳'],
+  ['red heart', '❤️'],
+  ['big elephant', '🐘'],
+  ['small mouse', '🐭'],
 ];
 const esay: QGen = (l) => {
   const list = l === 1 ? CVC : l === 2 ? SAYW : PAIRS,
@@ -301,7 +336,7 @@ export const TOPICS: TopicsBy = {
     {
       id: 'ksyl',
       t: 'קוראים הברות',
-      ic: '🔤',
+      ic: '🎵',
       d: 'בָּ, בִּי, בּוּ – ואז מילים',
       gr: [1, 2],
       g: ['ksyl'],

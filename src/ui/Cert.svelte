@@ -24,7 +24,9 @@
     {#if w.subs.length}<p>במקצועות: {w.subs.join(', ')}</p>{/if}
     <p>🏅 {got} מדבקות • 🔥 שיא של {p.streak?.best ?? 0} ימים ברצף</p>
     <p class="cdate">{new Date().toLocaleDateString('he-IL')}</p>
-    <div class="cseal" aria-hidden="true">🏆</div>
+    <div class="cseal" aria-hidden="true">
+      <svg viewBox="0 0 60 60"><path d="M30 6L37 23L55 24L41 36L46 54L30 44L14 54L19 36L5 24L23 23Z" /></svg>
+    </div>
   </div>
   <p class="center noprint"><button class="btn2" onclick={() => print()}>🖨️ הדפסה</button></p>
 </div>

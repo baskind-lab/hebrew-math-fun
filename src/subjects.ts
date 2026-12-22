@@ -13,6 +13,7 @@ import { logicTopics } from './logic.ts';
 import { TOPICS as young } from './young.ts';
 import { TOPICS as hear } from './hear.ts';
 import { TOPICS as reading } from './reading.ts';
+import { TOPICS as spelling } from './spelling.ts';
 import { TOPICS as pencil } from './pencil.ts';
 import { TOPICS as extra } from './extra.ts';
 import { TOPICS as quick } from './quick.ts';
@@ -23,23 +24,25 @@ import { TOPICS as upper } from './upper.ts';
 import { TOPICS as ilmap } from './israel-map.ts';
 import { TOPICS as engWords } from './eng-words.ts';
 import { TOPICS as torah } from './torah.ts';
+import { TOPICS as grammar } from './grammar.ts';
+import { TOPICS as mathMore } from './math-more.ts';
 import { TOPICS as books } from './books.ts';
 
 /** Each subject: its look, and its topics by importance (kindergarten to grade 4; each child sees only its stage's part). */
 const TOC: [Omit<Subject, 'topics'>, order: string][] = [
   [
     { id: 'math', t: 'מתמטיקה', ic: '🔢', c: '#3fa7ff' },
-    'kcount kmore kten kadd kshape addsub numbers quick mul story shapes meas frac big muldiv divr unknown mul2 frac2 dec area units word2 angles data vol prime symm gem',
+    'kcount kmore kten kadd kshape where addsub numbers balance quick mul story shapes meas frac big muldiv divr unknown mul2 frac2 dec neg area units word2 angles data cubes vol prime gem',
   ],
   [{ id: 'time', t: 'זמן', ic: '⏰', c: '#0ea5e9' }, 'clock cal'],
   [{ id: 'fin', t: 'חינוך פיננסי', ic: '💰', c: '#eab308' }, 'money smart'],
   [
     { id: 'heb', t: 'שפה', ic: '📝', c: '#ff6fae' },
-    'letters ksound ksyl kwrite khear ksay kpaint comp write kscript dict sentence gram pos make compx roots plain',
+    'letters ksound ksyl kwrite khear ksay kpaint comp write kscript dict sentence gram verbs howmany pos make link compx roots plain',
   ],
   [
     { id: 'eng', t: 'אנגלית', ic: '🔠', c: '#22c55e' },
-    'abc khear vocab colors wfood wbody wclothes whome wverbs esay ephon esent',
+    'abc khear vocab colors wfood wfamily wclothes wverbs wcity wnature esay ephon esent',
   ],
   [
     { id: 'tanakh', t: 'תורה', ic: '📜', c: '#f59e0b' },
@@ -47,11 +50,11 @@ const TOC: [Omit<Subject, 'topics'>, order: string][] = [
   ],
   [
     { id: 'sci', t: 'מדע', ic: '🔬', c: '#14b8a6' },
-    'kani kbody kweather kfood ani plant body life water mat sky env sys adapt matmix energy elec space',
+    'kani kbody kweather kfood ani plant body eat grow life water mat sky env sys adapt matmix energy elec space',
   ],
   [
     { id: 'mol', t: 'מולדת', ic: '🗺️', c: '#ef4444' },
-    'kfam khelp kroad khol isr ilmap map hol fam road home class regions state town water2',
+    'kfam khelp kroad khol isr ilmap map hol fam road class regions state town water2 past gov people',
   ],
   [{ id: 'logic', t: 'חשיבה', ic: '🧠', c: '#8b5cf6' }, 'odd pattern sym sudoku'],
 ];
@@ -59,6 +62,7 @@ const TOC: [Omit<Subject, 'topics'>, order: string][] = [
 /** Every module's topics, by subject. */
 const POOL: TopicsBy[] = [
   base,
+  spelling,
   grade2(G_),
   { sci: SCIENCE.map((k) => kTopic('sci', k, G_)), mol: HOMELAND.map((k) => kTopic('mol', k, G_)) },
   { logic: logicTopics(G_) },
@@ -75,7 +79,12 @@ const POOL: TopicsBy[] = [
   ilmap,
   engWords,
   torah,
+  mathMore,
+  grammar,
 ];
+
+/** Subjects shown as a card on another's board. Time has no card: the cuckoo clock on the home wall opens it. */
+export const PART_OF: Record<string, string> = { fin: 'math', logic: 'math' };
 
 /** Put a subject's topics in the order of its list; a topic missing from the list, or listed twice, stops the build. */
 function ordered(id: string, order: string): Topic[] {
@@ -97,21 +106,14 @@ export const SUBJECTS: Subject[] = TOC.map(([s, order]) => {
   return {
     ...s,
     topics: [
-      // mixed practice first: every question drawn from the subject's topics (for the child's stage, see round.ts)
-      {
-        id: 'mix',
-        t: 'הכול מעורבב',
-        ic: '🎲',
-        d: 'שאלות מכל הנושאים בהגרלה',
-        mix: true,
-        g: [...new Set(topics.flatMap((t) => t.g))],
-      },
       ...topics,
+      // a board inside another has one round of all its topics (for the child's stage, see round.ts)
+      ...(s.id in PART_OF
+        ? [{ id: 'mix', t: 'הכול מעורבב', ic: '🎲', mix: true, g: [...new Set(topics.flatMap((t) => t.g))] }]
+        : []),
       // practice by schoolbook: reached from the book list, not shown on the board
       ...(books[s.id] ?? []),
     ],
   };
 });
 export const SUB: Record<string, Subject> = Object.fromEntries(SUBJECTS.map((s) => [s.id, s]));
-/** Subjects shown as a card on another's board. Time has no card: the cuckoo clock on the home wall opens it. */
-export const PART_OF: Record<string, string> = { fin: 'math', logic: 'math' };

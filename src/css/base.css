@@ -7,15 +7,24 @@ html,
 body {
   margin: 0;
   min-height: 100%;
+}
+html {
   overflow-x: hidden;
 }
 body {
-  font-family: 'Rubik Variable', 'Noto Sans Hebrew Variable', system-ui, sans-serif;
+  overflow-x: clip; /* the beam and the roof are wider than the page: it must not slide sideways */
+  font-family: Pics, 'Rubik Variable', 'Noto Sans Hebrew Variable', system-ui, sans-serif;
   color: var(--ink);
   background: #5a361b;
   min-height: 100dvh;
+  /* on a short screen the shelf stands at the bottom */
+  display: flex;
+  flex-direction: column;
 }
 #app {
+  flex: 1 0 auto;
+  box-sizing: border-box;
+  width: 100%;
   max-width: 1100px;
   margin: 0 auto;
   padding: 12px 14px 40px;
@@ -47,7 +56,7 @@ a {
 .en {
   direction: ltr;
   unicode-bidi: isolate;
-  font-family: 'Rubik Variable', sans-serif;
+  font-family: Pics, 'Rubik Variable', sans-serif;
 }
 .eq {
   direction: ltr;
@@ -66,20 +75,13 @@ h2 {
 }
 .bar i {
   display: block;
-  height: 100%;
-  width: 0;
-  animation: stripes 1s linear infinite;
   position: relative;
+  width: 0;
+  height: 100%;
   min-width: 22px;
-  background:
-    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.3) 0 10px, transparent 10px 20px),
-    linear-gradient(270deg, #ff5c8a, #ffb347, #ffe14d, #4ade80, #38bdf8, #a78bfa) !important;
-  background-size:
-    28px 28px,
-    100% 100% !important;
-  transition: width 0.5s var(--spring) !important;
   border-radius: 99px;
   background: var(--grain-h), linear-gradient(180deg, #8fc068, #4f7d3a);
+  transition: width 0.5s var(--spring);
 }
 .q {
   font-size: clamp(1.3rem, 4.6vw, 1.9rem);
@@ -117,18 +119,10 @@ h2 {
   border-radius: 8px;
   overflow: hidden;
   background: var(--card);
-  box-shadow:
-    0 0 0 5px var(--walnut),
-    0 0 0 7px var(--walnut-d),
-    0 10px 18px rgba(0, 0, 0, 0.45);
-}
-.board > svg {
-  display: block;
-  width: 100%;
-  height: 100%;
+  box-shadow: var(--frame);
 }
 .kb.nik button {
-  background: #fde68a;
+  --key: #f3d98f;
   font-size: 1.9rem;
 }
 .tip {
@@ -140,15 +134,17 @@ h2 {
 .dotgrid div {
   display: flex;
   gap: 6px;
-  background: #eef6ff;
-  border-radius: 12px;
   padding: 6px;
+  background: var(--slip);
+  border-radius: 6px;
 }
 .wcard span {
   font-size: 2.6rem;
 }
 .wcard small {
+  max-width: 100%;
   font-size: 0.95rem;
+  overflow-wrap: anywhere;
 }
 .wl span,
 .story > span {
@@ -171,32 +167,22 @@ h2 {
 .x {
   background: none;
   font-size: 0.95rem;
-  opacity: 0.65;
-  padding: 2px 6px;
+  opacity: 0.75;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 2px 8px;
 }
 input[type='text'] {
   font-family: inherit;
   font-size: 1.3rem;
   padding: 10px 14px;
-  border-radius: 14px;
-  border: 3px solid #d8d0f5;
   width: min(260px, 80%);
   text-align: center;
-}
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 1.1rem;
-}
-th,
-td {
-  padding: 9px 4px;
-  text-align: center;
-  border-bottom: 2px solid #f0eaff;
-}
-th {
-  font-size: 0.85rem;
-  opacity: 0.65;
+  border: 0;
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--slip);
+  box-shadow: var(--slot);
 }
 .hint {
   font-size: 0.9rem;
@@ -210,8 +196,46 @@ th {
   overflow: hidden;
   --paint: var(--p-red);
 }
-.squish {
-  animation: squish 0.55s ease;
+/* not coloured yet */
+.pale {
+  filter: grayscale(1) brightness(1.15) contrast(0.8);
+}
+/* a squishy is soft: it stays flat under the finger, then wobbles back; pressed too much, it bursts */
+:is(button.sqwrap, .mineg button) svg {
+  scale: var(--swell, 1);
+  transition:
+    scale 0.2s,
+    transform 0.09s ease-out;
+}
+:is(button.sqwrap, .mineg button):active svg {
+  animation: none;
+  transform: scale(1.24, 0.6);
+}
+.squish svg {
+  animation: squish 0.8s ease-out;
+}
+.full {
+  position: relative;
+}
+.full::before {
+  content: '⚠️ זהירות!';
+  position: absolute;
+  inset: -8px auto auto 50%;
+  z-index: 3;
+  translate: -50%;
+  padding: 0 6px;
+  font: 800 0.8rem/1.6 var(--fun);
+  white-space: nowrap;
+  color: #fff;
+  background: #a3261b;
+  border: 2px solid #ffe08a;
+  border-radius: 8px;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+.burst svg {
+  visibility: hidden;
+  animation: burst 0.22s ease-out;
 }
 .popin {
   animation: pop 0.4s;
@@ -278,15 +302,13 @@ textarea {
   width: 100%;
   font-family: var(--nk);
   font-size: 1.3rem;
-  border: 3px solid #d8d0f5;
-  border-radius: 14px;
   padding: 10px;
-  margin: 8px 0;
-}
-.wt input {
-  width: 100%;
-  font-size: 1.15rem;
-  padding: 6px 8px;
+  margin: 14px 0 8px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--slip);
+  box-shadow: var(--slot);
 }
 .lsec h2 {
   margin: 4px 0 8px;
@@ -301,25 +323,18 @@ textarea {
   transform: scale(1.08);
 }
 
-/* glass panels and cards */
 .panel {
   margin-bottom: 14px;
   padding: 18px;
   border-radius: 6px;
 }
 
-/* chunky 3D glossy buttons */
+/* buttons sink when pressed */
 .opt,
 .btn2,
 .kp button,
 .wtile {
   position: relative;
-  background-image: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.6) 0%,
-    rgba(255, 255, 255, 0.12) 48%,
-    rgba(0, 0, 0, 0.05) 100%
-  );
   transition:
     transform 0.08s,
     box-shadow 0.08s,
@@ -369,7 +384,7 @@ h1 {
 }
 @media (max-width: 520px) {
   #app {
-    padding: 8px 10px 110px;
+    padding: 12px 10px 24px;
   }
   .panel {
     padding: 12px;
@@ -381,15 +396,15 @@ h1 {
 :root {
   /* the cabin's paints (the names stay, the colours are warm and natural) */
   --purple: #8a4b6e;
-  --green: #4f7d3a;
-  --red: #a8442f;
-  --nk: 'Noto Sans Hebrew Variable', 'Rubik Variable', sans-serif;
+  --green: #35792a;
+  --red: #b93a26;
+  --nk: Pics, 'Noto Sans Hebrew Variable', 'Rubik Variable', sans-serif;
   --ink: #3a2414;
   --brand: #a8442f;
   --pink: #b85c50;
   --press: 5px;
   /* rounded, friendly display font (has full nikud support); text stays Rubik/Noto */
-  --fun: 'Fredoka Variable', 'Rubik Variable', 'Noto Sans Hebrew Variable', sans-serif;
+  --fun: Pics, 'Fredoka Variable', 'Rubik Variable', 'Noto Sans Hebrew Variable', sans-serif;
   --spring: cubic-bezier(0.3, 1.6, 0.5, 1);
   --paper: #f6ead0;
   --card: #fbf3df;
@@ -397,23 +412,32 @@ h1 {
   --ink-2: #553519;
   --walnut: #5a3519;
   --walnut-d: #2e1a0b;
-  --p-red: #a8442f;
-  --p-plum: #7f4f82;
-  /* real oak grain (a CC0 Poly Haven veneer photo, kept as a see-through overlay) along and across the board; paper fibre from SVG noise */
+  --p-red: #b93a26;
+  --p-plum: #84459a;
+  /* photographed materials (CC0, Poly Haven). See-through, to lay over any paint: oak grain along and across a board, old paper, chipped paint */
   --grain-h: url('../tex/grain.webp');
   --grain-v: url('../tex/grain-v.webp');
-  --fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' seed='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .3 0 0 0 0 .12 0 0 0 .5 -.12'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23p)'/%3E%3C/svg%3E");
+  --peel: url('../tex/peel.webp');
+  /* a slice of a log in its bark */
+  --slice: url('../tex/slice.webp') center / 100% 100%;
+  --walnut-h: url('../tex/walnut.webp');
+  --fibre: url('../tex/paper.webp') 0 0 / 400px;
   --nails:
     radial-gradient(circle 3.5px at 50% 50%, #e2e2e6, #55555c 55%, #1c1c20 75%, transparent 80%) left 8px center / 9px
       9px no-repeat,
     radial-gradient(circle 3.5px at 50% 50%, #e2e2e6, #55555c 55%, #1c1c20 75%, transparent 80%) right 8px center / 9px
       9px no-repeat;
-  --thatch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='30'%3E%3Crect width='160' height='6' fill='%235e3d14'/%3E%3Cpath d='M35.7 0q-0.7 7.6 -1.5 15.2' stroke='%23d4a94a' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M-0.7 0q-1.5 11.3 -2.9 22.6' stroke='%23f6e3a1' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M159.3 0q-1.5 11.3 -2.9 22.6' stroke='%23f6e3a1' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M83.4 0q2.0 9.7 3.9 19.4' stroke='%23f6e3a1' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M32.0 0q2.3 14.4 4.6 28.8' stroke='%23f6e3a1' stroke-width='1.3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M41.7 0q-1.5 8.1 -2.9 16.2' stroke='%23f6e3a1' stroke-width='1.9' stroke-linecap='round' fill='none'/%3E%3Cpath d='M139.6 0q-2.9 14.0 -5.8 28.0' stroke='%239c7028' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M61.2 0q-1.8 8.8 -3.5 17.6' stroke='%23b98a35' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M153.0 0q0.3 13.9 0.7 27.8' stroke='%23b98a35' stroke-width='1.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M45.0 0q-1.3 12.6 -2.6 25.1' stroke='%23f6e3a1' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M65.5 0q-0.5 11.7 -1.0 23.4' stroke='%23d4a94a' stroke-width='1.3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M39.6 0q-2.9 13.3 -5.9 26.7' stroke='%23f2d98a' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M43.1 0q-0.2 11.2 -0.4 22.3' stroke='%23b98a35' stroke-width='1.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M109.2 0q2.9 7.3 5.8 14.6' stroke='%23c99a3f' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M42.4 0q1.7 9.7 3.5 19.4' stroke='%23b98a35' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M29.4 0q2.4 9.4 4.8 18.8' stroke='%23c99a3f' stroke-width='1.3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M124.5 0q-1.8 11.8 -3.7 23.7' stroke='%23b98a35' stroke-width='2.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M44.9 0q-1.0 7.0 -2.0 13.9' stroke='%23e8c46a' stroke-width='2.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M156.4 0q3.2 12.8 6.4 25.6' stroke='%23e8c46a' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M-3.6 0q3.2 12.8 6.4 25.6' stroke='%23e8c46a' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M50.0 0q1.1 8.0 2.1 16.0' stroke='%23f6e3a1' stroke-width='2.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M100.2 0q-1.4 13.5 -2.9 27.0' stroke='%23d4a94a' stroke-width='2.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M45.1 0q0.7 8.8 1.4 17.6' stroke='%23d4a94a' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M-2.4 0q-2.3 7.1 -4.6 14.2' stroke='%23f6e3a1' stroke-width='2.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M157.6 0q-2.3 7.1 -4.6 14.2' stroke='%23f6e3a1' stroke-width='2.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M163.5 0q-0.4 11.5 -0.8 22.9' stroke='%23d4a94a' stroke-width='1.5' stroke-linecap='round' fill='none'/%3E%3Cpath d='M3.5 0q-0.4 11.5 -0.8 22.9' stroke='%23d4a94a' stroke-width='1.5' stroke-linecap='round' fill='none'/%3E%3Cpath d='M30.9 0q-3.1 7.2 -6.2 14.5' stroke='%23d4a94a' stroke-width='1.7' stroke-linecap='round' fill='none'/%3E%3Cpath d='M159.1 0q0.3 11.8 0.6 23.5' stroke='%239c7028' stroke-width='1.3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M-0.9 0q0.3 11.8 0.6 23.5' stroke='%239c7028' stroke-width='1.3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M163.6 0q0.2 7.8 0.4 15.5' stroke='%23f6e3a1' stroke-width='2.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M3.6 0q0.2 7.8 0.4 15.5' stroke='%23f6e3a1' stroke-width='2.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M105.5 0q-2.1 8.4 -4.2 16.8' stroke='%23f2d98a' stroke-width='1.5' stroke-linecap='round' fill='none'/%3E%3Cpath d='M2.2 0q-1.8 10.2 -3.5 20.5' stroke='%23f2d98a' stroke-width='2.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M162.2 0q-1.8 10.2 -3.5 20.5' stroke='%23f2d98a' stroke-width='2.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M79.8 0q-1.7 7.0 -3.4 14.0' stroke='%23d4a94a' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M125.7 0q-1.7 10.2 -3.3 20.4' stroke='%23b98a35' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M151.9 0q3.4 11.4 6.9 22.8' stroke='%23f2d98a' stroke-width='2.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M105.7 0q1.5 13.9 3.0 27.9' stroke='%23e8c46a' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M11.6 0q2.6 8.5 5.2 17.0' stroke='%23d4a94a' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M106.4 0q1.0 13.3 2.0 26.7' stroke='%23f6e3a1' stroke-width='1.5' stroke-linecap='round' fill='none'/%3E%3Cpath d='M32.2 0q2.1 13.4 4.2 26.7' stroke='%23b98a35' stroke-width='2.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M156.7 0q3.3 7.4 6.6 14.7' stroke='%23c99a3f' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M-3.3 0q3.3 7.4 6.6 14.7' stroke='%23c99a3f' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M3.5 0q-2.6 14.2 -5.2 28.3' stroke='%23b98a35' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M163.5 0q-2.6 14.2 -5.2 28.3' stroke='%23b98a35' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M6.2 0q0.9 8.1 1.9 16.3' stroke='%239c7028' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M63.8 0q2.1 10.0 4.2 19.9' stroke='%23d4a94a' stroke-width='2.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M-1.8 0q-2.7 14.0 -5.4 28.0' stroke='%23f6e3a1' stroke-width='1.9' stroke-linecap='round' fill='none'/%3E%3Cpath d='M158.2 0q-2.7 14.0 -5.4 28.0' stroke='%23f6e3a1' stroke-width='1.9' stroke-linecap='round' fill='none'/%3E%3Cpath d='M60.0 0q-3.1 8.6 -6.3 17.2' stroke='%23d4a94a' stroke-width='1.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M98.2 0q0.4 13.5 0.9 27.0' stroke='%23f6e3a1' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M84.4 0q-3.3 7.0 -6.5 13.9' stroke='%239c7028' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M90.2 0q1.9 8.9 3.8 17.7' stroke='%23e8c46a' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M125.0 0q-3.4 11.1 -6.9 22.1' stroke='%23f6e3a1' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M8.6 0q-0.3 14.7 -0.6 29.3' stroke='%23d4a94a' stroke-width='1.9' stroke-linecap='round' fill='none'/%3E%3Cpath d='M48.3 0q-0.1 8.7 -0.2 17.4' stroke='%23f2d98a' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M15.2 0q2.7 11.9 5.4 23.7' stroke='%239c7028' stroke-width='2.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M65.9 0q-0.4 12.6 -0.8 25.2' stroke='%23c99a3f' stroke-width='2.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M28.9 0q2.4 9.2 4.7 18.5' stroke='%23f2d98a' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M89.8 0q-2.4 9.8 -4.7 19.6' stroke='%23c99a3f' stroke-width='1.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M79.0 0q0.3 9.5 0.6 19.1' stroke='%23e8c46a' stroke-width='1.9' stroke-linecap='round' fill='none'/%3E%3Cpath d='M-3.1 0q0.3 9.3 0.6 18.6' stroke='%23f2d98a' stroke-width='1.9' stroke-linecap='round' fill='none'/%3E%3Cpath d='M156.9 0q0.3 9.3 0.6 18.6' stroke='%23f2d98a' stroke-width='1.9' stroke-linecap='round' fill='none'/%3E%3Cpath d='M97.0 0q0.1 11.1 0.3 22.2' stroke='%23f2d98a' stroke-width='2.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M55.9 0q3.4 13.1 6.8 26.2' stroke='%23c99a3f' stroke-width='1.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M4.9 0q0.3 14.2 0.6 28.5' stroke='%23f2d98a' stroke-width='1.9' stroke-linecap='round' fill='none'/%3E%3Cpath d='M164.9 0q0.3 14.2 0.6 28.5' stroke='%23f2d98a' stroke-width='1.9' stroke-linecap='round' fill='none'/%3E%3Cpath d='M91.5 0q0.0 14.5 0.1 29.0' stroke='%23f2d98a' stroke-width='1.7' stroke-linecap='round' fill='none'/%3E%3Cpath d='M70.3 0q1.9 7.9 3.8 15.8' stroke='%23b98a35' stroke-width='2.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M53.1 0q0.7 10.3 1.5 20.7' stroke='%23c99a3f' stroke-width='2.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M25.8 0q-0.9 14.2 -1.8 28.4' stroke='%239c7028' stroke-width='2.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M109.4 0q-3.0 14.0 -5.9 28.1' stroke='%23c99a3f' stroke-width='2.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M26.2 0q-1.2 12.1 -2.4 24.3' stroke='%23b98a35' stroke-width='2.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M97.4 0q1.8 11.1 3.6 22.1' stroke='%23e8c46a' stroke-width='2.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M131.6 0q-2.4 14.6 -4.8 29.2' stroke='%239c7028' stroke-width='2.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M107.0 0q-3.0 14.9 -5.9 29.9' stroke='%23e8c46a' stroke-width='1.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M76.5 0q-1.9 14.1 -3.9 28.1' stroke='%23f6e3a1' stroke-width='2.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M46.9 0q-0.7 14.4 -1.3 28.8' stroke='%239c7028' stroke-width='1.3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M78.3 0q-0.9 8.6 -1.9 17.1' stroke='%23c99a3f' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M101.3 0q2.8 15.0 5.6 29.9' stroke='%23f2d98a' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M158.9 0q-0.4 9.3 -0.9 18.7' stroke='%239c7028' stroke-width='1.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M-1.1 0q-0.4 9.3 -0.9 18.7' stroke='%239c7028' stroke-width='1.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M26.9 0q1.4 11.2 2.7 22.4' stroke='%239c7028' stroke-width='2.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M63.9 0q-3.3 10.0 -6.6 19.9' stroke='%239c7028' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M159.6 0q2.9 14.9 5.9 29.8' stroke='%239c7028' stroke-width='2.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M-0.4 0q2.9 14.9 5.9 29.8' stroke='%239c7028' stroke-width='2.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M148.9 0q-0.1 13.0 -0.2 26.0' stroke='%23c99a3f' stroke-width='2.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M146.0 0q-2.5 13.2 -4.9 26.3' stroke='%23d4a94a' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M18.3 0q-0.7 7.1 -1.4 14.3' stroke='%239c7028' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M87.9 0q-1.7 14.7 -3.3 29.3' stroke='%239c7028' stroke-width='1.3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M122.2 0q3.1 8.4 6.3 16.9' stroke='%23e8c46a' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M6.3 0q-1.5 14.9 -3.0 29.9' stroke='%23c99a3f' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M118.9 0q3.2 12.2 6.3 24.3' stroke='%23c99a3f' stroke-width='1.9' stroke-linecap='round' fill='none'/%3E%3Cpath d='M90.1 0q1.6 12.5 3.1 24.9' stroke='%239c7028' stroke-width='1.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M65.2 0q-1.4 8.5 -2.8 17.0' stroke='%239c7028' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M24.2 0q-1.7 14.0 -3.4 27.9' stroke='%23f2d98a' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M46.9 0q-2.3 10.1 -4.6 20.1' stroke='%23e8c46a' stroke-width='1.5' stroke-linecap='round' fill='none'/%3E%3Cpath d='M0.7 0q-3.4 14.0 -6.7 28.0' stroke='%23f6e3a1' stroke-width='1.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M160.7 0q-3.4 14.0 -6.7 28.0' stroke='%23f6e3a1' stroke-width='1.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M22.3 0q2.3 13.8 4.5 27.5' stroke='%23d4a94a' stroke-width='1.3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M-2.6 0q0.2 14.3 0.5 28.5' stroke='%23f6e3a1' stroke-width='1.5' stroke-linecap='round' fill='none'/%3E%3Cpath d='M157.4 0q0.2 14.3 0.5 28.5' stroke='%23f6e3a1' stroke-width='1.5' stroke-linecap='round' fill='none'/%3E%3Cpath d='M118.9 0q1.3 13.9 2.6 27.8' stroke='%23c99a3f' stroke-width='1.5' stroke-linecap='round' fill='none'/%3E%3Cpath d='M138.4 0q0.6 13.6 1.2 27.3' stroke='%23e8c46a' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M147.7 0q3.0 9.7 6.0 19.4' stroke='%23f6e3a1' stroke-width='2.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M96.8 0q0.9 7.1 1.8 14.1' stroke='%23b98a35' stroke-width='1.7' stroke-linecap='round' fill='none'/%3E%3Cpath d='M130.8 0q2.0 11.6 4.0 23.3' stroke='%23f2d98a' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M53.0 0q2.7 13.6 5.5 27.3' stroke='%23b98a35' stroke-width='2.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M106.6 0q0.7 12.5 1.5 25.0' stroke='%239c7028' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M156.5 0q-2.3 14.4 -4.5 28.8' stroke='%23e8c46a' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M-3.5 0q-2.3 14.4 -4.5 28.8' stroke='%23e8c46a' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M87.7 0q-1.8 11.7 -3.5 23.4' stroke='%23d4a94a' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M52.5 0q-2.5 11.7 -5.1 23.4' stroke='%23b98a35' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M160.4 0q0.1 13.6 0.1 27.1' stroke='%23e8c46a' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M0.4 0q0.1 13.6 0.1 27.1' stroke='%23e8c46a' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M34.0 0q3.2 9.0 6.4 18.0' stroke='%23c99a3f' stroke-width='2.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M-2.2 0q-2.0 12.5 -4.0 25.0' stroke='%23d4a94a' stroke-width='2.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M157.8 0q-2.0 12.5 -4.0 25.0' stroke='%23d4a94a' stroke-width='2.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M121.7 0q-1.4 13.5 -2.8 27.0' stroke='%23f2d98a' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M63.6 0q-0.0 8.2 -0.1 16.4' stroke='%23e8c46a' stroke-width='1.9' stroke-linecap='round' fill='none'/%3E%3Cpath d='M140.9 0q1.3 9.2 2.7 18.4' stroke='%23f6e3a1' stroke-width='1.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M114.2 0q-2.0 9.4 -4.0 18.8' stroke='%23f2d98a' stroke-width='2.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M152.5 0q1.8 9.0 3.6 18.1' stroke='%23f2d98a' stroke-width='2.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M151.9 0q1.8 10.1 3.5 20.3' stroke='%23d4a94a' stroke-width='1.3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M81.9 0q-1.7 7.0 -3.3 14.0' stroke='%23b98a35' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M103.8 0q-1.3 11.8 -2.6 23.6' stroke='%23f6e3a1' stroke-width='1.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M11.5 0q3.0 8.5 6.1 17.0' stroke='%23c99a3f' stroke-width='1.3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M103.9 0q1.0 13.1 2.0 26.1' stroke='%23e8c46a' stroke-width='1.5' stroke-linecap='round' fill='none'/%3E%3Cpath d='M162.4 0q-1.8 8.1 -3.6 16.2' stroke='%23f6e3a1' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M2.4 0q-1.8 8.1 -3.6 16.2' stroke='%23f6e3a1' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M130.0 0q2.6 9.4 5.2 18.7' stroke='%239c7028' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M148.4 0q2.4 7.4 4.9 14.7' stroke='%23d4a94a' stroke-width='2.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M121.5 0q2.1 13.0 4.2 26.0' stroke='%23c99a3f' stroke-width='1.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M1.9 0q-1.2 9.4 -2.4 18.9' stroke='%23f6e3a1' stroke-width='1.7' stroke-linecap='round' fill='none'/%3E%3Cpath d='M161.9 0q-1.2 9.4 -2.4 18.9' stroke='%23f6e3a1' stroke-width='1.7' stroke-linecap='round' fill='none'/%3E%3Cpath d='M57.2 0q-2.3 14.9 -4.6 29.8' stroke='%23d4a94a' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M5.0 0q3.1 8.1 6.2 16.1' stroke='%23e8c46a' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M165.0 0q3.1 8.1 6.2 16.1' stroke='%23e8c46a' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M40.0 0q1.2 14.3 2.4 28.7' stroke='%23f2d98a' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M29.5 0q-0.1 7.9 -0.3 15.8' stroke='%239c7028' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M50.4 0q-0.7 10.3 -1.3 20.6' stroke='%23e8c46a' stroke-width='1.9' stroke-linecap='round' fill='none'/%3E%3Cpath d='M2.4 0q-2.0 8.0 -3.9 16.0' stroke='%23d4a94a' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M162.4 0q-2.0 8.0 -3.9 16.0' stroke='%23d4a94a' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M141.4 0q1.2 14.5 2.5 29.0' stroke='%23f2d98a' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M115.0 0q-2.2 14.5 -4.3 29.1' stroke='%23b98a35' stroke-width='1.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M85.8 0q-2.7 6.9 -5.4 13.8' stroke='%23b98a35' stroke-width='2.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M118.9 0q-0.0 14.5 -0.0 29.0' stroke='%23e8c46a' stroke-width='2.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M130.5 0q-2.4 13.4 -4.7 26.7' stroke='%23f2d98a' stroke-width='1.7' stroke-linecap='round' fill='none'/%3E%3Cpath d='M54.9 0q1.4 6.8 2.8 13.6' stroke='%23f2d98a' stroke-width='1.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M127.7 0q-0.6 12.8 -1.1 25.6' stroke='%23e8c46a' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M96.4 0q-3.0 7.2 -5.9 14.4' stroke='%23d4a94a' stroke-width='2.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M84.5 0q0.8 8.2 1.6 16.5' stroke='%239c7028' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M-0.7 0q-0.8 12.2 -1.6 24.4' stroke='%23d4a94a' stroke-width='2.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M159.3 0q-0.8 12.2 -1.6 24.4' stroke='%23d4a94a' stroke-width='2.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M19.2 0q-2.2 7.1 -4.4 14.2' stroke='%23b98a35' stroke-width='1.3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M120.3 0q-0.9 11.2 -1.8 22.4' stroke='%23c99a3f' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M109.5 0q3.2 11.2 6.4 22.5' stroke='%23b98a35' stroke-width='1.3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M52.3 0q0.3 11.2 0.6 22.4' stroke='%23b98a35' stroke-width='1.7' stroke-linecap='round' fill='none'/%3E%3Cpath d='M139.4 0q2.3 10.8 4.6 21.7' stroke='%23e8c46a' stroke-width='2.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M96.1 0q-2.5 14.9 -5.0 29.8' stroke='%23c99a3f' stroke-width='1.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M136.8 0q-1.1 11.2 -2.2 22.4' stroke='%23e8c46a' stroke-width='1.9' stroke-linecap='round' fill='none'/%3E%3Cpath d='M3.9 0q-2.5 13.7 -4.9 27.3' stroke='%23d4a94a' stroke-width='1.3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M163.9 0q-2.5 13.7 -4.9 27.3' stroke='%23d4a94a' stroke-width='1.3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M5.6 0q2.6 10.7 5.1 21.3' stroke='%23d4a94a' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M165.6 0q2.6 10.7 5.1 21.3' stroke='%23d4a94a' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M123.7 0q1.8 11.1 3.6 22.2' stroke='%23e8c46a' stroke-width='2.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M44.4 0q-3.5 10.2 -7.0 20.4' stroke='%239c7028' stroke-width='1.7' stroke-linecap='round' fill='none'/%3E%3Cpath d='M150.1 0q-2.1 9.7 -4.2 19.4' stroke='%23c99a3f' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M67.3 0q-1.5 14.3 -3.0 28.6' stroke='%23f6e3a1' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M28.9 0q1.5 8.2 3.0 16.3' stroke='%23c99a3f' stroke-width='2.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M163.8 0q-3.5 6.8 -6.9 13.7' stroke='%23b98a35' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M3.8 0q-3.5 6.8 -6.9 13.7' stroke='%23b98a35' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M84.2 0q0.2 7.3 0.3 14.6' stroke='%23b98a35' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M101.9 0q0.3 11.0 0.7 21.9' stroke='%23c99a3f' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M19.4 0q2.7 14.7 5.5 29.4' stroke='%23f6e3a1' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M82.3 0q-2.6 12.2 -5.1 24.5' stroke='%239c7028' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3C/svg%3E");
-  --hay: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='60'%3E%3Cpath d='M40 37Q56 34 72 38' stroke='%23b98a35' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M86 10Q99 7 113 10' stroke='%23c99a3f' stroke-width='1.9' stroke-linecap='round' fill='none'/%3E%3Cpath d='M133 25Q141 22 149 23' stroke='%23d4a94a' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M105 40Q112 37 119 43' stroke='%23e8c46a' stroke-width='1.3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M209 17Q226 14 243 20' stroke='%239c7028' stroke-width='1.7' stroke-linecap='round' fill='none'/%3E%3Cpath d='M-11 17Q6 14 23 20' stroke='%239c7028' stroke-width='1.7' stroke-linecap='round' fill='none'/%3E%3Cpath d='M118 10Q128 7 138 12' stroke='%23d4a94a' stroke-width='1.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M70 15Q77 12 83 19' stroke='%23b98a35' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M139 18Q148 15 157 17' stroke='%23d4a94a' stroke-width='1.9' stroke-linecap='round' fill='none'/%3E%3Cpath d='M158 38Q174 35 190 41' stroke='%239c7028' stroke-width='1.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M91 20Q101 17 112 20' stroke='%23f2d98a' stroke-width='1.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M192 22Q204 19 216 24' stroke='%23f6e3a1' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M37 12Q57 9 76 8' stroke='%23c99a3f' stroke-width='1.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M211 17Q220 14 228 20' stroke='%23f6e3a1' stroke-width='1.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M-9 17Q-0 14 8 20' stroke='%23f6e3a1' stroke-width='1.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M51 9Q70 6 89 10' stroke='%23f6e3a1' stroke-width='1.5' stroke-linecap='round' fill='none'/%3E%3Cpath d='M161 53Q177 50 192 56' stroke='%23b98a35' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M183 39Q192 36 200 40' stroke='%23b98a35' stroke-width='1.3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M142 55Q156 52 169 48' stroke='%23c99a3f' stroke-width='1.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M127 50Q141 47 156 54' stroke='%23f2d98a' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M75 52Q92 49 109 59' stroke='%23e8c46a' stroke-width='1.7' stroke-linecap='round' fill='none'/%3E%3Cpath d='M154 40Q166 37 178 46' stroke='%23b98a35' stroke-width='1.9' stroke-linecap='round' fill='none'/%3E%3Cpath d='M39 11Q52 8 65 16' stroke='%23c99a3f' stroke-width='1.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M44 13Q60 10 76 19' stroke='%23c99a3f' stroke-width='1.3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M112 54Q128 51 145 60' stroke='%23e8c46a' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M137 41Q144 38 151 42' stroke='%23e8c46a' stroke-width='1.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M153 20Q163 17 173 22' stroke='%23b98a35' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M66 29Q79 26 92 22' stroke='%23f2d98a' stroke-width='1.5' stroke-linecap='round' fill='none'/%3E%3Cpath d='M14 35Q28 32 41 36' stroke='%23b98a35' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M155 31Q163 28 171 27' stroke='%23f2d98a' stroke-width='1.9' stroke-linecap='round' fill='none'/%3E%3Cpath d='M61 48Q73 45 85 49' stroke='%23f6e3a1' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M165 20Q175 17 185 15' stroke='%23f2d98a' stroke-width='1.3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M63 56Q72 53 80 58' stroke='%23e8c46a' stroke-width='1.9' stroke-linecap='round' fill='none'/%3E%3Cpath d='M172 41Q187 38 201 47' stroke='%23b98a35' stroke-width='1.7' stroke-linecap='round' fill='none'/%3E%3Cpath d='M196 34Q204 31 213 33' stroke='%23f2d98a' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M45 14Q57 11 70 8' stroke='%23f6e3a1' stroke-width='2.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M65 38Q80 35 94 44' stroke='%23e8c46a' stroke-width='1.7' stroke-linecap='round' fill='none'/%3E%3Cpath d='M219 55Q235 52 251 59' stroke='%23f6e3a1' stroke-width='1.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M-1 55Q15 52 31 59' stroke='%23f6e3a1' stroke-width='1.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M45 11Q56 8 67 9' stroke='%23f6e3a1' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M80 59Q89 56 98 57' stroke='%23e8c46a' stroke-width='2.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M151 59Q158 56 165 62' stroke='%23c99a3f' stroke-width='1.9' stroke-linecap='round' fill='none'/%3E%3Cpath d='M147 34Q165 31 182 39' stroke='%23f2d98a' stroke-width='1.5' stroke-linecap='round' fill='none'/%3E%3Cpath d='M120 37Q132 34 143 39' stroke='%23f6e3a1' stroke-width='1.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M202 18Q214 15 225 16' stroke='%23b98a35' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M-18 18Q-6 15 5 16' stroke='%23b98a35' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M43 41Q54 38 66 39' stroke='%23c99a3f' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M49 60Q59 57 68 60' stroke='%23e8c46a' stroke-width='1.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M42 51Q57 48 72 58' stroke='%23f2d98a' stroke-width='1.9' stroke-linecap='round' fill='none'/%3E%3Cpath d='M209 50Q226 47 242 44' stroke='%23f2d98a' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M-11 50Q6 47 22 44' stroke='%23f2d98a' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M77 9Q93 6 109 8' stroke='%23c99a3f' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M161 30Q169 27 178 29' stroke='%239c7028' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M17 17Q32 14 46 11' stroke='%23f6e3a1' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M132 40Q147 37 161 32' stroke='%23f2d98a' stroke-width='1.2' stroke-linecap='round' fill='none'/%3E%3Cpath d='M129 41Q137 38 146 42' stroke='%23d4a94a' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M69 41Q78 38 87 40' stroke='%23c99a3f' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M145 38Q156 35 168 39' stroke='%239c7028' stroke-width='1.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M33 38Q52 35 70 38' stroke='%23f6e3a1' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M194 39Q213 36 231 32' stroke='%23c99a3f' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M-26 39Q-7 36 11 32' stroke='%23c99a3f' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M184 36Q195 33 205 41' stroke='%23c99a3f' stroke-width='1.9' stroke-linecap='round' fill='none'/%3E%3Cpath d='M173 40Q186 37 200 37' stroke='%23e8c46a' stroke-width='1.3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M194 23Q209 20 224 27' stroke='%239c7028' stroke-width='1.7' stroke-linecap='round' fill='none'/%3E%3Cpath d='M-26 23Q-11 20 4 27' stroke='%239c7028' stroke-width='1.7' stroke-linecap='round' fill='none'/%3E%3Cpath d='M211 54Q222 51 233 53' stroke='%23e8c46a' stroke-width='1.3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M-9 54Q2 51 13 53' stroke='%23e8c46a' stroke-width='1.3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M133 56Q144 53 155 52' stroke='%23c99a3f' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M93 56Q103 53 113 59' stroke='%23d4a94a' stroke-width='1.8' stroke-linecap='round' fill='none'/%3E%3Cpath d='M44 56Q61 53 78 65' stroke='%23e8c46a' stroke-width='1.9' stroke-linecap='round' fill='none'/%3E%3Cpath d='M210 36Q223 33 235 30' stroke='%239c7028' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M-10 36Q3 33 15 30' stroke='%239c7028' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M147 41Q161 38 174 42' stroke='%23c99a3f' stroke-width='1.1' stroke-linecap='round' fill='none'/%3E%3Cpath d='M31 58Q47 55 64 66' stroke='%239c7028' stroke-width='1.3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M75 23Q88 20 102 18' stroke='%23c99a3f' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M132 9Q140 6 147 8' stroke='%23c99a3f' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M67 27Q84 24 101 28' stroke='%239c7028' stroke-width='1.5' stroke-linecap='round' fill='none'/%3E%3Cpath d='M217 32Q234 29 252 42' stroke='%239c7028' stroke-width='1.5' stroke-linecap='round' fill='none'/%3E%3Cpath d='M-3 32Q14 29 32 42' stroke='%239c7028' stroke-width='1.5' stroke-linecap='round' fill='none'/%3E%3Cpath d='M128 38Q136 35 145 42' stroke='%23c99a3f' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M132 45Q150 42 168 38' stroke='%23d4a94a' stroke-width='1.3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M66 25Q76 22 85 25' stroke='%23b98a35' stroke-width='1.3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M189 17Q197 14 205 15' stroke='%23b98a35' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M43 32Q62 29 81 28' stroke='%239c7028' stroke-width='1.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M191 9Q206 6 222 10' stroke='%23d4a94a' stroke-width='1.9' stroke-linecap='round' fill='none'/%3E%3Cpath d='M-29 9Q-14 6 2 10' stroke='%23d4a94a' stroke-width='1.9' stroke-linecap='round' fill='none'/%3E%3Cpath d='M82 42Q94 39 106 43' stroke='%23c99a3f' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M112 27Q119 24 126 24' stroke='%23f2d98a' stroke-width='1.0' stroke-linecap='round' fill='none'/%3E%3Cpath d='M219 31Q235 28 252 32' stroke='%23b98a35' stroke-width='1.3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M-1 31Q15 28 32 32' stroke='%23b98a35' stroke-width='1.3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M77 44Q84 41 91 43' stroke='%23f6e3a1' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3Cpath d='M47 27Q62 24 76 28' stroke='%23e8c46a' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E");
   /* a twisted rope: strands drawn as a dashed line over a darker core */
   --rope: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath d='M4 23 L50 4 L96 23' fill='none' stroke='%236b4a1e' stroke-width='3.4'/%3E%3Cpath d='M4 23 L50 4 L96 23' fill='none' stroke='%23d9b36a' stroke-width='2.4' stroke-dasharray='2.2 1.6'/%3E%3Ccircle cx='50' cy='4' r='3.4' fill='%232a2a2e'/%3E%3Ccircle cx='49' cy='3' r='1.2' fill='%23bbb'/%3E%3C/svg%3E");
-  --p-green: #3f6a2c;
-  --p-blue: #335f7c;
+  /* a slot carved in a board, lined with paper: where the child writes */
+  --slot: inset 0 3px 6px rgba(80, 50, 20, 0.35), 0 0 0 3px #a8703a, 0 0 0 5px #5a3519;
+  /* a piece of plain parchment, and the walnut frame around big ones */
+  --slip: var(--fibre), #fbf1d8;
+  --frame: 0 0 0 5px var(--walnut), 0 0 0 7px var(--walnut-d), 0 10px 18px rgba(0, 0, 0, 0.45);
+  --p-green: #35792a;
+  --p-blue: #1d6a96;
+  /* what a thing standing on wood or paper throws under it */
+  --stand: drop-shadow(0 0.06em 0.05em rgba(60, 30, 8, 0.5));
 }
 ::selection {
   background: color-mix(in oklab, var(--brand) 30%, white);
@@ -450,10 +474,6 @@ html {
     transition-duration: 0.01ms !important;
   }
 }
-.mode small {
-  font-size: 0.8rem;
-  opacity: 0.95;
-}
 .mode:active {
   transform: translateY(var(--press)) scale(0.97);
   box-shadow: none;
@@ -484,8 +504,6 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .door,
   .topic,
-  .brand span,
-  .brandlogo,
   .ticon > * {
     animation: none !important;
   }
@@ -541,10 +559,23 @@ details.panel > summary::after {
 details.panel[open] > summary::after {
   rotate: 180deg;
 }
+/* every button that does something: one lettering */
+.btn2,
+.two a,
+.lgo,
+.say,
+.kbc button,
+.talkb,
+.tabs button {
+  font-family: var(--fun);
+  font-weight: 800;
+}
 .btn2,
 .two .play,
 .lgo,
 .say,
+.kbc button,
+.talkb,
 .tabs button.on {
   --paint: var(--p-green);
   position: relative;
@@ -569,10 +600,28 @@ details.panel[open] > summary::after {
     box-shadow 0.1s;
 }
 .say,
-.btn2.wa + * {
-  --paint: var(--p-blue);
-}
-:is(.btn2, .two a, .lgo, .say, .kp button, .wtile, .tabs button, .chip, .mute, .back):active {
+.talkb,
+:is(
+  .btn2,
+  .two a,
+  .lgo,
+  .say,
+  .kbc button,
+  .talkb,
+  .kp button,
+  .wtile,
+  .tabs button,
+  .chip,
+  .back,
+  .wcard,
+  .abc button,
+  .aopt,
+  .sex button,
+  .grades button,
+  .heroes .hc,
+  .step button,
+  .opbtn
+):active {
   transform: translateY(3px);
   box-shadow:
     inset 0 2px 4px rgba(0, 0, 0, 0.3),
@@ -635,28 +684,13 @@ details.panel[open] > summary::after {
     0 4px 0 5px #6b4222,
     0 10px 18px rgba(0, 0, 0, 0.4);
 }
-:is(.wcard, .abc button, .aopt, .sex button, .grades button, .heroes .hc, .mineg button, .step button, .opbtn):active {
-  transform: translateY(3px);
-  box-shadow:
-    inset 0 2px 4px rgba(0, 0, 0, 0.3),
-    0 1px 0 rgba(0, 0, 0, 0.4);
-}
-/* the name field: a carved slot in a board */
-.reg input {
-  color: var(--ink);
-  border: 0;
-  border-radius: 8px;
-  background: var(--fibre), #fbf1d8;
-  box-shadow:
-    inset 0 3px 6px rgba(80, 50, 20, 0.35),
-    0 0 0 3px #a8703a,
-    0 0 0 5px #5a3519;
-}
 /* white lettering on paint gets a firm dark edge */
 .btn2,
 .two .play,
 .lgo,
 .say,
+.kbc button,
+.talkb,
 .tabs button.on,
 .bill,
 .bal span {
@@ -680,19 +714,29 @@ details.panel[open] > summary::after {
 }
 @keyframes squish {
   0% {
-    transform: scale(1);
+    transform: skewX(var(--lean, 0deg)) scale(1.24, 0.6);
   }
-  25% {
-    transform: scale(1.22, 0.74);
+  22% {
+    transform: skewX(calc(var(--lean, 0deg) * -0.6)) scale(0.84, 1.2);
   }
-  50% {
-    transform: scale(0.88, 1.14);
+  42% {
+    transform: skewX(calc(var(--lean, 0deg) * 0.35)) scale(1.12, 0.87);
   }
-  75% {
-    transform: scale(1.06, 0.95);
+  60% {
+    transform: scale(0.95, 1.07);
   }
-  100% {
-    transform: scale(1);
+  78% {
+    transform: scale(1.03, 0.97);
+  }
+}
+@keyframes burst {
+  from {
+    visibility: visible;
+  }
+  to {
+    visibility: visible;
+    transform: scale(1.7);
+    opacity: 0;
   }
 }
 @keyframes balpop {
@@ -738,22 +782,10 @@ details.panel[open] > summary::after {
     transform: translate(0, 0) scale(1);
   }
 }
-@keyframes stripes {
-  to {
-    background-position:
-      28px 0,
-      0 0;
-  }
-}
 @keyframes popin {
   from {
     opacity: 0;
     transform: translateY(24px) scale(0.9);
-  }
-}
-@keyframes breathe {
-  50% {
-    transform: translateY(-4px) scale(1.02);
   }
 }
 @keyframes pop-ok {

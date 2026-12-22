@@ -48,6 +48,9 @@ export const TOPICS: TopicsBy = {
 };
 ```
 
+A question written as a sum explains itself after a mistake (`steps.ts`). For any other, add `how: ['a step', 'the answer']`; `why` on
+an option says what that wrong answer is.
+
 `gr` is the school stages it is for (0 pre-K, 1 kindergarten, 2–5 grades 1–4). The board, practice, levels, the daily path, the
 report and the bonus games follow by themselves; `npm test` says what is missing.
 
@@ -61,7 +64,16 @@ report and the bonus games follow by themselves; `npm test` says what is missing
 
 **A bonus game.** Add it to `ARC` in `arcade.ts` with a `start`, as `memory.ts` does; end it with `ui/Finish.svelte`.
 
-**The week's words.** `public/words.json`; the page `#admin` makes its text from the teacher's message.
+**The week's words.** `public/words.json` is the list for everyone; a parent pastes the teacher's message in the report, for one child, until the dictation (`dictation.ts`).
+
+**A friend from the woods.** A name in `heroes.ts` and a model in `friends3d.ts` (soft lumps of clay, `clay.ts`), then
+`node tools/models.mjs <id>` takes its picture. The visits of the home screen are in `visits.ts`.
+
+**A squishy.** A line in `squishy-kinds.ts` and a model in `tools/squishies.ts`, then `node tools/models.mjs <kind>-<colour>` takes its
+picture. It appears in the shop and as a prize by itself.
+
+**A new emoji** – write it as usual, then run `python3 tools/pics.py`: it makes the 3D picture (Microsoft Fluent Emoji, MIT
+licence) that the site shows in its place, as a tiny font. A unit test tells when one is missing.
 
 ## Content checks
 

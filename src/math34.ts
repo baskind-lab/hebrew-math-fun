@@ -5,6 +5,7 @@ import { eq, one, rnd, shuffle, tips } from './util.ts';
 import { G_ } from './games.ts';
 import { GL } from './progress.ts';
 import { opts4 } from './upper.ts';
+import { inOrder, m, n2 } from './steps.ts';
 
 /** Four different text options: the answer first, then wrong ones (repeats and the answer itself are skipped). */
 const textOpts = (ans: string, wrong: string[]): QOption[] =>
@@ -92,9 +93,12 @@ const UNITS: [big: string, small: string, k: number][] = [
   ['ס״מ', 'מ״מ', 10],
   ['שקלים', 'אגורות', 100],
 ];
+/** The unit, when there is one of it. */
+const ONE: Record<string, string> = { שעות: 'שעה', דקות: 'דקה', שקלים: 'שקל' };
 const conv: QGen = (l) => {
   const [B, s, k] = one(l === 1 ? UNITS.filter((u) => u[2] === 100 || u[2] === 60) : UNITS),
-    n = rnd(2, l === 3 ? 12 : 6);
+    n = rnd(2, l === 3 ? 12 : 6),
+    unit = `זוכרים: ב־1 ${ONE[B] ?? B} יש ${m(k)} ${s}`;
   if (l === 3 && Math.random() < 0.5) {
     const extra = rnd(1, k - 1),
       ans = n * k + extra;
@@ -103,6 +107,7 @@ const conv: QGen = (l) => {
       html: eq(`${n} ${B} + ${extra} ${s}`),
       opts: opts4(ans, [n * 10 + extra, n + extra, ans + k, ans - k]),
       ans,
+      how: [unit, m(`${n} × ${k} = ${n2(n * k)}`), m(`${n2(n * k)} + ${extra} = ${n2(ans)}`)],
     };
   }
   if (Math.random() < 0.5)
@@ -111,12 +116,14 @@ const conv: QGen = (l) => {
       html: eq(`${n} ${B} = ? ${s}`),
       opts: opts4(n * k, [n * 10, n * 100, n * 1000, n * 60]),
       ans: n * k,
+      how: [unit, m(`${n} × ${k} = ${n2(n * k)}`)],
     };
   return {
     q: `כמה ${B} הם ${n * k} ${s}?`,
     html: eq(`${n * k} ${s} = ? ${B}`),
     opts: opts4(n, [n * 10, n + 1, n - 1, n * 2]),
     ans: n,
+    how: [unit, m(`${n2(n * k)} : ${k} = ${n}`)],
   };
 };
 
@@ -130,15 +137,29 @@ const DEC_NAMES: [string, string][] = [
   ['0.2', 'חמישית'],
   ['0.01', 'מאית'],
 ];
+const decHow = (d: string, name: string) => {
+  const [, digits = ''] = d.split('.');
+  return [
+    'הספרה הראשונה אחרי הנקודה – עשיריות. השנייה – מאיות.',
+    `${m(d)} זה ${Number(digits)} ${digits.length === 1 ? 'עשיריות' : 'מאיות'}, כלומר ${name}`,
+  ];
+};
 const decRead: QGen = () => {
   const [d, name] = one(DEC_NAMES);
   if (Math.random() < 0.5)
-    return { q: 'איזה שבר זה?', html: eq(d), opts: textOpts(name, shuffle(DEC_NAMES.map((x) => x[1]))), ans: name };
+    return {
+      q: 'איזה שבר זה?',
+      html: eq(d),
+      opts: textOpts(name, shuffle(DEC_NAMES.map((x) => x[1]))),
+      ans: name,
+      how: decHow(d, name),
+    };
   return {
     q: `איך כותבים "${name}" כשבר עשרוני?`,
     html: eq('?'),
     opts: textOpts(d, shuffle(DEC_NAMES.map((x) => x[0]))),
     ans: d,
+    how: decHow(d, name),
   };
 };
 const decCmp: QGen = (l) => {
@@ -154,6 +175,11 @@ const decCmp: QGen = (l) => {
     html: eq('⬆️'),
     opts: shuffle(all).map((x) => ({ v: show(x), l: show(x) })),
     ans: show(max),
+    how: [
+      'משווים קודם את המספר השלם, אחר כך את העשיריות, ורק אז את המאיות.',
+      ...(l === 3 ? ['אפשר להוסיף אפס בסוף בלי לשנות: 0.3 = 0.30'] : []),
+      inOrder(all),
+    ],
   };
 };
 const decAdd: QGen = (l) => {

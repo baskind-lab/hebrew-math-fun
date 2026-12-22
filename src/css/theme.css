@@ -6,8 +6,7 @@
   box-shadow: none !important;
 }
 .panel,
-.howto,
-.brand,
+.gsays,
 #app > h1,
 .reg > h1 {
   color: var(--ink);
@@ -18,7 +17,6 @@
     inset 0 0 36px rgba(150, 100, 40, 0.22),
     0 10px 22px rgba(0, 0, 0, 0.4);
 }
-.brand,
 #app > h1,
 .reg > h1 {
   width: fit-content;
@@ -35,19 +33,11 @@ small {
   color: var(--ink-2);
 }
 .say {
+  --nails: none;
   padding: 6px 14px;
-  font-weight: 700;
   font-size: 1rem;
   margin: 2px 4px;
   vertical-align: middle;
-  background:
-    var(--grain-h),
-    linear-gradient(
-      180deg,
-      color-mix(in oklab, var(--paint) 82%, #fff),
-      var(--paint) 55%,
-      color-mix(in oklab, var(--paint) 80%, #000)
-    );
 }
 /* bare oak boards: the quieter buttons */
 .btn2.alt,
@@ -75,8 +65,7 @@ small {
   border-radius: 10px;
   background:
     var(--grain-h),
-    linear-gradient(color-mix(in oklab, var(--a) 70%, #5a3519), color-mix(in oklab, var(--a) 70%, #5a3519)) top / 100%
-      7px no-repeat,
+    linear-gradient(var(--a), color-mix(in oklab, var(--a) 75%, #000)) top / 100% 7px no-repeat,
     linear-gradient(180deg, #e8c590, #c9975a);
   box-shadow:
     inset 0 2px 0 rgba(255, 255, 255, 0.35),
@@ -93,17 +82,17 @@ small {
 .tabs button.on {
   color: #fff;
 }
-/* goods and the logo are rounded by the lamp light */
-.sh-img svg,
-.mineg svg,
-.sqwrap svg,
-.brandlogo {
-  filter: url(#lit3d);
+/* goods, shapes and the logo are rounded by the lamp light */
+/* shapes, maps and tiles are thick cut wood */
+.kshape,
+.shp {
+  overflow: visible;
+  filter: url(#slab) drop-shadow(0 3px 0 rgba(74, 40, 16, 0.85)) drop-shadow(0 3px 3px rgba(50, 25, 5, 0.5));
 }
-/* every hero is a plush with real fur: strands catch the lamp and fluff the outline */
-#buddy svg,
-.heroes .hc svg {
-  filter: url(#fur);
+.fbar,
+.lit,
+.ilmap .land {
+  filter: url(#slab) drop-shadow(0 2px 2px rgba(50, 25, 5, 0.5));
 }
 /* small print on wood is dark ink, a little heavier */
 .lhead p,
@@ -136,17 +125,41 @@ small {
     visibility: hidden;
   }
 }
-.foot {
-  width: fit-content;
-  margin: 28px auto 10px;
-  padding: 3px 14px;
-  border-radius: 12px;
-  font-size: 0.8rem;
-  color: #fbefd5;
-  background: #3b2412;
+
+/* parchment is torn, not cut: a rough, scorched edge just outside each sheet */
+.panel,
+.sqb {
+  border: 0 solid transparent;
+  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='t' x='-5%25' y='-5%25' width='110%25' height='110%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05 .06' numOctaves='3' seed='8'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='8'/%3E%3C/filter%3E%3Crect x='5' y='5' width='210' height='210' fill='%23f1e2bf' stroke='%23a67c45' stroke-width='1.6' filter='url(%23t)'/%3E%3C/svg%3E")
+    10 / 10px / 8px round;
 }
-@media print {
-  .foot {
-    display: none;
+/* a question's picture is in the middle; it springs up off the page, then floats a little */
+.qpic {
+  text-align: center;
+}
+.qpic > :is(.big, .emojis) {
+  @starting-style {
+    opacity: 0;
+    transform: perspective(500px) rotateX(70deg) scale(0.6);
   }
+  transform-origin: 50% 100%;
+  transition:
+    opacity 0.2s,
+    transform 0.55s var(--spring);
+}
+.qpic > .big:not(.eq) {
+  animation: float 3.6s 0.6s ease-in-out infinite;
+}
+/* pictures stand on the page and throw a shadow */
+.big,
+.emojis,
+.opt.emo,
+.memc .mf {
+  filter: var(--stand);
+}
+.burnt {
+  display: block;
+  width: 24px;
+  height: 24px;
+  filter: drop-shadow(0 1px 0 rgba(255, 240, 210, 0.7));
 }

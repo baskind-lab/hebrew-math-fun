@@ -2,6 +2,7 @@ import { numOpts, one, pick, rnd, shuffle } from './util.ts';
 import { confetti, gx, sNo, sOk, tone } from './core.ts';
 import { G_, L_ } from './games.ts';
 import type { QGen, TopicsBy } from './types.ts';
+import { chain, m, m as eqm, solve } from './steps.ts';
 
 /** [emoji, Hebrew name] and, once priced, [emoji, name, price]. */
 type Item = readonly [emoji: string, name: string];
@@ -40,7 +41,7 @@ const cash = (list: (number | '?')[]) =>
 const priced = (l: number, n = 1): Priced[] =>
   pick(ITEMS, n).map((it) => [it[0], it[1], l === 1 ? rnd(1, 10) : l === 2 ? rnd(5, 30) : rnd(10, 45)] as const);
 function shopScene(items: readonly Priced[], extra = '') {
-  return `<div class="shop"><div class="awning"></div><div class="sign">🏪 החנות</div>
+  return `<div class="shop"><div class="awning"></div><div class="stall">החנות</div>
   <div class="shelf">${items.map((it, i) => `<div class="item" style="animation-delay:${0.2 + i * 0.18}s"><span>${it[0]}</span><b class="tag">${sh(it[2])}</b></div>`).join('')}</div>
   <div class="kid">🧒</div>${extra}</div>`;
 }
@@ -60,6 +61,10 @@ const MONEY_GENS: Record<string, QGen> = {
       html: shopScene(its),
       opts: shekels(s),
       ans: s,
+      how: [
+        'מחברים את המחירים.',
+        ...(its.length === 2 ? solve(its[0]![2], '+', its[1]![2]) : chain(its.map((x) => x[2]))),
+      ],
     };
   },
   mChange: (l) => {
@@ -83,6 +88,11 @@ const MONEY_GENS: Record<string, QGen> = {
       html: shopScene(its, `<div class="payanim">${cash([pay])}</div>`),
       opts: numOpts(ch, 4, 0).map((o) => ({ v: o.v, l: `${o.v} ₪` })),
       ans: ch,
+      how: [
+        ...(its.length > 1 ? [`כמה עלה הכול? ${m(`${its.map((x) => x[2]).join(' + ')} = ${total(its)}`)}`] : []),
+        'עודף – מה שנשאר אחרי שמשלמים. מחסרים.',
+        ...solve(pay, '−', total(its)),
+      ],
     };
   },
   mAfford: (l) => {
@@ -96,6 +106,7 @@ const MONEY_GENS: Record<string, QGen> = {
       html: `<div class="center">${cash(breakDown(m))}</div>`,
       opts: shuffle(all).map((x) => ({ v: x[1], l: `${x[0]} ${x[1]} – ${x[2]} ₪`, w: 1 })),
       ans: its[0]![1],
+      how: [`מחפשים מחיר שהוא ${eqm(m)} ₪ או פחות`, `${its[0]![0]} ${its[0]![1]} – ${eqm(ok)} ₪`],
     };
   },
   mCount: (l) => {
@@ -112,6 +123,7 @@ const MONEY_GENS: Record<string, QGen> = {
       html: cash(list),
       opts: shekels(s),
       ans: s,
+      how: ['מתחילים מהגדולים, ומוסיפים כל פעם עוד אחד.', ...chain(list)],
     };
   },
   mExchange: (l) => {
@@ -149,6 +161,7 @@ const MONEY_GENS: Record<string, QGen> = {
       html: `<div class="xchg">${cash([b])}<span class="arrow">⬅️</span>${cash([s, '?'])}</div>`,
       opts: numOpts(n, 4, 1),
       ans: n,
+      how: [`כמה פעמים ${m(s)} נכנס ב־${m(b)}?`, ...solve(b, ':', s).slice(1)],
     };
   },
   mPay: (l) => {
@@ -160,6 +173,14 @@ const MONEY_GENS: Record<string, QGen> = {
       html: shopScene([[it[0], it[1], price]]),
       price,
       ans: price,
+      how: [
+        'מתחילים מהמטבע או השטר הגדול ביותר שלא עובר את המחיר, וממשיכים כך.',
+        m(
+          breakDown(price)
+            .filter((d) => d <= 50)
+            .join(' + '),
+        ),
+      ],
       denoms: l === 1 ? [1, 2, 5, 10] : l === 2 ? [1, 2, 5, 10, 20] : [1, 2, 5, 10, 20, 50],
     };
   },

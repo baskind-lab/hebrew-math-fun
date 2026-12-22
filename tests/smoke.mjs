@@ -1,9 +1,10 @@
 // Smoke test: serves the site locally and plays through the main flows in a phone-sized browser.
 // Run: npm run e2e   (builds with Vite first, then tests dist/ – what GitHub Pages serves)
 import { readFile } from 'node:fs/promises';
+import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bonus, check, endRound, finish, launch, openPage, signUp, today, unlock } from './browser.mjs';
+import { bonus, check, endRound, finish, launch, openPage, pickGrade, signUp, today, unlock } from './browser.mjs';
 import { ROOT, serveDist } from './serve.mjs';
 
 const built = await readFile(join(ROOT, 'index.html'), 'utf8');
@@ -11,7 +12,14 @@ const server = serveDist();
 
 check('built page carries the strict CSP', /http-equiv="Content-Security-Policy"[^>]*script-src 'self'/.test(built));
 
-const browser = await launch(['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']), // software WebGL for the 3D solids
+// what a phone must fetch before the first screen: keep new content in src/content.ts, which loads later
+const first = await Promise.all(
+  [...built.matchAll(/(?:src|href)="\.\/(assets\/[^"]+\.(?:js|css))"/g)].map(([, f]) => readFile(join(ROOT, f))),
+);
+const kb = Math.round(first.reduce((sum, f) => sum + gzipSync(f).length, 0) / 1024);
+check(`the first load is light (${kb} KB of 200)`, first.length > 2 && kb < 200);
+
+const browser = await launch(),
   { page, errors, wait, go, set } = await openPage(browser);
 page.on('console', (m) => /Content Security Policy/i.test(m.text()) && errors.push(m.text()));
 // A children's site: nothing may be fetched from other servers (fonts included).
@@ -34,6 +42,16 @@ check(
   'home shows 6 subject doors and the cuckoo clock that leads to Time',
   (await page.locator('.door').count()) === 6 && (await page.locator('a.cuckoo[href="#time"]').count()) === 1,
 );
+await page.evaluate(() => {
+  const start = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function (...at) {
+    globalThis.creaked = this.buffer.duration;
+    return start.apply(this, at);
+  };
+});
+await page.locator('.door').first().click();
+const creaked = await page.waitForFunction(() => globalThis.creaked > 1, null, { timeout: 20_000 }).catch(() => false);
+check('a door creaks as it opens', !!creaked);
 // time, money and thinking open from cards inside maths, and their back button returns there
 await go('math', 400);
 check(
@@ -47,14 +65,10 @@ await go('fin', 400);
 check('back from money goes to maths', (await page.locator('.top .back').getAttribute('href')) === '#math');
 await go('', 400);
 // the school stage picks the doors: kindergarten sees fewer subjects, and they come back in grade 2
-await go('report', 400);
-await page.click('[data-gr="1"]');
-await unlock(page);
+await pickGrade(page, 1);
 await go('', 400);
 const kDoors = await page.locator('.door').count();
-await go('report', 400);
-await page.click('[data-gr="3"]');
-await unlock(page);
+await pickGrade(page, 3);
 await go('', 400);
 check("home offers today's quest", (await page.locator('a.quest[href="#daily"]').count()) === 1);
 check(
@@ -62,6 +76,59 @@ check(
   kDoors > 0 && kDoors <= 6 && (await page.locator('.door').count()) === 6,
   String(kDoors),
 );
+
+// the search: what is typed hangs its topics in place of the doors
+await go('', 400);
+await page.click('.seek');
+await page.fill('.find', 'כפל');
+check(
+  'the search finds a topic in place of the doors',
+  (await page.locator('.topic a.play[href="#math-mul-play"]').count()) === 1 && !(await page.locator('.door').count()),
+);
+await page.locator('.topic a.learn').first().click();
+await wait(700);
+check('a found topic opens', (await page.evaluate(() => location.hash)) === '#math-mul-learn');
+await go('', 400);
+await page.click('.seek');
+await page.fill('.find', 'כפל');
+await page.click('.seek');
+check('the magnifying glass puts the search away', (await page.locator('.door').count()) === 6);
+
+// a subject's room is there on its board and through a round, and the cabin is back at home
+const room = () =>
+  page.evaluate(() => document.documentElement.classList.contains('inroom') && getComputedStyle(bg).backgroundImage);
+await go('sci', 400);
+const onBoard = await room();
+await page.locator('.topic a.play').first().click();
+await wait(400);
+check(
+  'a round is played in the room of its subject',
+  /sci-far/.test(onBoard) && onBoard === (await room()) && (await page.evaluate(() => location.hash)) === '#game',
+);
+await go('', 400);
+check('at home the room is gone', !(await room()));
+
+// the two numbers of a sum are told apart by the colour of their dots
+const dots = await page.evaluate(() => {
+  const box = document.createElement('div');
+  box.innerHTML = '<div class="tenf"><i class="on"></i><i class="on two"></i></div>';
+  document.body.append(box);
+  const colours = [...box.querySelectorAll('i')].map((i) => getComputedStyle(i, '::after').backgroundColor);
+  box.remove();
+  return colours;
+});
+check('the second number has dots of another colour', new Set(dots).size === 2, dots.join(' '));
+
+// a phone lying on the table with the home screen on must not get warm: what moves there is moved by the graphics chip
+const cdp = await page.context().newCDPSession(page);
+await cdp.send('Performance.enable');
+const worked = async () =>
+  (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'TaskDuration').value;
+await wait(1500);
+const rested = await worked();
+await wait(3000);
+const busy = Math.round(((await worked()) - rested) / 0.03);
+check(`the home screen rests (${busy}% of the processor, 8 at most)`, busy <= 8);
 
 // a full practice round
 await go('math-addsub-play', 400);
@@ -103,14 +170,18 @@ await page.click('.flagd label:nth-child(2)');
 await page.fill('.flagd textarea', 'ניקוד');
 await page.click('.flagd button[value="send"]');
 await go('report', 300);
-await page.click('.top .help');
-check('the ? opens the help', await page.locator('#howto').isVisible());
+await page.click('[popovertarget="howto"]');
+const genie = page.locator('#howto .hpic').waitFor({ timeout: 10_000 });
+check('the genie comes out and tells how it works', await genie.then(() => true).catch(() => false));
 await page.keyboard.press('Escape');
-await page.mouse.move(5, 400);
-await wait(400);
+await page.mouse.move(0, 0);
+await page.hover('[popovertarget="howto"]');
+await wait(600);
+check('with a mouse, resting on the i calls it too', await page.locator('#howto').isVisible());
+await page.keyboard.press('Escape');
 check('a reported mistake reaches the progress report', (await page.locator('.flags li').count()) === 1);
 
-// 3D solids: the shapes page turns its solids into WebGL canvases (Three.js loads only here)
+// 3D solids: the shapes page draws its solids on canvases
 await page.evaluate(() => (location.hash = 'math-shapes-learn'));
 await page
   .waitForFunction(() => document.querySelectorAll('.solid3d canvas').length === 6, null, { timeout: 15000 })
@@ -270,9 +341,30 @@ check('the time challenge opens', (await page.locator('.timer').count()) === 1);
 
 await go('report', 500);
 check('the report maps the skills of every subject', (await page.locator('.skills').count()) === 9);
+// parents set a topic's level: the lock is asked once
+await page
+  .locator('.rsub', { has: page.locator('[data-lv="math-addsub"]') })
+  .locator('summary')
+  .click();
+const level = async () => Number(await page.locator('[data-lv="math-addsub"]').innerText()),
+  up = page
+    .locator('.levels li', { has: page.locator('[data-lv="math-addsub"]') })
+    .locator('button')
+    .last(),
+  was = await level();
+await up.click();
+await unlock(page, false);
+check('the wrong answer to the lock leaves the level', (await level()) === was);
+await up.click();
+await unlock(page);
+await up.click();
+check('a parent raises a level, asked once', (await level()) === was + 2);
+check('the level is kept', (await page.evaluate(() => Math.floor(me().lv['math-addsub']))) === was + 2);
+
 // Accessibility (IS 5568 / WCAG 2.2 AA): axe finds no WCAG problems on the main screens.
 const AXE = await readFile(fileURLToPath(import.meta.resolve('axe-core/axe.min.js')), 'utf8');
-const wcag = [];
+const wcag = [],
+  heavy = [];
 for (const h of ['', 'math', 'math-addsub-learn', 'math-addsub-play', 'report', 'shop', 'a11y']) {
   await go(h, 600);
   await page.evaluate(AXE);
@@ -282,7 +374,26 @@ for (const h of ['', 'math', 'math-addsub-learn', 'math-addsub-play', 'report', 
     ),
   );
   wcag.push(...v.map((x) => `#${h}: ${x}`));
+  // what moves all the time may only move (the graphics chip does it); repainting drains the battery
+  heavy.push(
+    ...(await page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((a) => a.effect.getTiming().iterations === Infinity)
+        .filter((a) =>
+          a.effect
+            .getKeyframes()
+            .some((k) =>
+              Object.keys(k).some(
+                (p) => !/^(offset|computedOffset|easing|composite|transform|translate|rotate|scale|opacity)$/.test(p),
+              ),
+            ),
+        )
+        .map((a) => a.animationName),
+    )),
+  );
 }
+check('nothing repaints all the time', heavy.length === 0, [...new Set(heavy)].join(', '));
 check('no WCAG problems (axe)', wcag.length === 0, wcag.join(' | '));
 
 // "Back" answers a tap straight away, even while the new screen is still sliding in.

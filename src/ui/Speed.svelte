@@ -8,6 +8,7 @@
   import { render } from '../app.ts';
   import { SP } from '../arcade.ts';
   import type { Question } from '../types.ts';
+  import Logo from './Logo.svelte';
   import Options from './Options.svelte';
 
   const r = SP!,
@@ -102,6 +103,7 @@
 <h1 class="sr">אתגר הדקה</h1>
 <div class="top">
   <a class="back" href="#{r.back}" aria-label="יציאה">✕</a>
+  <Logo />
   <span class="chip">✅ <b>{good}</b></span>
   <span class="chip">🔥 <b>{streak}</b></span>
   <span class={['chip', 'timer', { hurry: q && secs <= 10 }]}>⏱️ <b>{q ? secs : full}</b></span>

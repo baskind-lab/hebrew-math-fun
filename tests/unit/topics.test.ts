@@ -6,10 +6,11 @@ await import('./quiet-app.ts');
 await (await import('../../src/knowledge.ts')).loadContent();
 const { SUBJECTS, SUB, PART_OF } = await import('../../src/subjects.ts');
 const { topicsFor } = await import('../../src/grades.ts');
-const { G_ } = await import('../../src/games.ts');
+const { G_, ask } = await import('../../src/games.ts');
+const { ARC } = await import('../../src/arcade.ts');
 const { reportOf } = await import('../../src/report.ts');
 const { newPlayer } = await import('./player.ts');
-const { TONES, topicIcon } = await import('../../src/art.ts');
+const { TONES } = await import('../../src/art.ts');
 const { GRADES } = await import('../../src/core.ts');
 
 const all = SUBJECTS.flatMap((s) => s.topics.map((t) => [`${s.id}-${t.id}`, s, t] as const));
@@ -35,10 +36,21 @@ describe.each(all)('%s', (_, s, t) => {
     expect(page.textContent!.trim().length).toBeGreaterThan(20);
     page.remove();
   });
-  it.skipIf(t.mix || t.book)('has a picture on the board', () => expect(topicIcon(s.id, t.id, t.ic)).toBeTruthy());
+});
+
+describe('fast games', () => {
+  it.each(Object.entries(ARC))('%s: every question has answers to tap', (_, a) => {
+    for (const [, , t] of all)
+      for (const g of a.gens(t).filter((x) => x !== 'pairs'))
+        for (const l of [1, 5, 10]) expect(ask(g, l).opts, g).toHaveLength(4);
+  });
 });
 
 describe('subjects', () => {
+  it('a kind of question is practised in one topic only', () => {
+    const gs = all.filter(([, , t]) => !t.mix && !t.book).flatMap(([k, , t]) => t.g.map((g) => [k, g] as const));
+    expect(gs.filter(([, g], i) => gs.findIndex(([, x]) => x === g) !== i)).toEqual([]);
+  });
   it('ids can be part of an address (subject-topic), and none repeats', () => {
     const ids = all.map(([k]) => k);
     expect(new Set(ids).size).toBe(ids.length);

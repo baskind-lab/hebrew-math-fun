@@ -4,7 +4,7 @@
  */
 import { isMuted, still } from './core.ts';
 
-const TAPPABLE = 'button, .btn2, .learn, .play, .chip, .back, .mute, .door';
+const TAPPABLE = 'button, .btn2, .learn, .play, .chip, .back, .door';
 
 addEventListener(
   'pointerdown',

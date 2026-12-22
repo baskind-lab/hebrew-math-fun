@@ -28,13 +28,16 @@ export function parseBackup(text: string): { data: typeof S } | { error: string 
   if (text.length > MAX_BYTES) return { error: 'הקובץ גדול מדי' };
   let f: { app?: string; v?: number; data?: typeof S };
   try {
-    f = JSON.parse(text);
+    // names and drawings from the file end up on the page: no text in it may carry markup (`k` is only compared)
+    f = JSON.parse(text, (k, v) => (typeof v === 'string' && k !== 'k' ? v.replace(/[<>]/g, '') : v));
   } catch {
     return { error: 'זה לא קובץ גיבוי' };
   }
   if (f?.app !== APP || f.v !== 1 || !f.data) return { error: 'זה לא קובץ גיבוי של האתר' };
-  const { players, cur } = f.data;
+  const { players } = f.data;
   if (!Array.isArray(players) || !players.length || players.length > 20 || !players.every(isPlayer))
     return { error: 'בקובץ אין שחקנים תקינים' };
-  return { data: { ...f.data, cur: Number.isInteger(cur) && cur >= 0 && cur < players.length ? cur : 0 } };
+  // a mistake kept as a drawing (not as a recipe to draw it again) has lost its markup
+  for (const p of players) p.mist = p.mist?.filter((m) => !m.q);
+  return { data: f.data };
 }

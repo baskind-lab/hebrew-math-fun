@@ -6,10 +6,6 @@
   text-align: center;
   margin: 6px 0;
 }
-.emojis .gone {
-  opacity: 0.25;
-  text-decoration: line-through;
-}
 /* learn */
 .learnp h3 {
   margin: 16px 0 8px;
@@ -40,6 +36,7 @@
   font-weight: 800;
   width: 48px;
   height: 48px;
+  background: var(--grain-h), linear-gradient(180deg, #e6bf62, #b8862f);
 }
 .step b {
   font-size: 1.4rem;
@@ -62,13 +59,22 @@
   width: 14px;
   height: 70px;
   border-radius: 3px;
-  background: repeating-linear-gradient(#3fa7ff 0 6px, #1d72c9 6px 7px);
+  --c: #2f8fe0;
+  --groove: repeating-linear-gradient(transparent 0 6px, rgba(0, 0, 0, 0.4) 6px 7px);
+}
+/* counting rods and cubes: rounded painted wood, a groove between the tens' cubes */
+.ten,
+.one {
+  background:
+    var(--groove, linear-gradient(transparent, transparent)),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.55), transparent 45%, rgba(0, 0, 0, 0.35)), var(--c);
+  box-shadow: 2px 3px 3px rgba(50, 25, 5, 0.45);
 }
 .one {
   width: 14px;
   height: 14px;
   border-radius: 3px;
-  background: #ff8a3d;
+  --c: #ff8a3d;
 }
 .vert {
   display: grid;
@@ -102,10 +108,11 @@
   margin: 8px 0;
 }
 .rows div {
-  background: #eef6ff;
-  border-radius: 14px;
   padding: 4px 12px;
   font-size: clamp(1.4rem, 6vw, 2.2rem);
+  background: var(--slip);
+  border-radius: 6px;
+  box-shadow: 0 2px 5px rgba(80, 50, 20, 0.3);
 }
 .dotgrid i {
   width: 20px;
@@ -122,18 +129,19 @@
 }
 .ttable button,
 .hundred button {
-  background: #f4f1ff;
-  border-radius: 8px;
   padding: 6px 0;
   font-weight: 700;
   font-size: 0.95rem;
+  color: var(--ink);
+  background: linear-gradient(180deg, #f6e6c2, #e3c892);
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgba(120, 80, 40, 0.3);
 }
 .hl {
   background: #fde68a !important;
 }
 .hit {
-  background: var(--pink) !important;
-  color: #fff;
+  background: #f2b632 !important;
 }
 .hundred {
   display: grid;
@@ -143,11 +151,22 @@
   margin: 0 auto;
 }
 .clock {
-  width: min(240px, 66vw);
+  width: min(240px, 100%);
   height: auto;
   display: block;
   margin: 6px auto;
   filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.45));
+}
+/* a turned wooden rim, hands above the face, glass over all */
+.clock circle:first-child {
+  filter: url(#lit3d);
+}
+.clock .hand {
+  filter: drop-shadow(0 4px 2px rgba(40, 20, 5, 0.45));
+}
+.clock .glass {
+  fill: #fff;
+  opacity: 0.16;
 }
 .abc {
   display: grid;
@@ -172,24 +191,33 @@
   font-size: 3rem !important;
   font-family: var(--nk);
 }
+/* a ball: a glint where the lamp hits it, dark where it turns away */
+.dot,
+.dots i,
+.tenf i.on::after {
+  background:
+    radial-gradient(circle at 34% 27%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 32%),
+    radial-gradient(circle at 42% 36%, transparent 45%, rgba(0, 0, 0, 0.42) 105%), var(--c);
+}
 .dot {
   display: inline-block;
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  border: 3px solid #ddd;
+  box-shadow: 0 6px 7px -2px rgba(50, 25, 5, 0.55);
 }
 .swatch {
   width: 150px;
   height: 110px;
-  border-radius: 24px;
-  margin: 8px auto;
-  border: 4px solid #eee;
+  border: 0;
+  border-radius: 6px;
+  margin: 14px auto;
+  box-shadow: var(--frame);
 }
 .wl,
 .story {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
   padding: 8px 14px;
   margin: 8px 0;
@@ -202,6 +230,12 @@
 .story b {
   font-size: 1.2rem;
 }
+/* the text runs under the speaker, over the whole width of the note */
+.story .say {
+  float: inline-end;
+  margin: 2px 0 4px;
+  margin-inline-start: 10px;
+}
 .pbox {
   border: 4px solid;
   border-radius: 18px;
@@ -209,19 +243,26 @@
   margin: 10px 0;
 }
 .chipw {
-  background: #f4f1ff;
-  border-radius: 999px;
   padding: 6px 14px;
   margin: 3px;
   font-size: 1.3rem;
+  background: linear-gradient(180deg, #f6e6c2, #e3c892);
+  border-radius: 6px;
 }
 .passage {
-  background: #fff8dc;
-  border-radius: 18px;
   padding: 12px 16px;
   font-size: clamp(1.25rem, 4.4vw, 1.8rem);
   margin: 8px 0;
   line-height: 2;
+  color: var(--ink);
+  border-radius: 4px;
+  /* a page of a storybook */
+  background: linear-gradient(270deg, rgba(120, 80, 40, 0.22), transparent 18px), var(--fibre), #fdf6e0;
+  box-shadow:
+    0 1px 0 #d9cfb4,
+    0 3px 0 #f4edd8,
+    0 4px 0 #cbbf9f,
+    0 8px 14px rgba(60, 35, 10, 0.35);
 }
 .missw {
   font-size: clamp(2.8rem, 13vw, 4.6rem);
@@ -229,13 +270,14 @@
 }
 .gap {
   display: inline-block;
-  color: var(--purple);
-  background: #f0eaff;
-  border: 3px dashed var(--purple);
-  border-radius: 12px;
   padding: 0 6px;
   margin: 0 3px;
   line-height: 1.1;
+  color: var(--ink);
+  background: rgba(120, 70, 20, 0.14);
+  border: 0;
+  border-radius: 6px;
+  box-shadow: inset 0 3px 6px rgba(80, 50, 20, 0.45);
 }
 .shelf {
   grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
@@ -246,7 +288,8 @@
   display: flex;
   justify-content: center;
   gap: 14px;
-  border-bottom: 10px solid #c98b4b;
+  border-bottom: 10px solid #d9ae72;
+  box-shadow: 0 6px 6px rgba(0, 0, 0, 0.4);
   padding: 0 60px;
 }
 /* money */
@@ -260,6 +303,7 @@
   direction: ltr;
 }
 .coin {
+  position: relative;
   width: 58px;
   height: 58px;
   border-radius: 50%;
@@ -268,14 +312,25 @@
   justify-content: center;
   font-weight: 800;
   font-size: 1.35rem;
-  background: radial-gradient(circle at 35% 30%, #fff 0%, #d9dde3 35%, #a9b0ba 100%);
-  border: 3px solid #8a929c;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.2);
-  color: #2e2408;
+  color: #2b2d33;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
+  border: 0;
+  --metal: #c9ced6;
+  /* brushed metal, a raised rim and a ring of beads */
+  background:
+    radial-gradient(circle, transparent 60%, rgba(0, 0, 0, 0.3) 61% 63%, transparent 64%),
+    radial-gradient(circle at 38% 30%, rgba(255, 255, 255, 0.75), transparent 38%),
+    radial-gradient(circle, var(--core, var(--metal)) 60%, transparent 61%),
+    repeating-conic-gradient(from 0deg, rgba(0, 0, 0, 0.3) 0 3deg, transparent 3deg 9deg),
+    conic-gradient(from 210deg, #fff, var(--metal) 18%, #8d949e 38%, #f4f6f9 55%, var(--metal) 72%, #9aa1ab 88%, #fff);
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 0.85),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.35),
+    0 3px 0 #6d737c,
+    0 6px 9px rgba(0, 0, 0, 0.4);
 }
 .coin.c10 {
-  background: radial-gradient(circle at 50% 50%, #ffe27a 0 45%, #c9ced6 47% 100%);
-  border-color: #a59e86;
+  --core: #e9bd4e;
 }
 .coin.c5 {
   width: 62px;
@@ -287,39 +342,55 @@
   font-size: 1.15rem;
 }
 .coin.cq {
-  background: #f0eaff;
-  border: 3px dashed var(--purple);
-  color: var(--purple);
+  color: var(--walnut);
+  background: rgba(120, 70, 20, 0.12);
+  border: 0;
+  box-shadow: inset 0 3px 7px rgba(80, 50, 20, 0.5);
 }
 .bill {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  width: 110px;
-  height: 58px;
-  border-radius: 8px;
+  width: 118px;
+  height: 60px;
+  border: 0;
+  border-radius: 3px;
   font-weight: 800;
-  font-size: 1.25rem;
+  font-size: 1.35rem;
   color: #fff;
-  border: 3px solid rgba(255, 255, 255, 0.7);
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.2);
+  /* a printed note: a white border, fine engraved waves, a watermark at the end */
+  background:
+    radial-gradient(circle at 88% 50%, rgba(255, 255, 255, 0.55) 0 11px, transparent 12px),
+    repeating-radial-gradient(circle at 12% 120%, rgba(255, 255, 255, 0.2) 0 1px, transparent 1px 5px),
+    repeating-radial-gradient(circle at 80% -40%, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 6px),
+    linear-gradient(120deg, var(--n1), var(--n2) 60%, var(--n1));
+  box-shadow:
+    inset 0 0 0 4px #fbf6ea,
+    inset 0 0 0 5px var(--n1),
+    0 1px 2px rgba(0, 0, 0, 0.5),
+    0 5px 9px rgba(0, 0, 0, 0.35);
 }
 .bill i,
 .coin i {
   font-style: normal;
 }
 .b20 {
-  background: linear-gradient(135deg, #a8243f, #d0607a);
+  --n1: #a8243f;
+  --n2: #c9566f;
 }
 .b50 {
-  background: linear-gradient(135deg, #146b43, #2f9a66);
+  --n1: #146b43;
+  --n2: #2f9a66;
 }
 .b100 {
-  background: linear-gradient(135deg, #9a5004, #c98228);
+  --n1: #9a5004;
+  --n2: #c98228;
 }
 .b200 {
-  background: linear-gradient(135deg, #1d4aa8, #4a7fd6);
+  --n1: #1d4aa8;
+  --n2: #4a7fd6;
 }
 button.coin,
 button.bill {
@@ -339,33 +410,47 @@ button.bill:active {
 .arrow {
   font-size: 2rem;
 }
+/* a market stall: a striped awning over plank shelves, prices on kraft paper */
 .shop {
   position: relative;
   height: 190px;
-  border-radius: 18px;
+  border-radius: 6px;
   overflow: hidden;
-  background: linear-gradient(#fff7e6, #ffe9c7);
-  margin: 6px 0;
-  border: 3px solid #f5c98a;
+  background: var(--grain-h), linear-gradient(180deg, #b98048, #8a5a30);
+  margin: 10px 7px;
+  box-shadow: var(--frame);
 }
 .awning {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 26px;
-  background: repeating-linear-gradient(90deg, #ff5c6c 0 28px, #fff 28px 56px);
-  border-bottom-left-radius: 14px;
-  border-bottom-right-radius: 14px;
+  inset: 0 0 auto;
+  height: 34px;
+  z-index: 1;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.25), transparent 40%, rgba(60, 20, 0, 0.3)),
+    repeating-linear-gradient(90deg, #a8442f 0 26px, #f3e6c8 26px 52px);
+  mask:
+    radial-gradient(13px 12px at 13px 21px, #000 97%, transparent) 0 0 / 26px 100% repeat-x,
+    linear-gradient(#000 0 0) 0 0 / 100% 21px no-repeat;
+  filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.45));
+}
+.stall {
+  position: absolute;
+  top: 40px;
+  inset-inline-start: 10px;
+  padding: 1px 12px;
+  border-radius: 4px;
+  font: 800 0.95rem/1.5 var(--fun);
+  background: var(--grain-h), linear-gradient(180deg, #f0d7a6, #c99a5e);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
 }
 .tag {
-  background: var(--card);
-  border: 2px solid #ff8a3d;
-  border-radius: 8px;
-  padding: 0 6px;
+  background: var(--fibre), linear-gradient(180deg, #f1dfb6, #d9bd85);
+  border-radius: 3px;
+  padding: 0 8px;
   font-size: 1rem;
   margin-top: 2px;
   transform: rotate(-4deg);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
 }
 .payanim .cash {
   margin: 0;
@@ -380,8 +465,8 @@ button.bill:active {
 }
 .lhr {
   border: 0;
-  border-top: 3px dashed #e5dcff;
   margin: 18px 0;
+  border-top: 1px solid rgba(120, 80, 40, 0.35);
 }
 
 /* thinking: sequences, a 4×4 sudoku, picture equations */
@@ -396,11 +481,15 @@ button.bill:active {
 .seq span {
   min-width: 2.6rem;
   padding: 6px;
-  border-radius: 14px;
-  background: #f5f3ff;
   font-size: 1.8rem;
   font-weight: 800;
   text-align: center;
+  color: var(--ink);
+  border-radius: 7px;
+  background: linear-gradient(180deg, #f6e6c2, #dfc18a);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 3px 0 #8a5a30;
 }
 .seq .qm,
 .sudo .qm {
@@ -410,9 +499,9 @@ button.bill:active {
 .sudo {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  width: min(260px, 80vw);
+  width: min(260px, 100%);
   margin: 10px auto;
-  border: 4px solid #4c1d95;
+  border: 4px solid var(--walnut);
   border-radius: 14px;
   overflow: hidden;
   direction: ltr;
@@ -424,13 +513,13 @@ button.bill:active {
   font-size: 1.7rem;
   font-weight: 800;
   background: var(--card);
-  border: 1px solid #ddd6fe;
+  border: 1px solid rgba(120, 80, 40, 0.4);
 }
 .sudo span:nth-child(4n + 2) {
-  border-right: 3px solid #4c1d95;
+  border-right: 3px solid var(--walnut);
 }
 .sudo span:nth-child(n + 5):nth-child(-n + 8) {
-  border-bottom: 3px solid #4c1d95;
+  border-bottom: 3px solid var(--walnut);
 }
 .eqs {
   direction: ltr;
@@ -442,7 +531,7 @@ button.bill:active {
   margin: 10px 0;
 }
 .eqs div {
-  background: #f5f3ff;
+  background: var(--slip);
   border-radius: 14px;
   padding: 4px 16px;
 }
@@ -461,7 +550,7 @@ button.bill:active {
   align-items: center;
   gap: 10px;
   min-height: 2.2rem;
-  border-bottom: 2px dashed #e5e7eb;
+  border-bottom: 2px dashed var(--paper-d);
 }
 .chart span {
   font-size: 1.7rem;
@@ -498,25 +587,20 @@ button.bill:active {
   margin-bottom: 90px;
 }
 .lgo {
-  inset-inline: 0;
+  position: sticky; /* at hand at the bottom of the screen until the page ends */
+  display: block;
   bottom: max(14px, env(safe-area-inset-bottom));
   z-index: 30;
   width: fit-content;
   margin: 0 auto;
   padding: 14px 30px;
-  font-family: var(--fun);
   font-size: 1.3rem;
-  font-weight: 800;
-  text-decoration: none;
   animation: lgo 2.4s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
   .lgo {
     animation: none;
   }
-}
-.lgo {
-  border-radius: 10px;
 }
 .tip,
 .story {
@@ -548,10 +632,6 @@ button.bill:active {
     0 -1px 0 rgba(0, 0, 0, 0.25);
 }
 .abc button.hit {
-  background: var(--grain-h), linear-gradient(180deg, #e6bf62, #b8862f);
-}
-.step button,
-.opbtn {
   background: var(--grain-h), linear-gradient(180deg, #e6bf62, #b8862f);
 }
 /* pictures to count: big enough for small fingers and eyes */
@@ -590,12 +670,12 @@ button.bill:active {
   border-bottom: 3px solid currentColor;
 }
 .fbar {
-  width: min(320px, 80vw);
+  width: min(320px, 100%);
   height: auto;
 }
 .garea {
   width: auto;
-  max-width: min(320px, 82vw);
+  max-width: min(320px, 100%);
   height: min(200px, 26vh);
   font: 700 14px var(--fun);
   fill: var(--ink);
@@ -608,15 +688,20 @@ button.bill:active {
 }
 .paint {
   display: block;
-  width: min(250px, 66vw);
+  width: min(250px, 100%);
   height: auto;
-  margin: 4px auto 10px;
-  background: #fffdf6;
-  border-radius: 16px;
-  box-shadow: inset 0 0 0 3px #c9a26a;
+  margin: 12px auto 16px;
+  background: var(--slip);
+  border-radius: 6px;
+  box-shadow: var(--frame);
 }
 .paint g {
   transition: fill 0.4s;
+}
+/* painted parts are thick paint; the ones still to paint are only drawn */
+.paint .done {
+  stroke-width: 0.6;
+  filter: url(#slab) drop-shadow(0 1px 1px rgba(50, 25, 5, 0.45));
 }
 .paint .ptarget {
   stroke-dasharray: 4 3;
@@ -626,30 +711,52 @@ button.bill:active {
 
 /* 📐 math pictures: solids, angles, symmetry, charts, boxes */
 .solid3d {
-  width: min(200px, 60vw);
+  width: min(200px, 100%);
   aspect-ratio: 1;
   margin: 0 auto;
   display: grid;
   place-items: center;
 }
 .solid3d canvas {
+  touch-action: none;
   cursor: grab;
   border-radius: 14px;
-}
-.solid3d .mpic {
-  width: 70%;
 }
 .wcard .solid3d {
   width: 150px;
 }
 .mpic {
   display: block;
-  width: min(170px, 46vw);
+  width: min(170px, 100%);
   height: auto;
   margin: 4px auto 10px;
 }
+/* a board of pictures to walk on */
+.wgrid {
+  display: grid;
+  direction: ltr;
+  grid-template-columns: repeat(var(--n), 1fr);
+  gap: 4px;
+  width: min(calc(var(--n) * 62px), 100%);
+  margin: 4px auto 10px;
+  padding: 7px;
+  border-radius: 12px;
+  background: var(--walnut-h);
+  box-shadow: 0 6px 10px rgba(50, 25, 5, 0.45);
+}
+.wgrid span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  font-size: 1.7rem;
+  background: var(--grain-h), linear-gradient(180deg, #f6e2b8, #d9b27a);
+  border-radius: 7px;
+  box-shadow: inset 0 2px 5px rgba(80, 45, 10, 0.4);
+}
+
 .mpic.wide {
-  width: min(300px, 80vw);
+  width: min(300px, 100%);
+  max-height: 230px;
 }
 .tri {
   width: 100%;
@@ -662,28 +769,31 @@ button.bill:active {
 }
 /* the map of Israel */
 .ilmap {
-  width: min(100%, 300px);
-  height: auto;
-  max-height: 46vh;
-  font: 700 6px var(--nk, sans-serif);
+  display: block;
+  max-width: 100%;
+  height: 46vh;
+  margin: 10px auto;
+  border-radius: 10px;
+  box-shadow: var(--frame);
+  font: 700 6px var(--nk);
 }
 .ilmap .sea {
-  fill: #bfe3f2;
+  fill: #7cc4e4;
 }
 .ilmap .land {
-  fill: #f1dfb0;
+  fill: #ecca82;
   stroke: #8a5a2b;
   stroke-width: 0.8;
   stroke-linejoin: round;
 }
 .ilmap .lake {
-  fill: #4fa9d6;
+  fill: #2f93c9;
 }
 .ilmap .near {
-  fill: #e6e0d2;
+  fill: #d9c8a0;
 }
 .ilmap .sea-t {
-  fill: #2b6d8a;
+  fill: #0f4a68;
   font-size: 5px;
   text-anchor: middle;
 }
@@ -717,12 +827,14 @@ button.bill:active {
   margin: 6px;
   padding: 6px;
   border-radius: 10px;
-  background: #6b3f1d;
+  background: var(--walnut-h);
+  box-shadow: 0 6px 10px rgba(50, 25, 5, 0.45);
 }
 .tenf i {
   aspect-ratio: 1;
   border-radius: 6px;
-  background: #fff8e6;
+  background: #fbeac4;
+  box-shadow: inset 0 3px 5px rgba(80, 40, 10, 0.45);
   display: grid;
   place-items: center;
 }
@@ -731,7 +843,11 @@ button.bill:active {
   width: 70%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #ff8a80, #d32f2f);
+  --c: #e8402f;
+  box-shadow: 0 4px 5px -1px rgba(50, 25, 5, 0.5);
+}
+.tenf i.two::after {
+  --c: #6fbcff;
 }
 .eword {
   font-family: var(--fun);
@@ -751,4 +867,136 @@ button.bill:active {
   to {
     stroke-dashoffset: -14;
   }
+}
+
+/* 💡 the way to the answer, on a school slate: chalk writing in a wooden frame */
+.how {
+  scroll-margin-bottom: 12px;
+  margin-top: 12px;
+  text-align: center;
+}
+.slate {
+  list-style: none;
+  margin: 8px 7px 14px;
+  padding: 10px 14px;
+  border-radius: 4px;
+  text-align: start;
+  font: 600 1.2rem/1.7 var(--fun);
+  color: #f4f1e4;
+  text-shadow: 0 0 3px rgba(255, 255, 255, 0.35);
+  background:
+    radial-gradient(60% 40% at 25% 20%, rgba(255, 255, 255, 0.07), transparent),
+    radial-gradient(50% 50% at 80% 75%, rgba(255, 255, 255, 0.06), transparent), var(--fibre), #2f4a3c;
+  box-shadow:
+    inset 0 3px 12px rgba(0, 0, 0, 0.55),
+    0 0 0 6px #a8703a,
+    0 0 0 8px #5a3519,
+    0 12px 20px rgba(0, 0, 0, 0.45);
+}
+.slate li {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  padding: 6px 0;
+  animation: chalk 0.5s ease-out;
+}
+.slate li + li {
+  border-top: 1px dashed rgba(244, 241, 228, 0.25);
+}
+.slate li > div {
+  flex: 1;
+  min-width: 0;
+}
+.slate li > button {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+}
+.slate b {
+  color: #ffe08a;
+  font-weight: 700;
+}
+/* a word or a sentence written bit by bit: what is not written yet is a line */
+.slate .nk {
+  font-size: 1.5rem;
+}
+.slate i.blank {
+  display: inline-block;
+  width: 0.8em;
+  margin: 0 3px;
+  border-bottom: 2px solid #f4f1e4;
+}
+.slate q {
+  quotes: none;
+  color: #bfe3ff;
+  font-family: var(--nk);
+}
+.slate b.eq {
+  display: inline-block;
+}
+.dots {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  vertical-align: middle;
+  direction: ltr;
+}
+.dots i {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  --c: #ff8a78;
+}
+.dots i.two {
+  --c: #6fbcff;
+}
+.dots i.off {
+  background: none;
+  border: 2px dashed rgba(255, 179, 167, 0.6);
+}
+.dotrows {
+  display: grid;
+  gap: 5px;
+  justify-content: center;
+  margin: 6px 0;
+}
+.slate .col {
+  display: grid;
+  width: max-content;
+  margin: 4px auto;
+  direction: ltr;
+  text-align: right;
+}
+.slate .col b:last-child {
+  border-bottom: 2px solid #f4f1e4;
+}
+.nline {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  margin: 4px auto;
+  fill: none;
+  stroke: #f4f1e4;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.nline text {
+  direction: ltr;
+  font: 700 12px var(--fun);
+  text-anchor: middle;
+  fill: #ffe08a;
+  stroke: none;
+}
+@keyframes chalk {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 0 100%);
+  }
+}
+/* drawings made of real wood stand on the page */
+.mpic.wood {
+  overflow: visible;
+  filter: drop-shadow(0 5px 4px rgba(50, 25, 5, 0.45));
 }

@@ -1,11 +1,12 @@
 <!-- Saying the English word: right → on; almost → hear it again and retry; after two tries the child may move on. -->
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { speak } from '../core.ts';
   import { hearSay } from '../talk.ts';
   import { G, correct, miss } from '../round.ts';
   import type { Question } from '../types.ts';
 
-  let { q }: { q: Question } = $props();
+  let { q, children }: { q: Question; children: Snippet } = $props();
   let listening = $state(false),
     tries = $state(0),
     fb = $state(''),
@@ -35,3 +36,4 @@
 <div id="fb" class="fb" aria-live="polite">
   {fb}{#if heard}<b dir="ltr">{heard}</b>{/if}
 </div>
+{@render children()}

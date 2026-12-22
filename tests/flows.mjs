@@ -1,7 +1,7 @@
 // Every way into practice and back out: from the board, a schoolbook, the daily path and a learn page,
 // into a round, its finish screen, each game it opens, and back again – by the ✕, the back arrow and the phone's back button.
 // Run: npm run e2e (after the build), or node tests/flows.mjs once dist/ exists.
-import { bonus, check, endRound, finish, launch, openPage, signUp, today } from './browser.mjs';
+import { bonus, check, endRound, finish, launch, openPage, signIn, signUp, today, typeCode } from './browser.mjs';
 import { serveDist } from './serve.mjs';
 
 const server = serveDist(),
@@ -126,8 +126,68 @@ check(
 // a round opened from a shared link (no screen before it) leads home
 await page.goto('about:blank');
 await page.goto(server.url.replace('?e2e', '?e2e#math-sh5-play'));
-await page.waitForFunction(() => G?.q, null, { timeout: 5000 });
+await page.waitForFunction(() => window.G?.q, null, { timeout: 5000 });
 check('a round opened from a link leads home', (await backHref()) === '#', await backHref());
+
+// the logo is on every screen, and leads home even out of a round
+for (const h of ['math', 'math-addsub-learn', 'math-addsub-play', 'report', 'shop', 'players']) {
+  await go(h);
+  await page.click('.top .logo');
+  await wait(300);
+  check(`the logo on #${h} leads home`, (await page.locator('.door').count()) > 0);
+}
+// signing out: as if nobody has signed in, and the player is still on the list
+await page.click('.exit');
+await wait(300);
+check('after signing out the site asks who plays', (await page.locator('.pcard').count()) === 1);
+await go('shop');
+check('and no screen opens without a player', (await page.locator('.pcard').count()) === 1);
+
+// a guest looks around without signing up: picks a grade, plays, and leaves nothing behind
+await page.click('#guest');
+await page.click('[data-gr="2"]');
+await wait(300);
+check(
+  'a guest gets in with one choice, the grade – to the screen asked for before',
+  (await hash()) === '#shop' && (await page.evaluate(() => me().name === 'אורח' && me().gr === 2)),
+);
+await go('math');
+await startRound('a.play[href="#math-addsub-play"]');
+await endRound(page);
+check('a guest can play a round', (await page.locator('#again').count()) === 1);
+await page.reload();
+await page.waitForSelector('.pcard');
+check(
+  'nothing of the guest is kept, and the real player is untouched',
+  await page.evaluate(() => !me() && !localStorage.hmf1.includes('אורח')),
+);
+
+// whoever leaves the site, or leaves the phone lying, is signed out
+await signIn(page);
+await page.reload();
+await page.waitForSelector('.door');
+check('a refresh does not sign out', true);
+const visit = await page.context().newPage();
+await visit.clock.install();
+await visit.goto(server.url);
+await visit.waitForSelector('.pcard');
+check('a new visit asks who plays', true);
+await signIn(visit);
+await visit.clock.fastForward(14 * 60_000);
+check('14 quiet minutes do not sign out', (await visit.locator('.door').count()) > 0);
+await visit.clock.fastForward(2 * 60_000);
+check('after 15 the site asks who plays', (await visit.locator('.pcard').count()) === 1);
+// guessing a brother's code: after five wrong ones even the right one has to wait
+await visit.locator('.pcard .hc').first().click();
+for (let i = 0; i < 6; i++) {
+  await typeCode(visit, i < 5 ? [9, 9, 9, 9] : [1, 2, 3, 4]);
+  await visit.waitForTimeout(300);
+}
+check('five wrong codes make the next one wait', (await visit.locator('.fb').textContent()).includes('חצי דקה'));
+await visit.clock.runFor(31_000);
+await typeCode(visit);
+await visit.waitForSelector('.door');
+check('and then the right code opens', true);
 
 check('no page errors', !errors.length, errors.slice(0, 3).join(' | '));
 await finish(browser, server);

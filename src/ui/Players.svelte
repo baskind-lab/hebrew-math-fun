@@ -1,8 +1,10 @@
-<!-- Who plays: pick a player (with their secret code), or sign up a new one: hero, boy or girl, grade, name, code. -->
+<!-- Who plays: pick a player (with their secret code), or sign up a new one: hero, boy or girl, grade, name, code. A guest only picks a grade. -->
 <script lang="ts">
   import { one } from '../util.ts';
-  import { S, confetti, gx, me, save, toast, tone } from '../core.ts';
-  import { HERO, HEROES, avHTML, codeHash, heroSVG } from '../heroes.ts';
+  import { S, confetti, enter, gx, me, save, toast, tone } from '../core.ts';
+  import { HEROES, avHTML, codeHash, heroBadge, heroOf, heroPic } from '../heroes.ts';
+  import { bringToLife } from '../fx.ts';
+  import { coinArt } from '../art.ts';
   import { adultGate } from '../gate.ts';
   import type { Player } from '../types.ts';
   import TopBar from './TopBar.svelte';
@@ -13,7 +15,7 @@
   /** done(): the player is in; open the screen they came for. */
   let { done }: { done: () => void } = $props();
 
-  let mode = $state<'who' | 'new' | 'g'>(S.players.length ? 'who' : 'new'),
+  let mode = $state<'who' | 'new' | 'g' | 'guest'>(S.players.length ? 'who' : 'new'),
     players = $state([...S.players]), // a copy to draw from: the saved list is plain data
     hid = $state(one(HEROES).id),
     picked = $state(false),
@@ -34,10 +36,15 @@
     if (!me()!.g) mode = 'g';
     else done();
   }
+  /** What every new player starts with. */
+  const fresh = () => ({ avatar: 'h:' + hid, coins: 0, hist: [], squishies: [] });
+  function visit(gr: number) {
+    enter({ ...fresh(), name: 'אורח', g: 'm', gr, code: '' });
+    done();
+  }
   function choose(i: number) {
     if (!S.players[i]!.code) {
-      S.cur = i;
-      save();
+      enter(S.players[i]);
       return after();
     }
     sel = i;
@@ -48,23 +55,29 @@
   async function remove(i: number) {
     if (del !== i) return (del = i);
     if (!(await adultGate())) return toast('רק הורים יכולים למחוק 🔒');
-    S.players.splice(i, 1);
-    S.cur = S.players.length ? 0 : -1;
+    const playing = me(),
+      [gone] = S.players.splice(i, 1);
+    enter(playing === gone ? undefined : playing); // whoever plays goes on
     sel = -1;
     save();
     players = [...S.players];
     if (!players.length) mode = 'new';
   }
+  /** Five wrong codes in a row, and guessing has to wait half a minute. */
+  let wrong = 0,
+    waitTill = 0;
   function signIn() {
-    const p = S.players[sel]!;
-    if (codeHash(code) !== p.code) {
-      err = 'הקוד לא נכון, נסו שוב 🙂';
-      code = '';
-      return;
+    const p = S.players[sel]!,
+      tried = code;
+    code = '';
+    if (Date.now() < waitTill) return (err = 'הרבה ניסיונות! מחכים חצי דקה ומנסים שוב ⏳');
+    if (codeHash(tried) !== p.code) {
+      if (++wrong % 5 === 0) waitTill = Date.now() + 30_000;
+      return (err = 'הקוד לא נכון, נסו שוב 🙂');
     }
-    S.cur = sel;
-    save();
-    toast(`${gx('ברוך שובך', 'ברוכה השבה', p)} ${p.name}! 🦸`);
+    wrong = 0;
+    enter(p);
+    toast(`${gx('ברוך שובך', 'ברוכה השבה', p)} ${p.name}! 🐻`);
     after();
   }
   async function newPlayer() {
@@ -95,18 +108,10 @@
     err = missing();
     if (err) return;
     const name = nm.trim();
-    S.players.push({
-      name,
-      avatar: 'h:' + hid,
-      g: gen,
-      gr,
-      code: codeHash(code),
-      coins: 0,
-      hist: [],
-      squishies: [],
-    });
-    S.cur = S.players.length - 1;
+    const p: Player = { ...fresh(), name, g: gen, gr, code: codeHash(code) };
+    S.players.push(p);
     save();
+    enter(p);
     confetti(30);
     toast(`${gx('בָּרוּךְ הַבָּא', 'בְּרוּכָה הַבָּאָה')} ${name}! 🎉`);
     after();
@@ -118,6 +123,12 @@
     {#each SEX as [v, e, t] (v)}
       <button class={{ on: gen === v }} data-g={v} onclick={() => set(v)}><span>{e}</span>{t}</button>
     {/each}
+  </div>
+{/snippet}
+
+{#snippet guestButton()}
+  <div class="center">
+    <button class="btn2 alt" id="guest" onclick={() => (mode = 'guest')}>👀 סיור כאורחים, בלי הרשמה</button>
   </div>
 {/snippet}
 
@@ -133,14 +144,24 @@
       })}
     </div>
   </div>
+{:else if mode === 'guest'}
+  <div class="reg">
+    <h1>סִיּוּר בָּאֲתָר 👀</h1>
+    <div class="panel center">
+      <div class="q">בְּאֵיזוֹ כִּתָּה?</div>
+      <GradePick cur={undefined} pick={visit} />
+      <p class="sub">בסיור ההתקדמות והמטבעות לא נשמרים</p>
+      <button class="x" onclick={() => (mode = players.length ? 'who' : 'new')}>➜ חזרה</button>
+    </div>
+  </div>
 {:else if mode === 'who'}
-  <h1>מי משחק? 🦸</h1>
+  <h1>מי משחק? 🐻</h1>
   <div class="panel">
     <div class="heroes who">
       {#each players as p, i (p.name)}
         <div class={['pcard', { sel: i === sel }]}>
           <button class="hc" onclick={() => choose(i)}>
-            {@html avHTML(p.avatar, 76)}<b>{p.name}</b><small>🪙 {p.coins || 0}</small>
+            {@html avHTML(p.avatar, 76)}<b>{p.name}</b><small>{@html coinArt} {p.coins || 0}</small>
           </button>
           {#if i === sel && p.code}
             <GradeButton p={S.players[i]!} />
@@ -158,17 +179,21 @@
     {/if}
   </div>
   <div class="center"><button class="btn2 lotto" onclick={newPlayer}>✨ שחקן חדש – נרשמים!</button></div>
+  {@render guestButton()}
 {:else}
   <div class="reg">
-    <h1>{players.length ? 'שחקן חדש' : 'ברוכים הבאים'}! בּוֹחֲרִים דְּמוּת 🦸</h1>
+    <h1>{players.length ? 'שחקן חדש' : 'ברוכים הבאים'}! בּוֹחֲרִים דְּמוּת 🐻</h1>
+    {@render guestButton()}
     <div class="stage">
-      {#key hid}<div class={['big-hero', { pop: picked }]}>{@html heroSVG(hid)}</div>{/key}
-      <div class="hname">{HERO[hid]!.n}</div>
+      {#key hid}<div class={['big-hero', { pop: picked }]} {@attach (el) => bringToLife(el)}>
+          {@html heroPic(hid)}
+        </div>{/key}
+      <div class="hname">{heroOf(hid).n}</div>
     </div>
     <div class="heroes">
       {#each HEROES as x (x.id)}
         <button class={['hc', { on: x.id === hid }]} aria-label={x.n} onclick={() => pickHero(x.id)}>
-          {@html heroSVG(x.id)}
+          {@html heroBadge(x.id)}
         </button>
       {/each}
     </div>
@@ -191,7 +216,7 @@
             sel = -1;
           }}
         >
-          ← חזרה
+          ➜ חזרה
         </button>
       {/if}
     </div>

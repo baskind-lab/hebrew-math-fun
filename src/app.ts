@@ -10,7 +10,7 @@ import ShopPage from './ui/Shop.svelte';
 import CertPage from './ui/Cert.svelte';
 import PlayersPage from './ui/Players.svelte';
 import ReportPage from './ui/Report.svelte';
-import AdminPage from './ui/Admin.svelte';
+import { weekWords } from './dictation.ts';
 import HomePage from './ui/Home.svelte';
 import LearnPage from './ui/Learn.svelte';
 import MemoryPage from './ui/Memory.svelte';
@@ -22,8 +22,10 @@ import { B, SP, balFinish, spFinish } from './arcade.ts';
 import { booksFor } from './books.ts';
 import './data.ts';
 import './fx.ts';
+import './visitors.ts';
 import { contentReady, loadContent } from './knowledge.ts';
 import { MEM } from './memory.ts';
+import { enterRoom } from './rooms.ts';
 import { G, roundFinish, start } from './round.ts';
 import { SUB } from './subjects.ts';
 
@@ -57,9 +59,13 @@ export function render() {
     window.scrollTo(0, 0);
   } catch {}
   app.classList.remove('fade');
+  weekWords();
   void app.offsetWidth;
   app.classList.add('fade');
-  const h = location.hash.slice(1);
+  const h = location.hash.slice(1),
+    subject = SUB[h.replace('books-', '').split('-')[0]!];
+  // a round, a game and their end stay in the room they were opened from
+  if (subject || !/^(game|balloons|speed|memory)$/.test(h)) enterRoom(subject?.id);
   if (!me() && h !== 'players') {
     if (h && !PENDING) PENDING = h;
     return players();
@@ -71,9 +77,9 @@ export function render() {
   if (h === 'daily') return show(DailyPage, {});
   const books = h.startsWith('books-') && booksFor(h.slice(6));
   if (books) return show(BooksPage, books);
+  if (h.startsWith('books-')) return go(h.slice(6));
   if (h === 'memory') return MEM ? show(MemoryPage, MEM) : home();
   if (!h) return home();
-  if (h === 'admin') return show(AdminPage, {});
   if (h === 'report') return show(ReportPage, {});
   if (h === 'game') return !G ? home() : G.done ? show(FinishPage, roundFinish()) : show(RoundPage, {});
   if (h === 'balloons') return !B ? home() : B.fin ? show(FinishPage, balFinish()) : show(BalloonsPage, {});

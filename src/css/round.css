@@ -18,6 +18,7 @@
   font-weight: 800;
   font-size: clamp(1.7rem, 7vw, 2.7rem);
   min-height: 80px;
+  text-wrap: balance; /* so "25 ₪" stays together */
 }
 .opt.word {
   font-size: clamp(1.6rem, 6.2vw, 2.4rem);
@@ -36,6 +37,7 @@
 /* game layout */
 .game {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 @media (min-width: 820px) {
@@ -45,9 +47,6 @@
   }
 }
 
-.picwrap .center {
-  margin-top: 8px;
-}
 .score {
   font-size: 2.4rem;
   font-weight: 800;
@@ -55,21 +54,32 @@
 }
 /* write */
 .typed {
-  min-height: 76px;
+  position: relative;
+  min-height: 84px;
   font-size: clamp(2.4rem, 10vw, 3.6rem);
-  text-align: center;
-  border: 3px dashed #c9bdf5;
-  border-radius: 18px;
-  padding: 4px 10px;
-  background: #fbfaff;
   font-weight: 700;
+  text-align: center;
+  padding: 6px 34px 10px 12px;
+  color: #22304f;
+  border-radius: 4px 10px 10px 4px;
+  /* a notebook page: the red margin at the right, blue lines, holes at the edge */
+  background:
+    radial-gradient(circle at 50% 50%, #5a3519 4px, transparent 4.5px) right 6px top 0 / 12px 28px repeat-y,
+    linear-gradient(90deg, transparent calc(100% - 26px), #d9776a calc(100% - 26px) calc(100% - 24.5px), transparent 0),
+    repeating-linear-gradient(180deg, transparent 0 26px, #a9c4dd 26px 27.5px),
+    #fdfaf0;
+  box-shadow:
+    0 1px 0 #d9cfb4,
+    0 3px 0 #f4edd8,
+    0 4px 0 #cbbf9f,
+    0 9px 16px rgba(60, 35, 10, 0.4);
 }
 .typed .ph {
   color: #64748b;
 }
 .typed.okt {
-  border-color: var(--green);
-  background: #dcfce7;
+  outline: 4px solid var(--green);
+  outline-offset: 3px;
 }
 .fb {
   text-align: center;
@@ -80,22 +90,44 @@
 }
 .fb.hint {
   font-size: 2rem;
-  color: var(--purple);
+  color: var(--p-blue);
 }
 .kb {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
   gap: 6px;
   margin-top: 8px;
+  padding: 10px 8px 12px;
+  border-radius: 10px;
+  background: var(--walnut-h);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.5),
+    0 4px 8px rgba(0, 0, 0, 0.35);
+}
+.kb button:active {
+  translate: 0 3px;
+  box-shadow:
+    inset 0 1px 3px rgba(90, 50, 20, 0.5),
+    0 0 0 #2a1708;
 }
 .kb button {
-  background: #eef2ff;
-  border-radius: 12px;
   font-size: 1.6rem;
   font-weight: 700;
   padding: 6px 0;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.12);
   font-family: var(--nk);
+  --key: #f7ecd2;
+  color: var(--ink);
+  border-radius: 9px;
+  background: radial-gradient(
+    90% 80% at 50% 25%,
+    #fffaf0,
+    var(--key) 60%,
+    color-mix(in oklab, var(--key) 84%, #6b4222)
+  );
+  box-shadow:
+    inset 0 -2px 2px rgba(90, 50, 20, 0.25),
+    0 3px 0 #2a1708,
+    0 5px 6px rgba(0, 0, 0, 0.45);
 }
 .kbc {
   display: flex;
@@ -104,21 +136,14 @@
 }
 .kbc button {
   flex: 1;
-  border-radius: 14px;
   padding: 12px;
-  font-weight: 800;
   font-size: 1.1rem;
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.15);
 }
-.bs {
-  background: #fecaca;
+.kbc .bs {
+  --paint: var(--p-red);
 }
-.hintb {
-  background: #fde68a;
-}
-.okb {
-  background: var(--green);
-  color: #fff;
+.kbc .hintb {
+  --paint: #8a6414;
 }
 .sqb {
   display: flex;
@@ -190,8 +215,8 @@
   min-width: 0.6em;
 }
 .tc.sel {
-  background: #e6dcff;
-  outline: 3px solid var(--purple);
+  background: rgba(212, 162, 58, 0.45);
+  outline: 3px solid #a8703a;
 }
 .tc.hov {
   background: #fde68a;
@@ -215,28 +240,30 @@
   transform: translate(-50%, -70%);
   font-family: var(--nk);
   font-size: 3rem;
-  background: #fde68a;
-  border-radius: 16px;
   padding: 0 10px;
   box-shadow: 0 6px 0 rgba(0, 0, 0, 0.2);
+  border-radius: 9px;
+  background: #f3d98f;
 }
 .niktip {
   text-align: center;
   font-weight: 700;
   margin-top: 8px;
-  color: var(--purple);
+  color: var(--ink-2);
 }
 /* drawing board */
 .pad {
   position: relative;
-  width: 100%;
   height: clamp(220px, 38vh, 340px);
-  border-radius: 18px;
   overflow: hidden;
-  border: 4px solid #c9bdf5;
   background: #fffdf5;
   margin-top: 8px;
   touch-action: none;
+  border: 0;
+  border-radius: 6px;
+  margin: 14px 7px 12px;
+  width: auto;
+  box-shadow: var(--frame);
 }
 .pad canvas {
   position: absolute;
@@ -255,25 +282,33 @@
 }
 /* sentence, word problems */
 .sline {
-  min-height: 74px;
-  border: 3px dashed #c9bdf5;
-  border-radius: 18px;
-  padding: 8px;
+  min-height: 84px;
+  padding: 8px 12px 20px;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  justify-content: flex-start;
-  align-items: center;
-  background: #fbfaff;
+  align-items: end;
   margin-top: 6px;
+  border-radius: 8px;
+  /* word blocks stand on a rail along the bottom of a shallow tray */
+  background:
+    var(--grain-h) bottom / 100% 14px no-repeat,
+    linear-gradient(180deg, #e2b878, #a8703a) bottom / 100% 14px no-repeat,
+    var(--grain-h),
+    linear-gradient(180deg, #7a4d28, #96633a);
+  box-shadow:
+    inset 0 5px 10px rgba(0, 0, 0, 0.5),
+    0 0 0 3px #5a3519,
+    0 6px 12px rgba(0, 0, 0, 0.35);
 }
 .sline .ph {
-  color: #475569;
+  align-self: center;
+  color: #fbefd5;
   font-weight: 700;
 }
 .sline.okt {
-  border-color: var(--green);
-  background: #dcfce7;
+  outline: 4px solid var(--green);
+  outline-offset: 4px;
 }
 .tiles {
   display: flex;
@@ -293,48 +328,44 @@
 .dotend {
   font-size: 2rem;
   font-weight: 800;
+  color: #fbefd5;
 }
 @media (max-width: 520px) {
-  .top > .bar {
-    order: 9;
-    flex-basis: 100%;
-  }
   .opt {
     min-height: 62px;
   }
 }
-.top:not(:has(.ttl)) > .bar {
+.top > .bar {
   flex: 1;
   min-width: 60px;
 }
 .bar i::after {
-  content: '⭐';
+  content: '';
   position: absolute;
-  inset-inline-end: -12px;
+  inset-inline-end: -14px;
   top: 50%;
+  width: 32px;
+  height: 32px;
   translate: 0 -50%;
-  font-size: 1.5rem;
-  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25));
-}
-.opts > .opt:nth-child(3):last-child {
-  grid-column: 1 / -1;
-}
-@media (min-width: 700px) {
-  .opts:has(> .opt:nth-child(6)) {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  }
+  /* a brass star slides along the groove */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop stop-color='%23fff0b0'/%3E%3Cstop offset='.45' stop-color='%23e3b040'/%3E%3Cstop offset='1' stop-color='%238f5f12'/%3E%3C/linearGradient%3E%3Cpath d='M16 2l4.2 9 9.8 1.2-7.3 6.7 2 9.700L16 23.7 7.3 28.600l2-9.700L2 12.2 11.8 11z' fill='url(%23g)' stroke='%236b4a10' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M16 2v21.700M2 12.200l14 4.8 14-4.800M7.3 28.600L16 17l8.7 11.6' stroke='%236b4a10' stroke-opacity='.3' fill='none'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.5));
 }
 .opt {
-  --pa: #e6bf62;
+  --pa: #f2b632;
   color: var(--ink);
   border: 0;
-  border-radius: 10px;
+  border-radius: 7px 10px 6px 9px;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+  /* milk paint on an old board: chipped in places, where the wood shows */
   background:
+    var(--peel) var(--chip, 0 0) / 460px,
     var(--grain-h),
+    var(--grain-h) 40px 13px,
     linear-gradient(
       180deg,
-      color-mix(in oklab, var(--pa) 68%, #fff),
+      color-mix(in oklab, var(--pa) 76%, #fff),
       var(--pa) 55%,
       color-mix(in oklab, var(--pa) 86%, #000)
     );
@@ -349,19 +380,16 @@
     box-shadow 0.14s;
 }
 .opt:nth-child(2) {
-  --pa: #9cc6d6;
+  --pa: #58b4e0;
+  --chip: -150px -90px;
 }
 .opt:nth-child(3) {
-  --pa: #e2a597;
+  --pa: #f08a72;
+  --chip: -60px -210px;
 }
 .opt:nth-child(4) {
-  --pa: #b3cd8c;
-}
-.opt:nth-child(5) {
-  --pa: #c8abd3;
-}
-.opt:nth-child(6) {
-  --pa: #e9b07a;
+  --pa: #93cc58;
+  --chip: -260px -330px;
 }
 .opt:active {
   transform: perspective(600px) rotateX(-16deg) translateY(2px);
@@ -384,15 +412,7 @@
   display: block;
   margin: 10px auto 0;
   padding: 10px 22px;
-  border: 0;
-  border-radius: 26px;
-  font: inherit;
-  font-weight: 800;
   font-size: 1.15rem;
-  color: #fff;
-  background: linear-gradient(#e0565f, #a8442f);
-  box-shadow: 0 4px 0 #6e2a1c;
-  cursor: pointer;
 }
 .talkb:disabled {
   animation: pulse 1s ease-in-out infinite;
@@ -407,7 +427,7 @@
 /* the bonus game under a finished round */
 .lgo.bonus {
   --paint: var(--p-plum);
-  display: block;
+  position: relative;
   margin-top: 14px;
 }
 @media (max-width: 819px) {

@@ -1,6 +1,6 @@
 <!-- For parents: save every player's progress to a file, and open it on another device. -->
 <script lang="ts">
-  import { toast } from '../core.ts';
+  import { enter, toast } from '../core.ts';
   import { adultGate } from '../gate.ts';
   import { backupText, parseBackup } from '../backup.ts';
 
@@ -23,6 +23,7 @@
     if (!(await adultGate())) return;
     if (!confirm(`לטעון ${r.data.players.length} שחקנים מהגיבוי? מה שיש עכשיו במכשיר יוחלף.`)) return;
     localStorage.setItem('hmf1', JSON.stringify(r.data));
+    enter(); // the players are others now
     location.reload();
   }
 </script>

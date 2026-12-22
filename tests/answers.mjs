@@ -66,6 +66,13 @@ await kind('choosing', async () => {
     'choosing: a wrong option is marked, and the level slips',
     (await page.locator('.opt.no').count()) === 1 && (await wrong()) === 1,
   );
+  check('choosing: the way to solve waits behind its button', (await page.locator('.slate').count()) === 0);
+  for (let n = 1; await page.locator('#how').count(); n++) {
+    await page.click('#how');
+    check(`the way to solve: tap ${n} shows step ${n}`, (await page.locator('.slate li').count()) === n);
+  }
+  const last = await page.locator('.slate li').last().innerText();
+  check('the way to solve ends at the answer', last.includes(String(await page.evaluate(() => G.q.ans))), last);
   await page
     .locator('.opt')
     .nth(await right())
@@ -153,6 +160,11 @@ await kind('building a sentence', async () => {
   check('building a sentence: a word goes back when tapped', (await page.locator('#line button').count()) === 0);
   await tap(bad);
   check('building a sentence: a wrong order is turned back', (await wrong()) === 1 && !!(await fb()));
+  await page.click('#how');
+  check(
+    'building a sentence: the help starts with its first word',
+    (await page.locator('.slate').innerText()).includes(good[0]),
+  );
   await page.click('[data-clr]');
   await tap(good);
 });
@@ -206,7 +218,7 @@ await kind('tracing a letter', async () => {
   await page.click('[data-chk]');
   check('tracing a letter: a line off the letter is turned back', (await wrong()) === 1 && !!(await fb()));
   await page.click('[data-clr]');
-  // scribble over the letter alone: back and forth on the painted pixels
+  // scribble over the letter alone: back and forth on its purple pixels (not the blue lines)
   const rows = await page.evaluate(() => {
     const c = document.querySelector('#padbg'),
       d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data,
@@ -215,7 +227,7 @@ await kind('tracing a letter', async () => {
       let from = -1;
       for (let x = 0; x <= c.width; x += 2) {
         const i = (y * c.width + x) * 4,
-          on = x < c.width && d[i + 2] - d[i + 1] > 18 && d[i] < 245;
+          on = x < c.width && d[i + 2] - d[i + 1] > 18 && d[i] > d[i + 1] && d[i] < 245;
         if (on && from < 0) from = x;
         if (!on && from >= 0) {
           if (x - from > 8) out.push([(from + 3) / c.width, (x - 3) / c.width, y / c.height]);

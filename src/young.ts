@@ -4,6 +4,7 @@ import { numOpts, one, pick, rnd, shuffle } from './util.ts';
 import { LNAME, WORDS } from './data.ts';
 import { G_, spk } from './games.ts';
 import { GL } from './progress.ts';
+import { inOrder, oneByOne } from './steps.ts';
 
 const PICS = ['🍎', '⭐', '🐞', '🍓', '🎈', '🐟', '🌸', '🍪', '🐥', '🚗'];
 /** Number words as children count (feminine): 0–20. */
@@ -34,10 +35,12 @@ const row = (e: string, n: number) => `<div class="emojis kpics">${e.repeat(n)}<
 /** Ask aloud as well as on screen. */
 const said = (q: string) => ({ q, say: q });
 
+/** Counting on the finger. */
+const countHow = (n: number) => ['מצביעים על כל ציור וסופרים. כל ציור – פעם אחת!', oneByOne(n)];
 const kcount: QGen = (l) => {
   const n = rnd(1, [5, 8, 10][l - 1]!),
     e = one(PICS);
-  return { ...said('כמה יש כאן?'), html: row(e, n), opts: numOpts(n, 4, 1), ans: n };
+  return { ...said('כמה יש כאן?'), html: row(e, n), opts: numOpts(n, 4, 1), ans: n, how: countHow(n) };
 };
 const kdigit: QGen = (l) => {
   const top = [5, 10, 20][l - 1]!,
@@ -46,7 +49,12 @@ const kdigit: QGen = (l) => {
       4,
     ),
     n = ns[0]!;
-  return { ...said(`איפה המספר ${NUMW[n]}?`), html: '', opts: shuffle(ns).map((v) => ({ v, l: v })), ans: n };
+  return {
+    ...said(`איפה המספר ${NUMW[n]}?`),
+    html: '',
+    opts: shuffle(ns).map((v) => ({ v, l: v, why: `זה ${NUMW[v]}` })),
+    ans: n,
+  };
 };
 const kmore: QGen = (l) => {
   const ns = pick(
@@ -60,6 +68,7 @@ const kmore: QGen = (l) => {
     html: '',
     opts: ns.map((v) => ({ v, h: `<span class="kgrp" role="img" aria-label="${v}">${e.repeat(v)}</span>` })),
     ans: most ? Math.max(...ns) : Math.min(...ns),
+    how: ['סופרים כמה יש בכל תמונה, ומשווים.', inOrder(ns)],
   };
 };
 const kadd: QGen = (l) => {
@@ -73,6 +82,7 @@ const kadd: QGen = (l) => {
       html: `<div class="emojis kpics">${e.repeat(a)} <b class="kop">+</b> ${e.repeat(b)}</div>`,
       opts: numOpts(a + b, 4, 1),
       ans: a + b,
+      how: ['סופרים את כולם ביחד, אחד אחרי השני.', oneByOne(a + b)],
     };
   }
   const a = rnd(3, 10),
@@ -82,6 +92,7 @@ const kadd: QGen = (l) => {
     html: `<div class="emojis kpics">${e.repeat(a - b)}<span class="kgone">${e.repeat(b)}</span></div>`,
     opts: numOpts(a - b, 4, 0),
     ans: a - b,
+    how: ['סופרים רק את אלה שנשארו.', oneByOne(a - b)],
   };
 };
 
@@ -104,7 +115,8 @@ const COLS: [name: string, fill: string][] = [
 ];
 export const shapeOpt = (s: number, c: number): QOption => ({
   v: `${s}-${c}`,
-  h: `<svg class="kshape" viewBox="0 0 60 60" role="img" aria-label="${SHAPES[s]![0]} ${COLS[c]![0]}"><g fill="${COLS[c]![1]}" stroke="#2e1a0b" stroke-width="2.5" stroke-linejoin="round">${SHAPES[s]![1]}</g></svg>`,
+  why: `זה ${SHAPES[s]![0]} ${COLS[c]![0]}`,
+  h: `<svg class="kshape" viewBox="0 0 60 60" role="img" aria-label="${SHAPES[s]![0]} ${COLS[c]![0]}"><g fill="${COLS[c]![1]}" stroke-linejoin="round">${SHAPES[s]![1]}</g></svg>`,
 });
 const kshape: QGen = (l) => {
   const ss = pick([0, 1, 2, 3, 4, 5], 4),
@@ -133,7 +145,7 @@ const ksound: QGen = () => {
   return {
     ...said(`איזו תמונה מתחילה באות ${LNAME[w[2]]}?`),
     html: `<div class="big">${w[2]}</div>`,
-    opts: shuffle(opts).map((x) => ({ v: x[0], l: x[0], emo: 1 })),
+    opts: shuffle(opts).map((x) => ({ v: x[0], l: x[0], emo: 1, why: `זה ${x[1]}, מתחיל באות ${LNAME[x[2]]}` })),
     ans: w[0],
   };
 };
@@ -197,7 +209,7 @@ export const TOPICS: TopicsBy = {
     {
       id: 'kshape',
       t: 'צורות וצבעים',
-      ic: '🔺',
+      ic: '🎨',
       d: 'עיגול, ריבוע, משולש',
       gr: KG,
       g: ['kshape'],

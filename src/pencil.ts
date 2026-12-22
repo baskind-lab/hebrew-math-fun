@@ -1,9 +1,9 @@
 import { one } from './util.ts';
 import { LETTERS, LNAME, WINTER } from './data.ts';
-import { G_, L_, merged, spk, typing } from './games.ts';
+import { G_, L_, merged, spk } from './games.ts';
+import { typing } from './spelling.ts';
 import type { QGen, Question, TopicsBy } from './types.ts';
 import { readLetter } from './hand.ts';
-import '@fontsource/gveret-levin/hebrew-400.css';
 
 /** Handwriting letters, as taught from grade 1. */
 const SCRIPT_FONT = '"Gveret Levin"';

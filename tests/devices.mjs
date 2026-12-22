@@ -1,7 +1,7 @@
 // Device test: the main screens on a small phone, a tablet (both ways) and a computer screen.
-// Nothing may spill sideways, every screen must show its content, and no page error may happen.
+// Nothing may spill sideways (with large text too), every screen must show its content, and no page error may happen.
 // Run: npm run e2e (after the build), or node tests/devices.mjs once dist/ exists.
-import { check, devices, finish, launch, openPage, signUp } from './browser.mjs';
+import { check, devices, finish, launch, openPage, signUp, spills } from './browser.mjs';
 import { serveDist } from './serve.mjs';
 
 const server = serveDist();
@@ -51,4 +51,33 @@ for (const [name, device] of Object.entries(DEVICES)) {
   check(`${name}: no page errors`, !errors.length, errors.join(' | '));
   await page.context().close();
 }
+
+// large text on a small phone, by the site's own setting and by the phone's: nothing spills out of its place
+await Promise.all(
+  ['the site', 'the phone'].map(async (by) => {
+    const { page, go } = await openPage(browser, { ...devices['Galaxy S8'], reducedMotion: 'reduce' });
+    if (by === 'the phone')
+      await page.addInitScript(() =>
+        addEventListener('DOMContentLoaded', () => (document.documentElement.style.fontSize = '130%')),
+      );
+    await page.goto(server.url);
+    const found = await spills(page);
+    await signUp(page, { name: 'אלכסנדרה', sex: 'f', gr: 4 });
+    if (by === 'the site') {
+      await go('#a11y');
+      await page.locator('.zooms button').last().click();
+    }
+    await page.evaluate(() => loadContent());
+    for (const h of [...SCREENS, '#players', '#fin', '#eng-colors-learn', '#fin-smart-play', '#math-meas-play']) {
+      await go(h, 400);
+      found.push(...(await spills(page)));
+    }
+    await go('#report');
+    await page.fill('#dict textarea', 'הכתבה ביום רביעי:\nשָׁלוֹם, אנציקלופדיה');
+    await page.getByRole('button', { name: /מוצאים את המילים/ }).click();
+    found.push(...(await spills(page)));
+    check(`large text by ${by}: nothing spills`, !found.length, found.join(' | '));
+    await page.context().close();
+  }),
+);
 await finish(browser, server);

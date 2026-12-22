@@ -90,3 +90,6 @@ export function shake(el: HTMLElement) {
   void el.offsetWidth;
   el.classList.add('shk');
 }
+/** The season outside, in Israel's part of the world: winter from December, spring from March. */
+export const season = () =>
+  (['winter', 'spring', 'summer', 'autumn'] as const)[Math.floor(((new Date().getMonth() + 1) % 12) / 3)]!;

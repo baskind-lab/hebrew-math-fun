@@ -1,12 +1,13 @@
 <!-- Writing a word on the screen's keyboard (or a real one); nikud is dragged onto a letter, or tapped after choosing one. -->
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { shake } from '../util.ts';
   import { sPop } from '../core.ts';
-  import { NIKUD, joinW, normN, parseW, stripN } from '../games.ts';
+  import { NIKUD, joinW, normN, parseW, stripN } from '../nikud.ts';
   import { G, correct, miss } from '../round.ts';
   import type { Question } from '../types.ts';
 
-  let { q }: { q: Question } = $props();
+  let { q, children }: { q: Question; children: Snippet } = $props();
   let typed = $state(''),
     sel = $state<number | null>(null), // the letter chosen for nikud
     popped = $state(-1), // the letter that just got a mark
@@ -73,6 +74,7 @@
       erase();
       e.preventDefault();
     } else if (e.key === 'Enter') check();
+    else if (e.key === "'") type('׳');
     else if (/^\p{Script=Hebrew}$/u.test(e.key)) type(e.key);
   }
   /** A mark is picked up: let go on a letter it lands there; a plain tap adds it to the chosen (or last) letter. */
@@ -105,6 +107,8 @@
 </script>
 
 <svelte:window onkeydown={key} />
+<!-- the help is above the word: the word and the marks to drag stay together -->
+{@render children()}
 <div class={['typed', 'nk', { okt: ok }]} id="typed" bind:this={el}>
   {#each letters as c, i (i + c.b + c.m.join(''))}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions: with a keyboard, a mark goes to the last letter -->

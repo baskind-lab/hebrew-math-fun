@@ -6,6 +6,7 @@
   import { statAdd } from '../progress.ts';
   import { flagHTML } from '../feedback.ts';
   import { B, BAL_COL, balOver, type Balloon } from '../arcade.ts';
+  import Logo from './Logo.svelte';
 
   const r = B!;
   // what the bar shows; the round itself is plain data
@@ -134,6 +135,7 @@
 <h1 class="sr">מרוץ בלונים</h1>
 <div class="top">
   <a class="back" href="#{r.back}" aria-label="יציאה">✕</a>
+  <Logo />
   <span class="chip">{'❤️'.repeat(Math.max(0, hearts)) + '🤍'.repeat(3 - Math.max(0, hearts))}</span>
   <span class="chip">🎈 <b>{qn}/{r.total}</b></span>
   <span class="chip">✅ <b>{good}</b></span>

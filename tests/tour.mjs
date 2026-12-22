@@ -2,15 +2,30 @@
 // every game mode and every screen – on the source files, and reports how much of each file's code ran.
 // Run: npm run tour      (COVER_MIN sets the lowest total coverage that passes, default 80)
 import { createServer } from 'vite';
-import { check, devices, endRound, finish, launch, openPage, signUp, today, typeCode, unlock } from './browser.mjs';
+import {
+  check,
+  devices,
+  endRound,
+  finish,
+  launch,
+  openPage,
+  pickGrade,
+  signIn,
+  signUp,
+  today,
+  typeCode,
+  unlock,
+} from './browser.mjs';
 
 const vite = await createServer({ server: { port: 0 }, logLevel: 'error' });
 await vite.listen();
 const base = `http://localhost:${vite.httpServer.address().port}/index.html?e2e`;
 
+const OPTIONS = { ...devices['Pixel 5'], reducedMotion: 'reduce' };
 const browser = await launch(),
-  { page, errors, wait, go, set } = await openPage(browser, { ...devices['Pixel 5'], reducedMotion: 'reduce' });
-page.setDefaultTimeout(4000);
+  { page, errors, wait, go, set } = await openPage(browser, OPTIONS);
+page.setDefaultTimeout(8000);
+page.setDefaultNavigationTimeout(40_000); // all the source files, from a server that has just started
 await page.coverage.startJSCoverage({ resetOnNavigation: false });
 /** Coverage taken so far: a reload throws away what the old page ran, so it is taken before one. */
 const covSoFar = [];
@@ -19,7 +34,7 @@ const takeCoverage = async () => {
   await page.coverage.startJSCoverage({ resetOnNavigation: false });
 };
 /** Answers the current question right: taps the right option, or finishes the other kinds directly. */
-const answer = () =>
+const answer = (page) =>
   page.evaluate(() => {
     const q = G?.q;
     if (!q || G.busy) return false;
@@ -38,23 +53,23 @@ await page.evaluate(() => loadContent());
 await set({ quest: today() });
 
 /** Starts a practice round and answers `n` questions right (all of them when n is 0); true if the round finished. */
-async function play(s, t, n) {
-  await go(`#${s}-${t}-play`);
+async function play(page, s, t, n) {
+  await page.evaluate((h) => (location.hash = h), `#${s}-${t}-play`);
   await page.waitForFunction(() => location.hash === '#game' && G?.q, null, { timeout: 5000 });
   for (let k = 0; n === 0 || k < n; k++) {
     const i = await page.evaluate(() => G.i);
     if (i >= (await page.evaluate(() => G.n))) break;
-    await answer();
+    await answer(page);
     await page.waitForFunction((i) => G.i > i && (G.i >= G.n || (G.q && !G.busy)), i, { timeout: 8000 });
   }
   const done = await page.evaluate(() => G.i >= G.n);
   if (done && n === 0) await page.waitForSelector('.score, .celebr', { timeout: 6000 }).catch(() => {});
   return done;
 }
-// every stage: home, then every subject and topic it sees
+// every stage (five pages side by side, sharing what was already seen): home, then every subject and topic it sees
 const seen = new Set(),
   modesSeen = new Set();
-for (let gr = 0; gr <= (process.env.TOUR_FAST ? 0 : 5); gr++) {
+async function tourStage(gr, { page, go, set, wait }) {
   await set({ gr, coins: 1000 });
   await go('#');
   const doors = await page.locator('.door').count();
@@ -70,7 +85,7 @@ for (let gr = 0; gr <= (process.env.TOUR_FAST ? 0 : 5); gr++) {
       check(`${s}-${t}: learn page has content`, false);
     // practice: one full round a stage, two right answers elsewhere
     try {
-      const done = await play(s, t, full ? 2 : 0);
+      const done = await play(page, s, t, full ? 2 : 0);
       if (!full) check(`stage ${gr}: a round of right answers finishes (${s}-${t})`, done);
       full = true;
     } catch (e) {
@@ -84,15 +99,22 @@ for (let gr = 0; gr <= (process.env.TOUR_FAST ? 0 : 5); gr++) {
       if (modesSeen.has(m)) continue;
       modesSeen.add(m);
       await page.click(`[data-mode="${m}"]`, { force: true }); // it bounces
-      await wait(4500);
+      await wait(1500);
       if (m === 'memory') {
         // turn the cards two by two to learn them, then match the pairs
         const n = await page.locator('.memc').count(),
           seen = [];
         for (let i = 0; i < n; i += 2) {
           for (const k of [i, i + 1]) {
-            await page.locator('.memc').nth(k).click();
-            seen[k] = await page.locator('.memc').nth(k).getAttribute('aria-label');
+            // turned and read in one go: it soon turns back
+            seen[k] = await page
+              .locator('.memc')
+              .nth(k)
+              .evaluate(async (b) => {
+                b.click();
+                await new Promise((done) => setTimeout(done));
+                return b.ariaLabel;
+              });
           }
           await wait(1300);
         }
@@ -144,7 +166,48 @@ for (let gr = 0; gr <= (process.env.TOUR_FAST ? 0 : 5); gr++) {
   }
   check(`stage ${gr}: every topic opens`, true, `${seen.size} topics so far`);
 }
-
+/** Practice by the book: every book of a grade opens a full round. */
+async function tourBooks(sub, gr, { page, go, set }) {
+  await set({ gr });
+  await go(`#books-${sub}`);
+  for (const h of await page.$$eval('.bookc', (as) => as.map((a) => a.hash))) {
+    const [, s, t] = h.split(/[#-]/);
+    check(`book ${s}-${t}: a full round`, await play(page, s, t, 0));
+  }
+}
+/** Another child on another page, whose coverage counts too. */
+async function anotherPage() {
+  const p = await openPage(browser, OPTIONS);
+  p.page.setDefaultTimeout(8000);
+  p.page.setDefaultNavigationTimeout(40_000);
+  await p.page.coverage.startJSCoverage({ resetOnNavigation: false });
+  await p.page.goto(base);
+  await signUp(p.page, { name: 'סיור', gr: 0 });
+  await p.page.evaluate(() => loadContent());
+  await p.set({ quest: today() });
+  return p;
+}
+const jobs = [0, 1, 2, 3, 4, 5].map((gr) => (w) => tourStage(gr, w));
+jobs.push(
+  (w) => tourBooks('math', 4, w),
+  (w) => tourBooks('heb', 2, w),
+  (w) => tourBooks('heb', 3, w),
+  (w) => tourBooks('heb', 5, w),
+  (w) => tourBooks('eng', 4, w),
+  (w) => tourBooks('sci', 3, w),
+  (w) => tourBooks('mol', 5, w),
+);
+if (process.env.TOUR_FAST) jobs.length = 1;
+const workers = [{ page, go, set, wait }, ...(await Promise.all(Array.from({ length: 4 }, anotherPage)))];
+await Promise.all(
+  workers.map(async (w, i) => {
+    while (jobs.length) await jobs.shift()(w);
+    if (!i) return;
+    covSoFar.push(...(await w.page.coverage.stopJSCoverage()));
+    errors.push(...w.errors);
+    await w.page.context().close();
+  }),
+);
 await set({ gr: 1 });
 // report a mistake
 await go('#math-addsub-play');
@@ -160,29 +223,32 @@ page.once('dialog', (d) => d.accept());
 await page.getByRole('button', { name: /ניקוי/ }).click();
 check('clearing the reports empties the list', (await page.locator('.flags li').count()) === 0);
 await page.getByRole('button', { name: /העתקת הדוח/ }).click();
-await go('#admin');
-await page.fill('textarea', 'שָׁלוֹם\nבַּיִת\nיֶלֶד יָפֶה');
-await page.getByRole('button', { name: /יצירת רשימה/ }).click();
-check("the teacher's words become a table", (await page.locator('.wt tr').count()) >= 3);
-await page.getByRole('button', { name: /words\.json/ }).click();
-await wait(300);
-// the parents' lock: a wrong answer keeps the grade, the right one changes it
+// the teacher's message: words to check, the day it names, and a reminder on the home screen
+await go('#report');
+await page.fill('#dict textarea', 'הורים יקרים, הכתבה ביום רביעי:\nשָׁלוֹם, בַּיִת\nיֶלֶד יָפֶה');
+await page.getByRole('button', { name: /מוצאים את המילים/ }).click();
+check("the teacher's words can be checked", (await page.locator('.dictl li').count()) === 3);
+await page.fill('.dicton input', today(5));
+await page.getByRole('button', { name: /✔ שמירה/ }).click();
+await unlock(page);
+check('a daily reminder for the phone', (await page.locator('#dict a[href*="calendar.google.com"]').count()) === 1);
+await go('');
+check('the home screen reminds of the dictation', (await page.locator('#dictn').innerText()).includes('עוד 5 ימים'));
+await go('#heb-dict-learn');
+check("the lesson shows the teacher's words", (await page.locator('.wl').first().innerText()).includes('שָׁלוֹם'));
+await go('#report');
+await page.locator('#dict').getByRole('button', { name: /מחיקה/ }).click();
+await unlock(page);
+check('a dictation can be removed', (await page.locator('#dict textarea').count()) === 1);
+// the grade, on the player's own card: a wrong answer to the parents' lock keeps it, the right one changes it
 for (const right of [false, true]) {
-  await go('#report');
-  await page.click('.grades [data-gr="4"]');
-  await unlock(page, right);
+  await go('');
+  await pickGrade(page, 3, right);
   check(
     `the lock ${right ? 'opens with the right answer' : 'stays shut on a wrong answer'}`,
-    (await page.evaluate(() => me().gr)) === (right ? 4 : 1),
+    (await page.evaluate(() => me().gr)) === (right ? 3 : 1),
   );
 }
-// the grade on the player's own card, behind the same lock
-await go('#players');
-await page.locator('.hc').first().click();
-await page.click('#grade');
-await page.click('dialog [data-gr="3"]');
-await unlock(page);
-check("a parent changes the grade on the player's card", (await page.evaluate(() => me().gr)) === 3);
 // players: a second player, switching with the code, deleting behind the lock
 await go('#players');
 await page.click('.lotto');
@@ -226,31 +292,24 @@ await page.click('#chest.ready');
 await wait(300);
 check('the weekly chest gives a squishy', (await page.evaluate(() => me().squishies.length)) === owned + 1);
 
+await page.click('#chest');
+check(
+  'the opened chest tells when the next one comes',
+  (await page.locator('.toast').innerText()).includes('יום ראשון'),
+);
+
 // the other screens
-for (const h of ['#shop', '#report', '#cert', '#players', '#daily', '#time', '#a11y', '#books-math', '#books-heb']) {
+for (const h of ['#shop', '#report', '#cert', '#players', '#daily', '#time', '#a11y']) {
   await go(h);
   await wait(400);
   check(`${h} opens`, (await page.locator('#app').innerHTML()).length > 200);
-}
-// practice by the book: every book of the child's grade opens a round
-for (const [sub, gr] of [
-  ['math', 4],
-  ['heb', 2],
-  ['heb', 3],
-]) {
-  await set({ gr });
-  await go(`#books-${sub}`);
-  for (const h of await page.$$eval('.bookc', (as) => as.map((a) => a.hash))) {
-    const [, s, t] = h.split(/[#-]/);
-    check(`book ${s}-${t}: a full round`, await play(s, t, 0));
-  }
 }
 await set({ gr: 4 });
 // the daily path: a stop opens its round, and the path shows it done
 await go('#daily');
 const stop = await page.locator('.path a').first().getAttribute('href');
 const [, ps, pt] = stop.split(/[#-]/);
-check('a daily-path stop plays a full round', await play(ps, pt, 0));
+check('a daily-path stop plays a full round', await play(page, ps, pt, 0));
 await go('#daily');
 check('the daily path marks the stop done', (await page.locator('.path li.done').count()) >= 1);
 // the topic of the week, chosen behind the parents' lock
@@ -278,6 +337,7 @@ await page.setInputFiles('#bkload', {
 await unlock(page).catch(() => {});
 await page.waitForLoadState('load');
 await wait(1500);
+await signIn(page);
 check('a saved backup opens again', await page.evaluate(() => me()?.name === 'סיור'));
 await page.evaluate(() => loadContent());
 await go('#report');
@@ -288,12 +348,12 @@ await page.setInputFiles('#bkload', {
 });
 await wait(300);
 check('a wrong file is turned away', (await page.locator('.gate').count()) === 0);
-// bedtime: the 🌙 in the top bar dims the cabin, and ☀️ brings the day back
+// the old lamp puts the light in the cabin out and on again
 await go('#');
-await page.click('[data-quiet]');
-check('bedtime dims the cabin', await page.evaluate(() => document.documentElement.classList.contains('quiet')));
-await page.click('[data-quiet]');
-check('back to day', await page.evaluate(() => !document.documentElement.classList.contains('quiet')));
+await page.click('.lamp');
+check('the lamp puts the light out', await page.evaluate(() => document.documentElement.classList.contains('quiet')));
+await page.click('.lamp');
+check('and on again', await page.evaluate(() => !document.documentElement.classList.contains('quiet')));
 await go('#shop');
 await set({ coins: 500 });
 await page.locator('.buy').first().click();
@@ -305,7 +365,15 @@ await page
 await go('#shop');
 await page.click('.tabs button:last-child');
 check('a bought squishy is in the collection', (await page.locator('.mineg button').count()) >= 1);
-await page.click('.mineg button');
+const kept = await page.locator('.mineg button').count();
+await page.evaluate(() => {
+  for (let i = 0; i < 10; i++) document.querySelector('.mineg button').click();
+});
+await wait(600);
+await go('');
+await go('#shop');
+await page.click('.tabs button:last-child');
+check('a burst squishy is gone for good', (await page.locator('.mineg button').count()) === kept - 1);
 
 // coverage of the site's own source files
 const cov = [...covSoFar, ...(await page.coverage.stopJSCoverage())].filter((e) =>

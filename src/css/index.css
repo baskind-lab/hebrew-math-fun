@@ -1,4 +1,6 @@
 /* Every screen's styles, in the order they win: the shared base, each screen, then the finish over all of them. */
+@import './pics.css';
+@import './fonts.css';
 @import './base.css';
 @import './top.css';
 @import './effects.css';

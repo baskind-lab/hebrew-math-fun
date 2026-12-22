@@ -17,13 +17,23 @@ export async function finish(...open) {
   process.exit(failed ? 1 : 0);
 }
 
-/** CHROME_PATH lets a machine with a pre-installed browser skip `playwright install`. */
-export const launch = (args = []) =>
-  chromium.launch({ args, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}) });
+/** `webgl`: draw in 3D. There is no graphics chip here, so it slows everything down; only toys.mjs is about it.
+ * CHROME_PATH lets a machine with a pre-installed browser skip `playwright install`. */
+export const launch = ({ webgl = false } = {}) =>
+  chromium.launch({
+    args: webgl ? [] : ['--disable-3d-apis'],
+    ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}),
+  });
 
+/** The site's own pauses (a cheer before the next question, a toast) pass four times faster: tests check where things lead. */
+const HURRY = () => {
+  const real = globalThis.setTimeout;
+  globalThis.setTimeout = (f, ms = 0, ...args) => real(f, ms / 4, ...args);
+};
 /** A page on a device, with helpers: `errors` it threw, `wait`, `go` to a screen, and `set` fields of the player. */
 export async function openPage(browser, options = devices['Pixel 5']) {
   const page = await (await browser.newContext({ ...options, serviceWorkers: 'block' })).newPage();
+  await page.addInitScript(HURRY);
   const errors = [];
   page.on('pageerror', (e) => errors.push(`${new URL(page.url()).hash}: ${e.message}`));
   const wait = (ms) => page.waitForTimeout(ms);
@@ -31,7 +41,7 @@ export async function openPage(browser, options = devices['Pixel 5']) {
     page,
     errors,
     wait,
-    go: async (hash, ms = 300) => {
+    go: async (hash, ms = 150) => {
       await page.evaluate((h) => (location.hash = h), hash);
       await wait(ms);
     },
@@ -55,6 +65,12 @@ export async function signUp(page, { name = 'בודק', sex = 'm', gr = 3, code 
 export async function typeCode(page, code = [1, 2, 3, 4]) {
   for (const k of code) await page.click(`.kp [data-k="${k}"]`);
 }
+/** The first player on the list comes back with their code. */
+export async function signIn(page) {
+  await page.locator('.pcard .hc').first().click();
+  await typeCode(page);
+  await page.waitForFunction(() => !document.querySelector('.pcard'));
+}
 /** Answers the parents' lock (rightly or not) and waits for it to close. */
 export async function unlock(page, right = true) {
   await page.waitForSelector('.gate');
@@ -64,8 +80,16 @@ export async function unlock(page, right = true) {
   await page.waitForSelector('.gate', { state: 'detached' });
   await page.waitForTimeout(300);
 }
-/** Today, as the site writes it (the daily path is done when `quest` is today). */
-export const today = () => new Date().toLocaleDateString('sv');
+/** A parent picks another grade on the first player's card (or fails the lock). */
+export async function pickGrade(page, gr, right = true) {
+  await page.evaluate(() => (location.hash = 'players'));
+  await page.locator('.hc').first().click();
+  await page.click('#grade');
+  await page.click(`dialog [data-gr="${gr}"]`);
+  await unlock(page, right);
+}
+/** Today (or a few days on), as the site writes it (the daily path is done when `quest` is today). */
+export const today = (plus = 0) => new Date(Date.now() + plus * 864e5).toLocaleDateString('sv');
 /** Shows the finish screen of the round now playing, without recording it. */
 export async function endRound(page) {
   await page.mouse.move(200, 700); // off the top bar, so hovering the ? does not open the help
@@ -83,3 +107,23 @@ export async function bonus(page, m) {
   }
   return false;
 }
+
+/** Texts on the screen that spill out of it, or out of their button or sheet: "where, by how much, what". */
+export const spills = (page) =>
+  page.evaluate(() => {
+    const out = [],
+      walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT),
+      range = document.createRange();
+    for (let n; (n = walk.nextNode());) {
+      const p = n.parentElement;
+      if (!n.data.trim() || p.closest('svg, script, style, .sr, .skip, #live, .kid')) continue;
+      if (!p.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      range.selectNodeContents(n);
+      const t = range.getBoundingClientRect(),
+        box = p.closest('button, a, .ttl, .opt, .plaque, .panel')?.getBoundingClientRect();
+      if (t.width < 2) continue;
+      const over = Math.max(-t.left, t.right - innerWidth, box ? box.left - t.left : 0, box ? t.right - box.right : 0);
+      if (over > 2) out.push(`${location.hash} +${Math.round(over)}px "${n.data.trim().slice(0, 20)}"`);
+    }
+    return out;
+  });

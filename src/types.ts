@@ -46,6 +46,8 @@ export interface Player {
   path?: { d: string; stops: [kind: 'focus' | 'new' | 'weak' | 'review', key: string][] };
   /** the topic of the week a parent chose: "subject-topic" */
   focus?: string;
+  /** the next dictation */
+  dict?: Dictation;
   /** school stage: 0 pre-K, 1 kindergarten, 2–5 grades 1–4 (missing = grade 2) */
   gr?: number;
   /** adaptive level per topic/game key */
@@ -110,6 +112,8 @@ export interface Question {
   bad?: number;
   keys?: string[];
   mistKey?: string;
+  /** the way to the answer, step by step; the last step is the answer (see explain.ts) */
+  how?: string[];
 }
 export type QGen = (level: number) => Question;
 export interface Topic {
@@ -148,6 +152,10 @@ export interface ArcadeGame {
 }
 /** A dictation word: [plain spelling, with nikud, emoji]. */
 export type Word = [plain: string, nikud: string, emoji: string];
+/** A child's own list, from the teacher's message, and the day of the dictation (YYYY-MM-DD). */
+interface Dictation extends WordList {
+  on: string;
+}
 /** The weekly word list (public/words.json). */
 export interface WordList {
   title: string;

@@ -24,7 +24,7 @@ import { questReward } from './daily.ts';
 import { gradeOf, review } from './fsrs.ts';
 import { ask } from './games.ts';
 import { topicsFor } from './grades.ts';
-import { mistAdd, mistHit, mistPick, statAdd } from './progress.ts';
+import { mistAdd, mistHit, mistPick, redraw, statAdd } from './progress.ts';
 import { taskDone } from './shop.ts';
 import { newSquishy, type Squishy } from './squishy.ts';
 import type { Question, Subject, Topic } from './types.ts';
@@ -46,14 +46,17 @@ interface GameRound {
   key: string;
   back: string;
   q?: Question;
+  /** questions not known at the first try: they come back at the end of the round */
+  missed: Question[];
   /** wrong tries at this question */
   wrong: number;
   /** right at the first try, in a row */
   streak: number;
   /** the question is answered (or being checked): taps wait */
   busy: boolean;
-  /** the round's screen: called after a right answer */
+  /** the round's screen: called after a right answer, and after a wrong one */
   onRight?: () => void;
+  onMiss?: () => void;
 }
 /** The running practice round (null before the first one). */
 export let G: GameRound | null = null;
@@ -75,6 +78,7 @@ export function start(s: Subject, t: Topic, back: string) {
     done: false,
     key,
     back,
+    missed: [],
     wrong: 0,
     streak: 0,
     busy: false,
@@ -84,14 +88,22 @@ export function start(s: Subject, t: Topic, back: string) {
   else location.replace('#game');
 }
 
-/** Picks the round's next question: a mistake that is due quietly comes back, else a new one at the child's level. */
+/** A question missed earlier in this round, for its last three places (not twice in a row). */
+function missedBefore(r: GameRound) {
+  const i = r.i < r.n - 3 ? -1 : r.missed.findIndex((q) => q !== r.q);
+  if (i < 0) return null;
+  const [q] = r.missed.splice(i, 1);
+  return redraw(q!, q!.seed == null ? q : undefined);
+}
+/** Picks the round's next question: one missed in this round, an older mistake that is due, or a new one at the child's level. */
 export function nextQuestion(): Question {
   const r = G!,
     gens = r.t.g;
   r.l = lvPick(lvGet(r.key));
-  let q = Math.random() < 0.3 ? mistPick(me(), r.s.id, r.t.mix ? undefined : gens) : null,
+  const again = missedBefore(r);
+  let q = again ?? (Math.random() < 0.3 ? mistPick(me(), r.s.id, r.t.mix ? undefined : gens) : null),
     k = q?.mistKey ?? '';
-  if (!q || r.seen.has(k)) {
+  if (!q || (!again && r.seen.has(k))) {
     let n = 0;
     do {
       q = ask(one(gens), r.l);
@@ -115,6 +127,7 @@ export function nextQuestion(): Question {
 export function miss(sound = true) {
   const r = G!;
   if (sound) sNo();
+  r.onMiss?.();
   if (r.wrong++) return;
   lvAdj(r.key, false);
   save();
@@ -130,6 +143,7 @@ export function correct() {
   if (r.wrong) {
     r.streak = 0;
     mistAdd(p, q);
+    if (q.type !== 'draw') r.missed.push(q);
   } else {
     r.good++;
     r.streak++;
@@ -185,6 +199,7 @@ export function roundFinish() {
     score: `⭐ ${r.good} מתוך ${r.n}`,
     note,
     bonus: { s: r.s, t: r.t },
+    learn: sc < 70 && r.t.learn && !r.t.mix ? r.key : undefined,
     again: () => start(r.s, r.t, r.back),
   };
 }

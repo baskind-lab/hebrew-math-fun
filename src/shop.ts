@@ -2,6 +2,7 @@
 import { me, save, toast } from './core.ts';
 import { PX, PY } from './fx.ts';
 import type { OwnedSquishy, Player } from './types.ts';
+import { KINDS, LOOKS } from './squishy-kinds.ts';
 import { streakTouch } from './streak.ts';
 
 export const coinsOf = (p: Player | undefined): number => p?.coins || 0;
@@ -32,14 +33,14 @@ export function addCoins(n: number, why = '') {
 /* squishy catalogue (fixed, so the shop looks the same every visit) */
 /** shape, colour, eyes, mouth, pattern, accessory, item, name, price, rare */
 type SquishyRow = [string, string, string, string, string, string, string, string, number, number?];
-export const SQ_SHOP = (
+const FIRST = (
   [
     ['round', '#ffb3d1', 'sparkle', 'smile', 'sprinkles', '🎀', '🍓', 'מוצ׳י', 15],
     ['cat', '#b5e8ff', 'big', 'cat', 'spots', '⭐', '🧁', 'פופי', 20],
     ['bunny', '#e2c9ff', 'happy', 'tongue', 'hearts', '🌸', '🍭', 'לולי', 25],
     ['bear', '#ffd2a8', 'dots', 'open', 'spots', '🍃', '🍩', 'בובו', 25],
     ['cat', '#fff0a8', 'sparkle', 'tongue', 'sprinkles', '👑', '🌟', 'מרשי', 30],
-    ['round', '#a8f0e6', 'big', 'smile', 'hearts', '🌈', '🍦', 'ג׳לי', 30],
+    ['round', '#a8f0e6', 'big', 'smile', 'hearts', '🌈', '🍦', 'מנטי', 30],
     ['bunny', '#ffc4c4', 'sparkle', 'cat', 'sprinkles', '🎀', '💖', 'צ׳יקי', 35],
     ['bear', '#c9f7c1', 'happy', 'smile', 'hearts', '⭐', '🍓', 'טופי', 40],
     ['cat', '#ffb3d1', 'sparkle', 'open', 'hearts', '👑', '🧁', 'קוקו המלכה', 60, 1],
@@ -58,6 +59,27 @@ export const SQ_SHOP = (
   p: price * 3,
   rare,
 }));
+/** One of every other kind; each has its own face, the same one on every visit. */
+const MORE = Object.entries(KINDS)
+  .filter(([, k]) => k.price)
+  .map(([shape, { he, colors, price }], i): ShopSquishy => {
+    const at = (list: readonly string[], n: number) => list[(i * n + (i >> 2)) % list.length]!;
+    return {
+      id: `sq-${shape}`,
+      shape,
+      color: colors[0]!,
+      eyes: at(LOOKS.eyes, 1),
+      mouth: at(LOOKS.mouth, 3),
+      pat: at(LOOKS.pat, 1),
+      acc: at(LOOKS.acc, 1),
+      item: at(LOOKS.item, 1),
+      name: he.replace(/^ה/, ''),
+      p: price! * 3,
+      rare: price! >= 40 ? 1 : undefined,
+    };
+  });
+/** The cheapest first. */
+export const SQ_SHOP = [...FIRST, ...MORE].toSorted((a, b) => a.p - b.p);
 export type ShopSquishy = OwnedSquishy & { p: number; rare?: number };
 
 /* ---------- a finished task: coins (5, and one for every right answer) and the day streak ---------- */

@@ -15,11 +15,11 @@ const TYPES = {
   '.woff2': 'font/woff2',
   '.webmanifest': 'application/manifest+json',
 };
-export function serveDist() {
+export function serveDist(root = ROOT) {
   const server = createServer(async (req, res) => {
     try {
-      const path = normalize(join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname)));
-      if (!path.startsWith(ROOT)) throw new Error('outside root');
+      const path = normalize(join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)));
+      if (!path.startsWith(root)) throw new Error('outside root');
       const file = path.endsWith('/') ? join(path, 'index.html') : path;
       const body = await readFile(file);
       res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });

@@ -1,11 +1,12 @@
 <!-- Paying the exact price: tap coins and notes to put them on the counter, tap one there to take it back. -->
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { tone } from '../core.ts';
   import { moneyClass, moneyFace } from '../money.ts';
   import { G, correct, miss } from '../round.ts';
   import type { Question } from '../types.ts';
 
-  let { q }: { q: Question } = $props();
+  let { q, children }: { q: Question; children: Snippet } = $props();
   let paid = $state<number[]>([]),
     ok = $state(false),
     fb = $state('');
@@ -47,6 +48,7 @@
 </div>
 <div class="q">שמתם: <b class="eq">{sum} ₪</b></div>
 <div id="fb" class="fb" aria-live="polite">{fb}</div>
+{@render children()}
 <div class="purse">
   {#each q.denoms! as v (v)}{@render money(v, () => add(v), { 'data-add': v })}{/each}
 </div>

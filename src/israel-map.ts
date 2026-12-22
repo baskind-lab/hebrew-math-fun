@@ -86,11 +86,13 @@ function mapSVG(marks: [number, string][], labels = false) {
   ${all}<g class="marks">${dots}</g></svg>`;
 }
 
+/** Answer buttons with these words. */
+const say = (vs: string[]) => vs.map((v) => ({ v, l: v, w: 1 }));
 const ilmap: QGen = (l) => {
   const i = Math.floor(Math.random() * PLACES.length);
   if (l === 1) {
     const four = shuffle([names[i]!, ...shuffle(names.filter((_, k) => k !== i)).slice(0, 3)]);
-    return { q: 'מה המקום המסומן במפה?', html: mapSVG([[i, '⭐']]), opts: four.map((v) => ({ v })), ans: names[i]! };
+    return { q: 'מה המקום המסומן במפה?', html: mapSVG([[i, '⭐']]), opts: say(four), ans: names[i]! };
   }
   if (l === 2) {
     const four = shuffle([i, ...shuffle(PLACES.map((_, k) => k).filter((k) => k !== i)).slice(0, 3)]),
@@ -98,7 +100,7 @@ const ilmap: QGen = (l) => {
     return {
       q: `איפה במפה ${names[i]}?`,
       html: mapSVG(four.map((k, n) => [k, tags[n]!])),
-      opts: tags.map((v) => ({ v })),
+      opts: say(tags),
       ans: tags[four.indexOf(i)]!,
     };
   }
@@ -108,8 +110,15 @@ const ilmap: QGen = (l) => {
   return {
     q: `מה הכי ${north ? 'צפוני' : 'דרומי'}?`,
     html: mapSVG([]),
-    opts: four.map((k) => ({ v: names[k]! })),
+    opts: say(four.map((k) => names[k]!)),
     ans: names[best]!,
+    how: [
+      'במפה הצפון למעלה והדרום למטה.',
+      `מצפון לדרום: ${four
+        .toSorted((a, b) => PLACES[b]![3] - PLACES[a]![3])
+        .map((k) => names[k])
+        .join(', ')}`,
+    ],
   };
 };
 

@@ -1,5 +1,6 @@
 <!-- The shop: squishies to buy, and the child's collection (squishies to squish, stickers, badges). -->
 <script lang="ts">
+  import { coinArt } from '../art.ts';
   import { numOpts, shake } from '../util.ts';
   import { grOf, me, sNo, save, toast, tone } from '../core.ts';
   import { SQ_SHOP, addCoins, coinsOf, type ShopSquishy } from '../shop.ts';
@@ -10,7 +11,7 @@
 
   const p = me()!;
   let tab = $state<'sq' | 'mine'>('sq'),
-    v = $state(0), // bumped after a purchase: the player is plain data, so the screen redraws on this
+    v = $state(0), // bumped when the collection changes: the player is plain data, so the screen redraws on this
     quiz = $state<{ before: number; price: number } | null>(null),
     dlg = $state<HTMLDialogElement>();
 
@@ -62,10 +63,10 @@
   {#if tab === 'mine'}
     <div class={['panel', { center: !p.squishies.length }]}>
       {#if p.squishies.length}
-        <p class="sub">לחצו כדי למעוך! 🤏</p>
+        <p class="sub">לחצו כדי למעוך! 🤏 יותר מדי לחיצות – והוא מתפוצץ ונעלם 💥</p>
         <div class="mineg">
           {#each p.squishies as s (s.id)}
-            <button onclick={(e) => squish(e.currentTarget.querySelector('svg')!)}>
+            <button onclick={(e) => squish(e, s, () => setTimeout(() => v++, 300))}>
               {@html squishySVG(s, 9)}<small>{s.name}</small>
             </button>
           {/each}
@@ -88,7 +89,8 @@
           {#if has}<span class="owned">✔ שלי!</span>
           {:else}
             <button class={['buy', { cant: coinsOf(p) < it.p }]} onclick={(e) => buy(it, e.currentTarget)}>
-              🪙 {it.p}
+              {@html coinArt}
+              {it.p}
             </button>
           {/if}
         </div>
@@ -100,7 +102,11 @@
   <dialog class="flagd" bind:this={dlg} onclose={answered}>
     <form method="dialog">
       <h2>🧮 שאלת בונוס</h2>
-      <p class="sub">היו לך {quiz.before} 🪙 וקנית ב־{quiz.price} 🪙.<br />כמה מטבעות נשארו?</p>
+      <p class="sub">
+        היו לך {quiz.before}
+        {@html coinArt} וקנית ב־{quiz.price}
+        {@html coinArt}.<br />כמה מטבעות נשארו?
+      </p>
       <div class="row">
         {#each numOpts(quiz.before - quiz.price) as o (o.v)}<button class="btn2" value={String(o.v)}>
             {o.v}

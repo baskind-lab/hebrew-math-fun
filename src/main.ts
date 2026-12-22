@@ -1,14 +1,15 @@
-/** Entry point: fonts, the app (all screens), what works on every screen, then the first render. */
-// Fonts ship with the site (no requests to outside servers, works offline).
-import '@fontsource-variable/rubik/wght.css';
-import '@fontsource-variable/noto-sans-hebrew/wght.css';
-import '@fontsource-variable/fredoka/wght.css';
+/** Entry point: the app (all screens), what works on every screen, then the first render. */
 import './haptics.ts';
 import './a11y.ts';
+import './fit.ts';
+import './tilt.ts';
 import './update.ts';
-import { render } from './app.ts';
-import { applyZoom, setQuiet } from './core.ts';
+import { mount } from 'svelte';
+import { go, render } from './app.ts';
+import { S, applyZoom, keepData, watchIdle } from './core.ts';
+import { shared } from './dictation.ts';
 import { loadContent } from './knowledge.ts';
+import Shelf from './ui/Shelf.svelte';
 
 // End-to-end tests (tests/) open the page with ?e2e and drive it through these.
 if (new URLSearchParams(location.search).has('e2e')) await import('./e2e-hooks.ts');
@@ -20,9 +21,18 @@ if (window.top !== window.self) {
     window.top!.location.href = location.href;
   } catch {}
 }
+// a message shared into the installed app (from WhatsApp): off the address bar, into the parents' dictation panel
+const text = new URLSearchParams(location.search).get('text');
+if (text) {
+  shared.text = text.slice(0, 5000);
+  history.replaceState(null, '', `${location.pathname}#report`);
+}
 applyZoom();
-setQuiet();
-setInterval(setQuiet, 60_000); // bedtime comes on by itself at 19:00
+addEventListener('resize', () => applyZoom());
+if (S.players.length) keepData(); // there is progress to lose
+const foot = document.querySelector('.foot')!;
+mount(Shelf, { target: foot, anchor: foot.firstElementChild! }); // above the copyright line, which closes the page
 render();
+watchIdle(() => go(''));
 // the learn cards and question banks follow once the first screen is up
 (globalThis.requestIdleCallback ?? setTimeout)(() => void loadContent());

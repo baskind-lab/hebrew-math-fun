@@ -1,11 +1,12 @@
 <!-- Building a sentence: tap the word tiles in the right order; a tap on a word in the line puts it back. -->
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { shake } from '../util.ts';
   import { speak, tone } from '../core.ts';
   import { G, correct, miss } from '../round.ts';
   import type { Question } from '../types.ts';
 
-  let { q }: { q: Question } = $props();
+  let { q, children }: { q: Question; children: Snippet } = $props();
   const tiles = () => q.tiles!.map((w, i) => ({ w, i }));
   let line = $state.raw<{ w: string; i: number }[]>([]),
     left = $state.raw(tiles()),
@@ -33,7 +34,7 @@
     }
     miss();
     shake(el!);
-    fb = G!.wrong >= 2 ? `רֶמֶז: הַמִּשְׁפָּט מַתְחִיל בַּמִּלָּה "${q.target!.split(/\s+/)[0]}"` : 'נַסּוּ סֵדֶר אַחֵר 🙂';
+    fb = 'נַסּוּ סֵדֶר אַחֵר 🙂';
   }
   function reset() {
     if (G!.busy) return;
@@ -51,6 +52,7 @@
   {#if !left.length}<span class="dotend">.</span>{/if}
 </div>
 <div id="fb" class="fb" aria-live="polite">{fb}</div>
+{@render children()}
 <div class="tiles nk" id="tiles">
   {#each left as t (t.i)}<button class="wtile" onclick={() => add(t.i)}>{t.w}</button>{/each}
 </div>

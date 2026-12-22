@@ -20,6 +20,14 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # two machines, together the same as `npm run check`; each runs its checks side by side (tests/all.mjs)
+    strategy:
+      matrix:
+        include:
+          - part: site
+            checks: build types lint unit flows smoke answers devices update toys
+          - part: tour
+            checks: tour
     steps:
       # The repository uses SHA-256 object IDs, which actions/checkout cannot fetch yet.
       - name: Checkout (sha256 repository)
@@ -28,17 +36,16 @@ jobs:
           git remote add origin "https://github.com/${{ github.repository }}"
           git fetch -q --depth=1 origin "${{ github.sha }}"
           git checkout -q FETCH_HEAD
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts # packages may not run code of their own while installing
       - run: npm audit --audit-level=high
       - run: npx playwright install --with-deps chromium
-      # types, lint, unit tests, the build and every browser test: the same command as on a developer's machine
-      - run: npm run check
-      - uses: actions/upload-pages-artifact@v5
-        if: github.ref == 'refs/heads/main'
+      - run: node tests/all.mjs ${{ matrix.checks }}
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: github.ref == 'refs/heads/main' && matrix.part == 'site'
         with:
           path: dist
 
@@ -54,4 +61,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

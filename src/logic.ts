@@ -3,6 +3,7 @@ import { numOpts, one, pick, rnd, shuffle } from './util.ts';
 import { spk } from './games.ts';
 import { KSKILL } from './knowledge.ts';
 import type { QGen, QOption, Topic } from './types.ts';
+import { m } from './steps.ts';
 
 const emoOpts = (ans: string, others: string[]): QOption[] =>
   shuffle([ans, ...others]).map((v) => ({ v, l: v, emo: +!/^\d+$/.test(v) }));
@@ -19,6 +20,18 @@ const SETS = {
   shape: ['🔴', '🟦', '🔺', '⭐', '🟢', '🔶', '💜', '🟨'],
 };
 type SetId = keyof typeof SETS;
+const SETNAME: Record<SetId, string> = {
+  fruit: 'פֵּרוֹת',
+  veg: 'יְרָקוֹת',
+  pet: 'חַיּוֹת יַבָּשָׁה',
+  sea: 'חַיּוֹת יָם',
+  ride: 'כְּלֵי תַּחְבּוּרָה',
+  wear: 'בְּגָדִים',
+  ball: 'כַּדּוּרִים',
+  music: 'כְּלֵי נְגִינָה',
+  sweet: 'מַמְתַּקִּים',
+  shape: 'צוּרוֹת',
+};
 /** Groups for "odd one out" (shapes are left out: a ball is round too). */
 const GROUPS = (Object.keys(SETS) as SetId[]).filter((k) => k !== 'shape');
 /** Sets that look alike: the hardest "odd one out" mixes these. */
@@ -46,7 +59,17 @@ const pattern: QGen = (l) => {
       a = step < 0 ? rnd(20, 40) : rnd(0, 10),
       xs = [0, 1, 2, 3].map((i) => a + i * step),
       ans = a + 4 * step;
-    return { q: 'אֵיזֶה מִסְפָּר בָּא אַחַר כָּךְ?', say: 'אֵיזֶה מִסְפָּר בָּא אַחַר כָּךְ?', html: seq(xs), opts: numOpts(ans), ans };
+    return {
+      q: 'אֵיזֶה מִסְפָּר בָּא אַחַר כָּךְ?',
+      say: 'אֵיזֶה מִסְפָּר בָּא אַחַר כָּךְ?',
+      html: seq(xs),
+      opts: numOpts(ans),
+      ans,
+      how: [
+        `בְּכַמָּה גָּדֵל אוֹ קָטֵן הַמִּסְפָּר בְּכָל פַּעַם? ${m(`${step > 0 ? '+' : '−'}${Math.abs(step)}`)}`,
+        m(`${xs[3]} ${step > 0 ? '+' : '−'} ${Math.abs(step)} = ${ans}`),
+      ],
+    };
   }
   const unit = one(UNITS.slice(0, l * 2)),
     pics = pick(SETS[one(Object.keys(SETS) as SetId[])], 4),
@@ -62,6 +85,7 @@ const pattern: QGen = (l) => {
       pics.filter((p) => p !== ans),
     ),
     ans,
+    how: ['אוֹמְרִים בְּקוֹל וּמְחַפְּשִׂים מָה חוֹזֵר שׁוּב וָשׁוּב.', `זֶה חוֹזֵר: ${unit.map((i) => pics[i]).join(' ')}`],
   };
 };
 
@@ -117,6 +141,10 @@ const sudoku: QGen = (l) => {
       signs.filter((s) => s !== ans),
     ),
     ans,
+    how: [
+      'מִסְתַּכְּלִים עַל הַשּׁוּרָה, עַל הַטּוּר וְעַל הָרִבּוּעַ שֶׁל הַמִּשְׁבֶּצֶת.',
+      `כְּבָר יֵשׁ שָׁם: ${signs.filter((s) => s !== ans).join(' ')}. מָה חָסֵר?`,
+    ],
   };
 };
 
@@ -130,7 +158,17 @@ const odd: QGen = (l) => {
     do x = tens ? rnd(11, 89) : rnd(1, 19);
     while (tens ? x % 10 === 0 : x % 2 === 0);
     const opts = shuffle([...ns, x]).map((v) => ({ v: String(v), l: v }));
-    return { q: 'אֵיזֶה מִסְפָּר לֹא שַׁיָּךְ?', say: 'אֵיזֶה מִסְפָּר לֹא שַׁיָּךְ?', html: '', opts, ans: String(x) };
+    return {
+      q: 'אֵיזֶה מִסְפָּר לֹא שַׁיָּךְ?',
+      say: 'אֵיזֶה מִסְפָּר לֹא שַׁיָּךְ?',
+      html: '',
+      opts,
+      ans: String(x),
+      how: [
+        tens ? 'מָה מְשֻׁתָּף? מִסְפָּרִים שֶׁנִּגְמָרִים בְּ־0 הֵם עֲשָׂרוֹת שְׁלֵמוֹת.' : 'מָה מְשֻׁתָּף? בּוֹדְקִים מִי זוּגִי וּמִי אִי־זוּגִי.',
+        `${m(x)} ${tens ? 'לֹא נִגְמָר בְּ־0' : 'הוּא הָאִי־זוּגִי הַיָּחִיד'}`,
+      ],
+    };
   }
   const [a, b] = l === 3 ? shuffle(one(NEAR)) : pick(GROUPS, 2);
   const ans = one(SETS[b!]);
@@ -140,6 +178,10 @@ const odd: QGen = (l) => {
     html: '',
     opts: emoOpts(ans, pick(SETS[a!], 3)),
     ans,
+    how: [
+      'אוֹמְרִים מָה כָּל אֶחָד, וּמְחַפְּשִׂים מָה מְשֻׁתָּף לִשְׁלוֹשָׁה.',
+      `שְׁלוֹשָׁה הֵם ${SETNAME[a!]}, וְרַק ${ans} שַׁיָּךְ לְקְבוּצָה אַחֶרֶת: ${SETNAME[b!]}`,
+    ],
   };
 };
 
@@ -149,17 +191,24 @@ const sym: QGen = (l) => {
     a = rnd(1, 9),
     b = rnd(1, 9),
     c = rnd(1, 9);
-  let lines: string[], ans: number;
+  let lines: string[], ans: number, how: string[];
   if (l === 1) {
     const n = one([2, 3]);
     lines = [`${Array(n).fill(A).join(' + ')} = ${n * a}`, `${A} = ❓`];
     ans = a;
+    how = [`${n} פְּעָמִים אוֹתוֹ מִסְפָּר הֵם ${m(n * a)}`, `${A} = ${m(a)}`];
   } else if (l === 2) {
     lines = [`${A} = ${a}`, `${A} + ${B} = ${a + b}`, `${B} = ❓`];
     ans = b;
+    how = [`בִּמְקוֹם ${A} כּוֹתְבִים ${m(a)}`, `${m(`${a} + `)}${B} ${m(`= ${a + b}`)}`, `${B} = ${m(b)}`];
   } else {
     lines = [`${A} + ${A} = ${2 * a}`, `${A} + ${B} = ${a + b}`, `${B} + ${C} = ${b + c}`, `${C} = ❓`];
     ans = c;
+    how = [
+      `מֵהַשּׁוּרָה הָרִאשׁוֹנָה: ${A} = ${m(a)}`,
+      `מֵהַשְּׁנִיָּה: ${B} = ${m(`${a + b} − ${a} = ${b}`)}`,
+      `מֵהַשְּׁלִישִׁית: ${C} = ${m(`${b + c} − ${b} = ${c}`)}`,
+    ];
   }
   return {
     q: 'כַּמָּה שָׁוֶה כָּל צִיּוּר?',
@@ -167,6 +216,7 @@ const sym: QGen = (l) => {
     html: `<div class="eqs">${lines.map((x) => `<div>${x}</div>`).join('')}</div>`,
     opts: numOpts(ans, 4, 1),
     ans,
+    how,
   };
 };
 
@@ -175,7 +225,7 @@ const TOPICS: [id: string, t: string, ic: string, d: string, gen: QGen, intro: s
   [
     'pattern',
     'סְדָרוֹת',
-    '🔁',
+    '🚥',
     'מָה בָּא אַחַר כָּךְ?',
     pattern,
     '🔎 מְחַפְּשִׂים אֶת הַחֵלֶק שֶׁחוֹזֵר. כְּשֶׁמּוֹצְאִים אוֹתוֹ, יוֹדְעִים מָה יָבוֹא אַחַר כָּךְ. בְּמִסְפָּרִים בּוֹדְקִים בְּכַמָּה הֵם גְּדֵלִים אוֹ קְטֵנִים בְּכָל צַעַד.',

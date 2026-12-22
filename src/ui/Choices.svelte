@@ -1,11 +1,12 @@
 <!-- Answering by choosing: four options, by tap, by the keys 1–4, or said aloud. -->
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { canTalk, listen } from '../talk.ts';
   import { G, correct, miss } from '../round.ts';
   import type { Question } from '../types.ts';
   import Options from './Options.svelte';
 
-  let { q }: { q: Question } = $props();
+  let { q, children }: { q: Question; children: Snippet } = $props();
   let marks = $state<Record<number, 'ok' | 'no'>>({}),
     fb = $state(''),
     why = $state(false), // the feedback explains the mistake (with nikud)
@@ -47,3 +48,4 @@
   </button>
 {/if}
 <div id="fb" class={['fb', { nk: why }]} aria-live="polite">{fb}</div>
+{@render children()}

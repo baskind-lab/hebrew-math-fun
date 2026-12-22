@@ -12,62 +12,45 @@ import { opts4 } from './upper.ts';
 
 const words = (ans: string, all: readonly string[]): QOption[] =>
   shuffle([ans, ...others(all, ans)]).map((v) => ({ v, l: v, w: 1 }));
-import { type Solid, solidSlot } from './solid-slot.ts';
+import { sticks } from './art.ts';
+import { type Solid, solidSlot } from './solids.ts';
+import { chain, m, n2 } from './steps.ts';
 
 const svg = (vb: string, body: string, cls = 'mpic') =>
   `<svg class="${cls}" viewBox="${vb}" aria-hidden="true" fill="#f3d9a4" stroke="#3a2414" stroke-width="2.5" stroke-linejoin="round">${body}</svg>`;
 
 /* ---------- solids ---------- */
-const SOLIDS: [name: string, faces: number, edges: number, corners: number, draw: string, kind: Solid][] = [
-  [
-    'קובייה',
-    6,
-    12,
-    8,
-    '<path d="M20 35h40v40H20z"/><path d="M20 35l15-15h40L60 35M60 75l15-15V20" fill="#e2c48a"/>',
-    'cube',
-  ],
-  [
-    'תיבה',
-    6,
-    12,
-    8,
-    '<path d="M10 45h55v30H10z"/><path d="M10 45l18-14h55L65 45M65 75l18-14V31" fill="#e2c48a"/>',
-    'box',
-  ],
-  ['פירמידה', 5, 8, 5, '<path d="M15 70l35 12 30-16-33-50z"/><path d="M50 82l-3-66" fill="none"/>', 'pyramid'],
-  [
-    'גליל',
-    3,
-    2,
-    0,
-    '<path d="M20 25v50a25 8 0 0 0 50 0V25"/><ellipse cx="45" cy="25" rx="25" ry="8" fill="#e2c48a"/>',
-    'cylinder',
-  ],
-  [
-    'כדור',
-    1,
-    0,
-    0,
-    '<circle cx="45" cy="50" r="32"/><ellipse cx="45" cy="50" rx="32" ry="9" fill="none" stroke-dasharray="4 4"/>',
-    'sphere',
-  ],
-  ['חרוט', 2, 1, 1, '<path d="M45 15 20 75a25 8 0 0 0 50 0z"/>', 'cone'],
+const SOLIDS: [name: string, faces: number, edges: number, corners: number, kind: Solid][] = [
+  ['קובייה', 6, 12, 8, 'cube'],
+  ['תיבה', 6, 12, 8, 'box'],
+  ['פירמידה', 5, 8, 5, 'pyramid'],
+  ['גליל', 3, 2, 0, 'cylinder'],
+  ['כדור', 1, 0, 0, 'sphere'],
+  ['חרוט', 2, 1, 1, 'cone'],
 ];
+const SOLIDHOW: Record<string, string> = {
+  קובייה: 'כל הפאות ריבועים שווים, כמו קוביית משחק – קובייה',
+  תיבה: 'הפאות מלבנים, כמו קופסת נעליים – תיבה',
+  פירמידה: 'בסיס שטוח ומשולשים שנפגשים בנקודה אחת למעלה – פירמידה',
+  גליל: 'שני עיגולים וצד מתגלגל, כמו פחית – גליל',
+  כדור: 'עגול מכל הכיוונים, בלי פאות שטוחות – כדור',
+  חרוט: 'עיגול למטה ונקודה אחת למעלה, כמו גביע גלידה – חרוט',
+};
 const solidParts: QGen = (l) => {
   if (l === 1) {
-    const [n, , , , d, k] = one(SOLIDS);
+    const [n, , , , k] = one(SOLIDS);
     return {
       q: 'איזה גוף זה?',
-      html: solidSlot(k, svg('0 0 92 92', d)),
+      html: solidSlot(k),
       opts: words(
         n,
         SOLIDS.map((x) => x[0]),
       ),
       ans: n,
+      how: [SOLIDHOW[n]!],
     };
   }
-  const [n, f, e, c, d, k] = one(SOLIDS.slice(0, 3)),
+  const [n, f, e, c, k] = one(SOLIDS.slice(0, 3)),
     [what, ans] = one([
       ['פאות', f],
       ['מקצועות', e],
@@ -75,9 +58,17 @@ const solidParts: QGen = (l) => {
     ] as const);
   return {
     q: `כמה ${what} יש ל${n}? (מסובבים כדי לראות גם מאחור)`,
-    html: solidSlot(k, svg('0 0 92 92', d)),
+    html: solidSlot(k),
     opts: numOpts(ans, 4, 1),
     ans,
+    how: [
+      {
+        פאות: 'פאה היא צד שטוח. סופרים: למעלה, למטה, ומסביב.',
+        מקצועות: 'מקצוע הוא הקו שבו שתי פאות נפגשות. סופרים: למטה, למעלה, ומה שמחבר.',
+        קודקודים: 'קודקוד הוא הפינה החדה. סופרים: למטה ואז למעלה.',
+      }[what],
+      `ל${n} יש ${m(ans)} ${what}`,
+    ],
   };
 };
 
@@ -90,21 +81,24 @@ const ANGLES: [name: string, from: number, to: number][] = [
 ];
 const angleDeg: QGen = () => {
   const [name, a, b] = one(ANGLES),
-    deg = rnd(a, b),
-    r = (deg * Math.PI) / 180,
-    x = 60 + 50 * Math.cos(r),
-    y = 70 - 50 * Math.sin(r);
+    deg = rnd(a, b);
   return {
     q: 'איזו זווית זו?',
-    html: svg(
-      '0 0 120 80',
-      `<path d="M110 70H60L${x.toFixed(1)} ${y.toFixed(1)}" fill="none" stroke-width="4"/>${deg === 90 ? '<path d="M70 70v-10h-10" fill="none"/>' : ''}`,
-    ),
+    html: svg('0 0 120 80', `${sticks(60, 70, 50, deg)}${deg === 90 ? '<path d="M74 70v-14h-14" fill="none"/>' : ''}`),
     opts: words(
       name,
       ANGLES.map((x) => x[0]),
     ),
     ans: name,
+    how: [
+      'משווים לפינה של דף, שהיא זווית ישרה (90 מעלות).',
+      {
+        'זווית חדה': 'צרה מפינה של דף – חדה',
+        'זווית ישרה': 'בדיוק כמו פינה של דף – ישרה',
+        'זווית קהה': 'רחבה מפינה של דף – קהה',
+        'זווית שטוחה': 'קו ישר לגמרי – שטוחה',
+      }[name]!,
+    ],
   };
 };
 /** A triangle from its three sides, drawn to scale, optionally with the lengths written on. */
@@ -126,7 +120,7 @@ function triangle(a: number, b: number, c: number, labels: boolean) {
   };
   const lab = labels ? label(c, 0, 1, 12) + label(b, 0, 2, -6) + label(a, 1, 2, -6) : '';
   return `<svg class="tri" viewBox="${minX.toFixed(0)} ${(-h * k - 14).toFixed(0)} ${w.toFixed(0)} ${(h * k + 30).toFixed(0)}" role="img" aria-label="משולש" fill="#f3d9a4" stroke="#3a2414" stroke-width="2">
-<path d="M${P.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L')}z"/>${lab}</svg>`;
+<path class="lit" d="M${P.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L')}z"/>${lab}</svg>`;
 }
 type Sides = [number, number, number];
 const BY_SIDES: [string, Sides[]][] = [
@@ -198,6 +192,21 @@ const tri: QGen = (l) => {
       return { v, h: triangle(a, b, c, sides) };
     }),
     ans: right.join('-'),
+    how: sides
+      ? [
+          'מסתכלים על המספרים שליד הצלעות.',
+          { 'שווה צלעות': 'שלושה מספרים שווים', 'שווה שוקיים': 'שני מספרים שווים', 'שונה צלעות': 'שלושה מספרים שונים' }[
+            groups[i]![0]
+          ]!,
+        ]
+      : [
+          'מחפשים את הזווית הגדולה במשולש, ומשווים לפינה של דף.',
+          {
+            'ישר זווית': 'היא בדיוק כמו פינה של דף',
+            'חד זווית': 'כל הזוויות צרות מפינה של דף',
+            'קהה זווית': 'היא רחבה מפינה של דף',
+          }[groups[i]![0]]!,
+        ],
   };
 };
 
@@ -213,7 +222,32 @@ const lettersOf = (n: number) =>
     : n === 16
       ? 'טז'
       : (n >= 10 ? LET[8 + Math.floor(n / 10)]! : '') + (n % 10 ? LET[(n % 10) - 1]! : '');
-const GEM_WORDS = ['אב', 'יד', 'לב', 'חי', 'גן', 'דג', 'עץ', 'אור', 'ים', 'גשם', 'ספר', 'שמש'];
+const GEM_WORDS = [
+  'אב',
+  'יד',
+  'לב',
+  'חי',
+  'גן',
+  'דג',
+  'עץ',
+  'אור',
+  'ים',
+  'גשם',
+  'ספר',
+  'שמש',
+  'אח',
+  'בית',
+  'דבש',
+  'דוד',
+  'זהב',
+  'חלב',
+  'טוב',
+  'כלב',
+  'לילה',
+  'מלך',
+  'נר',
+  'שיר',
+];
 const gem: QGen = (l) => {
   if (l === 1) {
     const i = rnd(0, 21);
@@ -222,6 +256,7 @@ const gem: QGen = (l) => {
       html: `<div class="big">${LET[i]}</div>`,
       opts: opts4(VAL[i]!, pick(VAL, 3)),
       ans: VAL[i],
+      how: ['א–ט הן 1 עד 9, י–צ הן עשרות (10 עד 90), ק–ת הן מאות (100 עד 400).', `<b>${LET[i]}</b> = ${m(VAL[i]!)}`],
     };
   }
   if (l === 2) {
@@ -233,15 +268,31 @@ const gem: QGen = (l) => {
       html: '',
       opts: shuffle([...s]).map((x) => ({ v: lettersOf(x), l: lettersOf(x), w: 1 })),
       ans: lettersOf(n),
+      how: [
+        `מפרקים לעשרות ויחידות: ${m(n % 10 && n > 10 ? `${n - (n % 10)} + ${n % 10}` : n)}`,
+        n === 15 || n === 16
+          ? `מקרה מיוחד! ${n} כותבים 9 + ${n - 9}: <b>${lettersOf(n)}</b>`
+          : `כותבים אות לעשרות ואות ליחידות: <b>${lettersOf(n)}</b>`,
+      ],
     };
   }
   const w = one(GEM_WORDS),
     ans = gemOf(w);
-  return { q: `כמה שווה המילה ${w} בגימטרייה?`, html: `<div class="big">${w}</div>`, opts: numOpts(ans, 4, 1), ans };
+  return {
+    q: `כמה שווה המילה ${w} בגימטרייה?`,
+    html: `<div class="big">${w}</div>`,
+    opts: numOpts(ans, 4, 1),
+    ans,
+    how: [
+      `כל אות והמספר שלה: ${[...w].map((ch) => `<b>${ch}</b> = ${m(gemOf(ch))}`).join(', ')}`,
+      ...chain([...w].map(gemOf)),
+    ],
+  };
 };
 
 /* ---------- primes and powers ---------- */
 const isPrime = (n: number) => n > 1 && [...Array(Math.floor(Math.sqrt(n)) - 1).keys()].every((i) => n % (i + 2) !== 0);
+const factor = (n: number) => [2, 3, 5, 7].find((d) => n % d === 0) ?? n;
 const prime: QGen = (l) => {
   const top = [30, 60, 100][l - 1]!,
     all = [...Array(top - 3).keys()].map((i) => i + 4),
@@ -255,6 +306,12 @@ const prime: QGen = (l) => {
     html: '',
     opts: shuffle(O).map((v) => ({ v, l: v })),
     ans,
+    how: [
+      'מספר ראשוני מתחלק רק ב־1 ובעצמו. בודקים אם הוא מתחלק ב־2, ב־3, ב־5 או ב־7.',
+      want
+        ? `${m(ans)} לא מתחלק באף אחד מהם – ראשוני`
+        : `${m(`${ans} = ${factor(ans)} × ${ans / factor(ans)}`)} – פריק`,
+    ],
   };
 };
 const SUP = ['', '', '²', '³', '⁴'];
@@ -276,6 +333,10 @@ const power: QGen = (l) => {
     html: `<div class="big eq">${b}${SUP[e]}</div>`,
     opts: opts4(ans, [b * e, b ** (e - 1), ans + b]),
     ans,
+    how: [
+      `המספר הקטן למעלה אומר כמה פעמים כופלים: ${m(Array(e).fill(b).join(' × '))}`,
+      ...[...Array(e - 1).keys()].map((i) => m(`${n2(b ** (i + 1))} × ${b} = ${n2(b ** (i + 2))}`)),
+    ],
   };
 };
 
@@ -288,15 +349,32 @@ const SYMM: [name: string, lines: number, draw: string][] = [
   ['מעוין', 2, '<path d="M50 5 85 50 50 95 15 50z"/>'],
   ['משושה', 6, '<path d="M28 12h44l22 38-22 38H28L6 50z"/>'],
   ['לב', 1, '<path d="M50 88C15 62 5 42 15 25c10-15 30-12 35 3 5-15 25-18 35-3 10 17 0 37-35 63z"/>'],
+  ['מחומש משוכלל', 5, '<path d="M50 8 92 39 76 88H24L8 39z"/>'],
+  ['טרפז שווה שוקיים', 1, '<path d="M30 25h40l24 50H6z"/>'],
+  ['דלתון', 1, '<path d="M50 5 80 35 50 95 20 35z"/>'],
+  ['אליפסה', 2, '<ellipse cx="50" cy="50" rx="44" ry="26"/>'],
+  ['צורת חץ', 1, '<path d="M50 6 88 46H64v46H36V46H12z"/>'],
+  ['משולש שונה צלעות', 0, '<path d="M12 84 34 16 92 84z"/>'],
+  ['כוכב', 5, '<path d="M50 5l13 30 32 3-24 21 7 32-28-17-28 17 7-32L5 38l32-3z"/>'],
   ['מקבילית', 0, '<path d="M25 25h65L75 75H10z"/>'],
 ];
 const symm: QGen = () => {
   const [n, k, d] = one(SYMM);
-  return { q: `כמה קווי סימטרייה יש ל${n}?`, html: svg('0 0 100 100', d), opts: numOpts(k, 4, 0), ans: k };
+  return {
+    q: `כמה קווי סימטרייה יש ל${n}?`,
+    html: svg('0 0 100 100', `<g class="lit" fill="#d99a52" stroke="#6b3f1c">${d}</g>`),
+    opts: numOpts(k, 4, 0),
+    ans: k,
+    how: [
+      'קו סימטרייה הוא קו שאפשר לקפל לאורכו, ושני החצאים מתלכדים. מנסים: לאורך, לרוחב ובאלכסון.',
+      `ל${n} יש ${m(k)} קווים כאלה`,
+    ],
+  };
 };
 
 /* ---------- data and chance ---------- */
 const FAV = ['🍎', '🍌', '🍇', '🍓', '🍉', '🍒'];
+const BLOCKS = ['#4aa3d4', '#ea6f55', '#7dba45', '#efb02a'];
 const chartRead: QGen = (l) => {
   const items = pick(FAV, 4),
     unit = l === 3 ? 10 : 1,
@@ -308,10 +386,15 @@ const chartRead: QGen = (l) => {
     bars = items
       .map(
         (e, i) =>
-          `<g transform="translate(${18 + i * 44} 0)"><rect y="${100 - (n[i]! / top) * 80}" width="30" height="${(n[i]! / top) * 80}" fill="#c99a3a"/><text x="15" y="${94 - (n[i]! / top) * 80}" text-anchor="middle" font-size="11" fill="#3a2414" stroke="none">${n[i]}</text><text x="15" y="118" text-anchor="middle" font-size="18" stroke="none">${e}</text></g>`,
+          // a painted block: its front, the side in shade and the top in light
+          `<g transform="translate(${18 + i * 44} ${100 - (n[i]! / top) * 74})"><g fill="${BLOCKS[i]}" stroke="none"><path d="M0 0h26v${(n[i]! / top) * 74}H0z"/><path d="M26 0l7-6v${(n[i]! / top) * 74}l-7 6z" style="filter:brightness(.62)"/><path d="M0 0l7-6h26l-7 6z" style="filter:brightness(1.25)"/></g><text x="16" y="-10" text-anchor="middle" font-size="11" fill="#3a2414" stroke="none">${n[i]}</text></g><g transform="translate(${18 + i * 44} 0)"><text x="15" y="118" text-anchor="middle" font-size="18" stroke="none">${e}</text></g>`,
       )
       .join('');
-  const html = svg('0 0 196 124', `<path d="M12 100h180" fill="none"/>${bars}`, 'mpic wide');
+  const html = svg(
+    '0 0 196 124',
+    `<path class="lit" d="M6 100l8-7h182l-8 7v4H6z" fill="#b97a3c" stroke="none"/>${bars}`,
+    'mpic wide',
+  );
   const kind = l === 1 ? one([0, 1]) : one([0, 1, 2]);
   if (kind === 0) {
     const i = rnd(0, 3);
@@ -323,11 +406,18 @@ const chartRead: QGen = (l) => {
         n.filter((_, j) => j !== i),
       ),
       ans: n[i],
+      how: [`מוצאים את העמודה שמעל ${items[i]}`, `המספר שעליה: ${m(n[i]!)}`],
     };
   }
   if (kind === 1) {
     const i = n.indexOf(top);
-    return { q: 'איזה פרי בחרו הכי הרבה ילדים?', html, opts: items.map((v) => ({ v, l: v, emo: 1 })), ans: items[i] };
+    return {
+      q: 'איזה פרי בחרו הכי הרבה ילדים?',
+      html,
+      opts: items.map((v) => ({ v, l: v, emo: 1 })),
+      ans: items[i],
+      how: ['מחפשים את העמודה הכי גבוהה.', `${items[i]} – ${m(top)} ילדים`],
+    };
   }
   const [i, j] = n[0]! > n[1]! ? [0, 1] : [1, 0],
     ans = n[i]! - n[j]!;
@@ -336,6 +426,11 @@ const chartRead: QGen = (l) => {
     html,
     opts: opts4(ans, [n[i]!, n[j]!, n[i]! + n[j]!]),
     ans,
+    how: [
+      `קוראים את שתי העמודות: ${items[i]} ${m(n[i]!)}, ${items[j]} ${m(n[j]!)}`,
+      '"בכמה יותר" – מחסרים.',
+      m(`${n[i]} − ${n[j]} = ${ans}`),
+    ],
   };
 };
 const CHANCE = ['אדום', 'כחול', 'סיכוי שווה', 'אי אפשר לשלוף'];
@@ -345,9 +440,13 @@ const chance: QGen = () => {
     ans = r > b ? 'אדום' : r < b ? 'כחול' : 'סיכוי שווה';
   return {
     q: 'שולפים כדור אחד מהשקית בלי להסתכל. איזה צבע יותר סביר?',
-    html: `<div class="big">${'🔴'.repeat(r)}${'🔵'.repeat(b)}</div>`,
+    html: `<div class="emojis">${'🔴'.repeat(r)}${'🔵'.repeat(b)}</div>`,
     opts: CHANCE.map((v) => ({ v, l: v, w: 1 })),
     ans,
+    how: [
+      'סופרים כמה כדורים יש מכל צבע. צבע שיש ממנו יותר – סביר יותר לשלוף.',
+      `🔴 ${m(r)} &nbsp; 🔵 ${m(b)} – ${ans}`,
+    ],
   };
 };
 
@@ -359,21 +458,31 @@ const vol: QGen = (l) => {
     q: 'מה הנפח של התיבה (בקוביות של סנטימטר)?',
     html: svg(
       '-40 -4 196 120',
-      `<path d="M10 40h90v50H10z"/><path d="M10 40l30-25h90l-30 25M100 90l30-25V15" fill="#e2c48a"/><g fill="#3a2414" stroke="none" font-size="14" text-anchor="middle"><text x="55" y="108">${a} ס״מ</text><text x="138" y="92">${b} ס״מ</text><text x="-18" y="70">${c} ס״מ</text></g>`,
+      `<g class="lit" stroke="#6b3f1c" stroke-width="1.2"><path d="M10 40h90v50H10z" fill="#d99a52"/><path d="M10 40l30-25h90l-30 25z" fill="#f3cb91"/><path d="M100 90l30-25V15l-30 25z" fill="#a4662c"/></g><g fill="#3a2414" stroke="none" font-size="14" text-anchor="middle"><text x="55" y="108">${a} ס״מ</text><text x="138" y="92">${b} ס״מ</text><text x="-18" y="70">${c} ס״מ</text></g>`,
     ),
     opts: opts4(ans, [a * b, a + b + c, 2 * (a * b + a * c + b * c)]),
     ans,
+    how: [
+      `כמה קוביות בשכבה אחת למטה? ${m(`${a} × ${b} = ${a * b}`)}`,
+      `ויש ${m(c)} שכבות, אחת על השנייה`,
+      m(`${a * b} × ${c} = ${ans}`),
+    ],
   };
 };
 
 /* ---------- word problems in two steps (grade 4) ---------- */
-/** Each story: [the story, the answer], with numbers that grow with the level. */
-const STORIES: ((k: number) => [string, number])[] = [
+/** Each story, its answer and its two steps, with numbers that grow with the level. */
+const STORIES: ((k: number) => [story: string, ans: number, first: string, then: string])[] = [
   (k) => {
     const a = rnd(3, 4 + 2 * k),
       b = rnd(2, 6),
       c = rnd(1, b * a - 1);
-    return [`בכיתה ${a} קבוצות, ובכל קבוצה ${b} ילדים. ${c} ילדים יצאו להפסקה. כמה ילדים נשארו בכיתה?`, a * b - c];
+    return [
+      `בכיתה ${a} קבוצות, ובכל קבוצה ${b} ילדים. ${c} ילדים יצאו להפסקה. כמה ילדים נשארו בכיתה?`,
+      a * b - c,
+      `כמה ילדים בכיתה? ${m(`${a} × ${b} = ${a * b}`)}`,
+      `יצאו ${c}: ${m(`${a * b} − ${c} = ${a * b - c}`)}`,
+    ];
   },
   (k) => {
     const c = rnd(2, 3 + k),
@@ -384,30 +493,47 @@ const STORIES: ((k: number) => [string, number])[] = [
     return [
       `קנינו ${a} חבילות, ובכל חבילה ${b} מדבקות. חילקנו את כל המדבקות שווה בשווה בין ${c} ילדים. כמה מדבקות קיבל כל ילד?`,
       each,
+      `כמה מדבקות יש? ${m(`${a} × ${b} = ${total}`)}`,
+      `מחלקים בין ${c} ילדים: ${m(`${total} : ${c} = ${each}`)}`,
     ];
   },
   (k) => {
     const b = rnd(2, 5),
       c = rnd(3, 6 * k),
       a = b * c + rnd(1, 20 * k);
-    return [`בארנק של נועם ${a} ₪. הוא קנה ${b} מחברות, כל מחברת ב־${c} ₪. כמה כסף נשאר בארנק?`, a - b * c];
+    return [
+      `בארנק של נועם ${a} ₪. הוא קנה ${b} מחברות, כל מחברת ב־${c} ₪. כמה כסף נשאר בארנק?`,
+      a - b * c,
+      `כמה עלו המחברות? ${m(`${b} × ${c} = ${b * c}`)}`,
+      `כמה נשאר? ${m(`${a} − ${b * c} = ${a - b * c}`)}`,
+    ];
   },
   (k) => {
     const a = rnd(10, 30 * k),
       b = rnd(2, a - 1),
       c = rnd(3, 15 * k);
-    return [`באוטובוס היו ${a} נוסעים. בתחנה ירדו ${b} ועלו ${c}. כמה נוסעים יש עכשיו באוטובוס?`, a - b + c];
+    return [
+      `באוטובוס היו ${a} נוסעים. בתחנה ירדו ${b} ועלו ${c}. כמה נוסעים יש עכשיו באוטובוס?`,
+      a - b + c,
+      `ירדו: ${m(`${a} − ${b} = ${a - b}`)}`,
+      `ועלו: ${m(`${a - b} + ${c} = ${a - b + c}`)}`,
+    ];
   },
   (k) => {
     const a = rnd(2, 4 + k),
       b = rnd(3, 9),
       c = rnd(2, 5);
-    return [`בחווה ${a} לולים, ובכל לול ${b} תרנגולות. כל תרנגולת הטילה ${c} ביצים. כמה ביצים יש בסך הכול?`, a * b * c];
+    return [
+      `בחווה ${a} לולים, ובכל לול ${b} תרנגולות. כל תרנגולת הטילה ${c} ביצים. כמה ביצים יש בסך הכול?`,
+      a * b * c,
+      `כמה תרנגולות? ${m(`${a} × ${b} = ${a * b}`)}`,
+      `כמה ביצים? ${m(`${a * b} × ${c} = ${a * b * c}`)}`,
+    ];
   },
 ];
 const word2: QGen = (l) => {
-  const [q, ans] = one(STORIES)(l);
-  return { q, opts: numOpts(ans, 4, 0), ans };
+  const [q, ans, first, then] = one(STORIES)(l);
+  return { q, opts: numOpts(ans, 4, 0), ans, how: ['יש כאן שני שלבים. מה צריך לדעת קודם?', first, then] };
 };
 
 Object.assign(G_, { solidParts, angleDeg, tri, gem, prime, power, symm, chartRead, chance, vol, word2 });
@@ -438,7 +564,7 @@ export const TOPICS: TopicsBy = {
       learn: addTo(
         shapesLearn,
         `<div class="tip">🧊 מסובבים כל גוף עם האצבע וסופרים: <b>פאות</b> (המשטחים), <b>מקצועות</b> (הקווים) ו<b>קודקודים</b> (הנקודות האדומות).</div>
-  <div class="cards">${SOLIDS.map(([n, f, e, c, d, k]) => `<div class="wcard">${solidSlot(k, svg('0 0 92 92', d))}<b>${n}</b><small>${f} פאות • ${e} מקצועות • ${c} קודקודים</small></div>`).join('')}</div>`,
+  <div class="cards">${SOLIDS.map(([n, f, e, c, k]) => `<div class="wcard">${solidSlot(k)}<b>${n}</b><small>${f} פאות • ${e} מקצועות • ${c} קודקודים</small></div>`).join('')}</div>`,
       ),
     },
     {
@@ -476,15 +602,6 @@ export const TOPICS: TopicsBy = {
       ),
     },
     {
-      id: 'symm',
-      t: 'סימטרייה',
-      ic: '🦋',
-      d: 'קווי סימטרייה בצורות',
-      gr: [5, 5],
-      g: ['symm'],
-      learn: tip('קו סימטרייה חוצה צורה לשני חלקים שמתאימים זה לזה בדיוק, כמו בפרפר. לריבוע יש 4 קווים, למלבן 2.'),
-    },
-    {
       id: 'data',
       t: 'נתונים וסיכויים',
       ic: '📊',
@@ -497,12 +614,15 @@ export const TOPICS: TopicsBy = {
     },
     {
       id: 'vol',
-      t: 'נפח תיבה',
+      t: 'נפח וסימטרייה',
       ic: '📦',
-      d: 'אורך × רוחב × גובה',
+      d: 'אורך × רוחב × גובה, קווי סימטרייה',
       gr: [5, 5],
-      g: ['vol'],
-      learn: tip('נפח של תיבה הוא כמה קוביות נכנסות בה: כופלים אורך × רוחב × גובה. תיבה של 2 על 3 על 4 – נפחה 24.'),
+      g: ['vol', 'symm'],
+      learn: tip(
+        'נפח של תיבה הוא כמה קוביות נכנסות בה: כופלים אורך × רוחב × גובה. תיבה של 2 על 3 על 4 – נפחה 24.',
+        '<div class="tip">🦋 קו סימטרייה חוצה צורה לשני חלקים שמתאימים זה לזה בדיוק, כמו בפרפר. לריבוע יש 4 קווים, למלבן 2.</div>',
+      ),
     },
     {
       id: 'word2',

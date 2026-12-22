@@ -21,10 +21,13 @@ export const LABEL: Record<Stop[0], string> = {
 
 /** Every topic of the child's stage that has a practice round: "subject-topic". */
 export const topicKeys = () => SUBJECTS.flatMap((s) => topicsFor(s).map((t) => `${s.id}-${t.id}`));
-export const nameOf = (k: string) => {
+export const topicOf = (k: string) => {
   const [s, t] = k.split('-');
-  const tp = SUB[s!]?.topics.find((x) => x.id === t);
-  return tp ? `${tp.ic} ${tp.t}` : k;
+  return SUB[s!]?.topics.find((x) => x.id === t);
+};
+export const nameOf = (k: string) => {
+  const t = topicOf(k);
+  return t ? `${t.ic} ${t.t}` : k;
 };
 const playedOn = (p: Player, k: string) => p.hist.filter((h) => `${h.sub}-${h.tp}` === k).map((h) => h.t);
 
@@ -53,8 +56,9 @@ export function choosePath(p: Player, keys: string[], now = Date.now()): Stop[] 
 }
 /** Today's path, chosen once a day and kept. */
 export function pathOf(p: Player): Stop[] {
-  if (p.path?.d !== today()) {
-    p.path = { d: today(), stops: choosePath(p, topicKeys()) };
+  const keys = topicKeys();
+  if (p.path?.d !== today() || !p.path.stops.every(([, k]) => keys.includes(k))) {
+    p.path = { d: today(), stops: choosePath(p, keys) };
     save();
   }
   return p.path.stops;
@@ -65,7 +69,6 @@ export const doneToday = (p: Player, k: string) => {
 };
 export const progress = (p: Player) => pathOf(p).filter(([, k]) => doneToday(p, k)).length;
 
-/** The scroll on the home wall. */
 /** Called when a round ends: finishing the last stop of the day earns the bonus. */
 export function questReward(p: Player) {
   if (p.quest === today() || progress(p) < pathOf(p).length) return;
