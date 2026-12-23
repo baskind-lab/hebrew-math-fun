@@ -1,2 +1,2 @@
-src/hand-model.ts
-tests/unit/hand-fixture.json
+src/device/handwriting-model.ts
+tests/unit/handwriting-fixture.json

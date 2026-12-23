@@ -3,7 +3,7 @@ import { me, sWin, save, tone } from './core.ts';
 import { go } from './app.ts';
 import { ARC } from './arcade.ts';
 import { taskDone } from './shop.ts';
-import { celebrate } from './celebrate.ts';
+import { celebrate } from './cabin/celebrate.ts';
 import type { Subject, Topic } from './types.ts';
 
 /** The game being played: its own screen (#memory), so the back arrow returns where the child came from. */

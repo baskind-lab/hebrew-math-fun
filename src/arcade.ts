@@ -1,10 +1,10 @@
-/** Bonus games for every topic: the balloon race and the one-minute time challenge (their screens are ui/Balloons.svelte and ui/Speed.svelte). */
+/** Bonus games for every topic: the balloon race and the one-minute time challenge (their screens are ui/Balloons.svelte and ui/TimeChallenge.svelte). */
 import { one, today } from './util.ts';
 import { gx, lvGet, lvPick, me, sWin, save, saveRecent, slowX, confetti } from './core.ts';
-import { newSquishy, type Squishy } from './squishy.ts';
+import { newSquishy, type Squishy } from './cabin/squishy.ts';
 import { go, render } from './app.ts';
 import { taskDone } from './shop.ts';
-import { celebrate } from './celebrate.ts';
+import { celebrate } from './cabin/celebrate.ts';
 import type { ArcadeGame, QOption, Question, Subject, Topic } from './types.ts';
 
 /** What every arcade round has. */

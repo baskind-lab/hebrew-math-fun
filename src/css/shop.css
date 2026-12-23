@@ -259,3 +259,11 @@
   font-size: 0.72rem;
   text-align: center;
 }
+/* what there is to spend */
+.purse {
+  margin: 0 0 12px;
+  color: #ffe9a8;
+  font: 900 1.7rem/1 var(--fun);
+  text-align: center;
+  text-shadow: 0 2px 3px #000;
+}

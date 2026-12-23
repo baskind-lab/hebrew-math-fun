@@ -7,8 +7,14 @@ export const app = document.getElementById('app')!;
 export const $ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document): T =>
   root.querySelector<T>(sel)!;
 
+/** The same hour, days ago (a day is not always 24 hours: the clock changes twice a year). */
+export function ago(days: number) {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  return d;
+}
 /** A local date as YYYY-MM-DD (daily rewards change at the child's midnight, not UTC's). */
-export const today = (daysAgo = 0): string => new Date(Date.now() - daysAgo * 864e5).toLocaleDateString('sv');
+export const today = (daysAgo = 0): string => ago(daysAgo).toLocaleDateString('sv');
 
 /** Random integer in [a, b]. */
 export const rnd = (a: number, b: number): number => a + Math.floor(Math.random() * (b - a + 1));
@@ -91,5 +97,5 @@ export function shake(el: HTMLElement) {
   el.classList.add('shk');
 }
 /** The season outside, in Israel's part of the world: winter from December, spring from March. */
-export const season = () =>
-  (['winter', 'spring', 'summer', 'autumn'] as const)[Math.floor(((new Date().getMonth() + 1) % 12) / 3)]!;
+export const season = (now = new Date()) =>
+  (['winter', 'spring', 'summer', 'autumn'] as const)[Math.floor(((now.getMonth() + 1) % 12) / 3)]!;

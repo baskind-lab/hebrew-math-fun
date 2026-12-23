@@ -1,14 +1,13 @@
 // @vitest-environment happy-dom
 /** "How do I solve it?": every sum on the board is right, the way ends at the answer, and maths always has a way. */
 import { describe, expect, it } from 'vitest';
-import { checkWord, words } from '../../tools/nikud.ts';
+import { checkWord, words } from '../../tools/nikud-check.ts';
 
 await import('./quiet-app.ts');
-await (await import('../../src/knowledge.ts')).loadContent();
-const { explain } = await import('../../src/explain.ts');
-const { G_, ask } = await import('../../src/games.ts');
-const { ofSum, spoken } = await import('../../src/steps.ts');
-const { SUB } = await import('../../src/subjects.ts');
+await (await import('../../src/content/knowledge.ts')).loadContent();
+const { explain } = await import('../../src/content/explain.ts');
+const { G_, ask } = await import('../../src/content/games.ts');
+const { SUB } = await import('../../src/content/subjects.ts');
 
 const plain = (h: string) =>
   h
@@ -31,9 +30,9 @@ const wrongSums = (text: string) =>
 const questions = (g: string) => [...Array(200).keys()].map((k) => ask(g, 1 + (k % 10), k));
 
 describe.each(Object.keys(G_))('the way to solve: %s', (g) => {
-  const all = questions(g).map((q) => [q, explain(q)] as const);
   it('every sum on the board is right, and no text is broken', () => {
-    for (const [q, steps] of all) {
+    for (const q of questions(g)) {
+      const steps = explain(q);
       const text = plain(steps.join(' | '));
       expect(wrongSums(text), `${q.q} ${text}`).toEqual([]);
       expect(text).not.toMatch(/undefined|NaN|null|\[object/);
@@ -81,18 +80,4 @@ describe('writing, bit by bit', () => {
   it('a letter that is still on the pad needs no help; one written from memory does', () => {
     for (const q of questions('pencil')) expect(explain(q).length > 0).toBe(q.mode !== 'trace');
   });
-});
-
-describe('taking a sum apart', () => {
-  const steps = (t: string) => ofSum(t)!.map((s) => plain(s).replace(/\s+/g, ' ').trim());
-  it('adds through the ten, and in tens and ones', () => {
-    expect(steps('8 + 5 = ?')[0]).toContain('8 + 2 = 10');
-    expect(steps('25 + 49 = ?').slice(-2)).toEqual(['49 + 20 = 69', '69 + 5 = 74']);
-  });
-  it('multiplies by parts', () => expect(steps('72 × 8 = ?').at(-1)).toContain('560 + 16 = 576'));
-  it('divides with a remainder', () => expect(steps('33 : 4 = ?').at(-1)).toContain('33 : 4 = 8 שארית 1'));
-  it('does the multiplication first', () => expect(steps('39 − 8 × 3 = ?')[0]).toContain('8 × 3 = 24'));
-  it('leaves anything else alone', () => expect([ofSum('🐊'), ofSum(''), ofSum('נ _ ע')]).toEqual([null, null, null]));
-  it('is read aloud in words', () =>
-    expect(spoken('<b class="eq">1,200 + 5 = 1,205</b>')).toBe('1200 ועוד 5 שווה 1205'));
 });

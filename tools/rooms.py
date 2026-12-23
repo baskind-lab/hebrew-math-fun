@@ -2,7 +2,7 @@
 """The rooms behind the subjects' doors, from photographs that look all the way round (Poly Haven, CC0).
 
 Run after a change here:  pip install numpy scipy pillow && python3 tools/rooms.py [folder that keeps the photographs]
-Writes src/rooms/<subject>.webp, a strip of the whole room that joins its own end, and src/rooms/<subject>-far.webp,
+Writes src/images/rooms/<subject>.webp, a strip of the whole room that joins its own end, and src/images/rooms/<subject>-blurred.webp,
 what one sees there looking straight ahead, a little out of focus, for behind the screens.
 """
 import sys, tempfile, urllib.request
@@ -12,7 +12,7 @@ import numpy as np
 from PIL import Image, ImageChops, ImageEnhance, ImageFilter
 from scipy.ndimage import map_coordinates
 
-OUT = Path(__file__).parent.parent / 'src/rooms'
+OUT = Path(__file__).parent.parent / 'src/images/rooms'
 PHOTOS = Path(sys.argv[1] if len(sys.argv) > 1 else tempfile.gettempdir())
 WIDE, HIGH = 2080, 300
 SIDE = 900  # of the picture behind the screens
@@ -55,4 +55,4 @@ for name, (photo, first, down, look, pitch) in ROOMS.items():
     im = whole.crop((0, top, w, top + tall)).resize((WIDE, HIGH), Image.LANCZOS)
     im = ImageChops.offset(im, -int(WIDE * first), 0)
     im.save(OUT / f'{name}.webp', quality=55, method=6)
-    ahead(whole, look, pitch).save(OUT / f'{name}-far.webp', quality=45, method=6)
+    ahead(whole, look, pitch).save(OUT / f'{name}-blurred.webp', quality=45, method=6)

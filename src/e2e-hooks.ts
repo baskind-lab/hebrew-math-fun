@@ -1,8 +1,8 @@
 /** Test-only handles, loaded when the page is opened with ?e2e (never for real users). */
 import { me, save, setQuiet } from './core.ts';
-import { G_, ask } from './games.ts';
-import { SUBJECTS } from './subjects.ts';
-import { loadContent } from './knowledge.ts';
+import { G_, ask } from './content/games.ts';
+import { SUBJECTS } from './content/subjects.ts';
+import { loadContent } from './content/knowledge.ts';
 import { taskDone } from './shop.ts';
 import { topicsFor } from './grades.ts';
 import { render } from './app.ts';

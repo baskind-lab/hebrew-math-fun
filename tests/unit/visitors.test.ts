@@ -5,7 +5,7 @@ import { beforeAll, expect, it, vi } from 'vitest';
 const guests = () => document.querySelectorAll('#visitor').length;
 beforeAll(async () => {
   vi.useFakeTimers({ now: new Date().setHours(12) }); // at 19:00 the light goes out, and nobody comes
-  await import('../../src/visitors.ts');
+  await import('../../src/cabin/visitors.ts');
 });
 
 it('nobody comes outside the home screen', () => {

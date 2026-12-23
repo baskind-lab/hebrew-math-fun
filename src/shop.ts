@@ -1,26 +1,19 @@
 /** Coins, and the shop's squishies (the screen is ui/Shop.svelte). */
 import { me, save, toast } from './core.ts';
-import { PX, PY } from './fx.ts';
+import { PX, PY } from './cabin/effects.ts';
 import type { OwnedSquishy, Player } from './types.ts';
-import { KINDS, LOOKS } from './squishy-kinds.ts';
+import { KINDS, LOOKS } from './cabin/squishy-kinds.ts';
 import { streakTouch } from './streak.ts';
 
 export const coinsOf = (p: Player | undefined): number => p?.coins || 0;
-/** Give coins: updates the coin chip and flies "+n 🪙" from the last tap. */
+/** Give coins: updates every count on the screen and flies "+n 🪙" from the last tap. */
 export function addCoins(n: number, why = '') {
   const p = me();
   if (!p || !n) return;
   p.coins = coinsOf(p) + n;
   save();
-  const c = document.querySelector<HTMLElement>('.chip .coins');
-  if (c) {
-    const chip = c.parentElement!;
-    c.textContent = String(p.coins);
-    chip.setAttribute('aria-label', `${p.coins} מטבעות – לחנות`);
-    chip.classList.remove('cpop');
-    void chip.offsetWidth;
-    chip.classList.add('cpop');
-  }
+  for (const c of document.querySelectorAll('.coins')) c.textContent = String(p.coins);
+  document.querySelector('.mechip')?.animate({ scale: [1, 1.25, 1] }, 400); // that is where they go
   const f = document.createElement('div');
   f.className = 'coinfly';
   f.textContent = `+${n} 🪙`;

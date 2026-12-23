@@ -2,15 +2,14 @@
 <script lang="ts">
   import { one } from '../util.ts';
   import { S, confetti, enter, gx, me, save, toast, tone } from '../core.ts';
-  import { HEROES, avHTML, codeHash, heroBadge, heroOf, heroPic } from '../heroes.ts';
-  import { bringToLife } from '../fx.ts';
-  import { coinArt } from '../art.ts';
-  import { adultGate } from '../gate.ts';
+  import { HEROES, avHTML, codeHash, heroBadge, heroOf, heroPic } from '../cabin/heroes.ts';
+  import { bringToLife } from '../cabin/effects.ts';
+  import { coinArt } from '../cabin/drawings.ts';
+  import { adultGate } from '../parent-lock.ts';
   import type { Player } from '../types.ts';
   import TopBar from './TopBar.svelte';
   import Keypad from './Keypad.svelte';
   import GradePick from './GradePick.svelte';
-  import GradeButton from './GradeButton.svelte';
 
   /** done(): the player is in; open the screen they came for. */
   let { done }: { done: () => void } = $props();
@@ -164,7 +163,6 @@
             {@html avHTML(p.avatar, 76)}<b>{p.name}</b><small>{@html coinArt} {p.coins || 0}</small>
           </button>
           {#if i === sel && p.code}
-            <GradeButton p={S.players[i]!} />
             <button class="x" onclick={() => remove(i)}>{del === i ? 'למחוק? כן' : '✕'}</button>
           {/if}
         </div>

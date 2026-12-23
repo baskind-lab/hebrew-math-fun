@@ -4,10 +4,10 @@
  */
 import { one, today } from './util.ts';
 import { save } from './core.ts';
-import { SUB, SUBJECTS } from './subjects.ts';
+import { SUB, SUBJECTS } from './content/subjects.ts';
 import { topicsFor } from './grades.ts';
 import { addCoins } from './shop.ts';
-import { recall } from './fsrs.ts';
+import { recall } from './spaced-review.ts';
 import type { Player } from './types.ts';
 
 export const BONUS = 20;

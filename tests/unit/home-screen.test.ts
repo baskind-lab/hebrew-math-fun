@@ -1,0 +1,119 @@
+// @vitest-environment happy-dom
+/** The home screen as a room: four windows with shutters, two doors on the floor, a stove, and one menu on top. */
+import { readFileSync } from 'node:fs';
+import { beforeEach, expect, it, vi } from 'vitest';
+
+await import('./quiet-app.ts');
+const { S, enter, me } = await import('../../src/core.ts');
+const { render } = await import('../../src/app.ts');
+const { newPlayer } = await import('./player.ts');
+const { loadContent } = await import('../../src/content/knowledge.ts');
+const { addCoins } = await import('../../src/shop.ts');
+const { DOORS, FLOOR_DOORS } = await import('../../src/cabin/home-doors.ts');
+
+const all = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)];
+const show = (hash = '') => {
+  location.hash = hash;
+  render();
+};
+beforeEach(async () => {
+  newPlayer({ gr: 2 });
+  S.a11y = {};
+  show();
+  await vi.advanceTimersByTimeAsync(10); // the address of the test before has arrived: no second render
+});
+
+it.each([0, 1, 2, 3, 4, 5])('stage %i: every subject has its place on the wall', (gr) => {
+  newPlayer({ gr });
+  show();
+  expect(all('.door').map((d) => d.getAttribute('href'))).toEqual(DOORS.map((id) => `#${id}`));
+});
+it('windows have a pair of shutters, doors one leaf, and each says its name once', () => {
+  for (const door of all('.door')) {
+    const floor = FLOOR_DOORS.includes(door.getAttribute('href')!.slice(1));
+    expect(door.classList.contains('win')).toBe(!floor);
+    expect(door.querySelectorAll('.dleaf')).toHaveLength(floor ? 1 : 2);
+    expect(door.querySelectorAll('.plaque')).toHaveLength(1);
+  }
+});
+it('the clock and the sign hang in front of the window, and the search is in the top bar', () => {
+  for (const sel of ['.window', '.cuckoo', '.sign']) expect(all(`.lobby ${sel}`), sel).toHaveLength(1);
+  expect(all('.top .seek')).toHaveLength(1);
+});
+it('a board under the greeting leads back to the topic that was started last, finished or not', async () => {
+  expect(all('.again')).toHaveLength(0); // a new child has nowhere to go back to
+  await loadContent();
+  show('math-addsub-play');
+  await vi.advanceTimersByTimeAsync(10);
+  show();
+  expect(all('.again').map((a) => a.getAttribute('href'))).toEqual(['#math-addsub-play']);
+  newPlayer({ gr: 2, last: 'math-gone' });
+  show();
+  expect(all('.again')).toHaveLength(0);
+});
+it('at home the menu and the player are on one side of the logo, the search on the other', () => {
+  const order = all('.top.home :is(.menub, .mechip, .logo, .seek)').map((x) => x.classList[x.classList.length - 1]);
+  expect(order).toEqual(['menub', 'mechip', 'logo', 'seek']);
+});
+it('a candle for each night, and the one that lights them', () => {
+  const now = new Date();
+  vi.setSystemTime(new Date(2026, 11, 6, 18));
+  show();
+  expect(all('.sill.hanukkah .candle')).toHaveLength(4);
+  vi.setSystemTime(now);
+});
+it('a tapped window opens, its things jump out, and then the subject comes', async () => {
+  all('.door')[0]!.click();
+  await vi.advanceTimersByTimeAsync(100);
+  expect(all('.door.open')).toHaveLength(1);
+  expect(all('.dpop').length).toBeGreaterThan(5);
+  await vi.advanceTimersByTimeAsync(800);
+  expect(location.hash).toBe('#math');
+});
+it('one menu for the site on every screen, and one for the player who is signed in', () => {
+  for (const hash of ['', 'math', 'shop', 'report']) {
+    show(hash);
+    expect(all('#menu'), hash).toHaveLength(1);
+    expect(all('#player > :is(a, button)').map((b) => b.id || b.getAttribute('href') || 'exit')).toEqual([
+      '#daily',
+      '#shop',
+      '#report',
+      'chest',
+      'grade',
+      'exit',
+    ]);
+  }
+  enter();
+  show('players');
+  expect(all('#menu a[href="#a11y"]')).toHaveLength(1);
+  expect(all('#player')).toHaveLength(0);
+  expect(all('#menu > .lamp')).toHaveLength(1);
+});
+it("coins are counted in the player's menu, and in the shop too", () => {
+  show('shop');
+  addCoins(7);
+  expect(all('.coins').map((c) => c.textContent)).toEqual(['7', '7']);
+});
+it('the way out of the player\'s menu leads to "who plays"', async () => {
+  all('#player [data-exit]')[0]!.click();
+  await vi.advanceTimersByTimeAsync(10);
+  expect(me()).toBeUndefined();
+  expect(all('.door')).toHaveLength(0);
+  expect(all('.reg, .who').length).toBeGreaterThan(0);
+});
+it('every paint of the drawings is in index.html, where it is never hidden', () => {
+  const page = readFileSync('index.html', 'utf8'),
+    used = readFileSync('src/cabin/drawings.ts', 'utf8').matchAll(/url\(#([\w-]+)\)/g);
+  for (const id of new Set([...used].map((m) => m[1]))) expect(page, id).toContain(`id="${id}"`);
+});
+it('the bell in the menu mutes, and it is remembered', async () => {
+  const bell = all('#menu [data-mute]')[0]!,
+    before = !!S.mute;
+  bell.click();
+  await vi.advanceTimersByTimeAsync(10);
+  expect(!!S.mute).toBe(!before);
+  expect(bell.getAttribute('aria-pressed')).toBe(String(before));
+  bell.click();
+  await vi.advanceTimersByTimeAsync(10);
+  expect(!!S.mute).toBe(before);
+});

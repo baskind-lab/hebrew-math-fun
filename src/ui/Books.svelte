@@ -1,7 +1,7 @@
 <!-- A series of schoolbooks for the child's grade: each book opens a round of exactly what it teaches. -->
 <script lang="ts">
-  import { pencilArt } from '../art.ts';
-  import type { Book } from '../books.ts';
+  import { pencilArt } from '../cabin/drawings.ts';
+  import type { Book } from '../content/books.ts';
   import TopBar from './TopBar.svelte';
 
   let {

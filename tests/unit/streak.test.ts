@@ -5,7 +5,6 @@ import { expect, it, vi } from 'vitest';
 await import('./quiet-app.ts');
 const { newPlayer } = await import('./player.ts');
 const { streakTouch } = await import('../../src/streak.ts');
-const { taskDone } = await import('../../src/shop.ts');
 
 const day = (d: number, h = 17) => vi.setSystemTime(new Date(2026, 11, d, h));
 
@@ -28,8 +27,19 @@ it('days change at the child’s midnight', () => {
   streakTouch(p);
   expect(p.streak!.n).toBe(2);
 });
-it('a finished task pays 5 coins and one for every right answer', () => {
-  const p = newPlayer({ coins: 10 });
-  taskDone(8);
-  expect(p.coins).toBe(23);
+it('cheers from the second day, with a badge after 3, 7 and 30', () => {
+  vi.runOnlyPendingTimers(); // what the days before still had to say
+  document.querySelectorAll('.toast').forEach((x) => x.remove());
+  const p = newPlayer(),
+    said: Record<number, string> = {};
+  for (let d = 1; d <= 30; d++) {
+    day(d);
+    streakTouch(p);
+    vi.advanceTimersByTime(2700);
+    said[d] = document.querySelector('.toast')?.textContent ?? '';
+    vi.advanceTimersByTime(2000);
+  }
+  expect(said[1]).toBe('');
+  expect(said[2]).toBe('🔥 2 יָמִים בָּרֶצֶף!');
+  expect(Object.keys(said).filter((d) => said[+d]!.includes('🏅'))).toEqual(['3', '7', '30']);
 });

@@ -12,7 +12,7 @@ const server = serveDist();
 
 check('built page carries the strict CSP', /http-equiv="Content-Security-Policy"[^>]*script-src 'self'/.test(built));
 
-// what a phone must fetch before the first screen: keep new content in src/content.ts, which loads later
+// what a phone must fetch before the first screen: keep new content in src/content/learn-content.ts, which loads later
 const first = await Promise.all(
   [...built.matchAll(/(?:src|href)="\.\/(assets\/[^"]+\.(?:js|css))"/g)].map(([, f]) => readFile(join(ROOT, f))),
 );
@@ -70,7 +70,7 @@ await go('', 400);
 const kDoors = await page.locator('.door').count();
 await pickGrade(page, 3);
 await go('', 400);
-check("home offers today's quest", (await page.locator('a.quest[href="#daily"]').count()) === 1);
+check("home offers today's quest", (await page.locator('.home #player a[href="#daily"]').count()) === 1);
 check(
   'kindergarten sees only doors with topics for its stage',
   kDoors > 0 && kDoors <= 6 && (await page.locator('.door').count()) === 6,
@@ -94,19 +94,42 @@ await page.fill('.find', 'כפל');
 await page.click('.seek');
 check('the magnifying glass puts the search away', (await page.locator('.door').count()) === 6);
 
-// a subject's room is there on its board and through a round, and the cabin is back at home
-const room = () =>
-  page.evaluate(() => document.documentElement.classList.contains('inroom') && getComputedStyle(bg).backgroundImage);
+// the room seen through a door is all around on the subject's board and through a round, and the cabin is back at home
+const picture = (sel) =>
+  page.evaluate((q) => getComputedStyle(document.querySelector(q)).backgroundImage.match(/[^/]+\.webp/)?.[0], sel);
+const seen = await picture('.door[href="#sci"] .droom');
 await go('sci', 400);
-const onBoard = await room();
+const onBoard = await picture('#bg');
 await page.locator('.topic a.play').first().click();
 await wait(400);
 check(
-  'a round is played in the room of its subject',
-  /sci-far/.test(onBoard) && onBoard === (await room()) && (await page.evaluate(() => location.hash)) === '#game',
+  'a round is played in the room that was seen through the door',
+  seen?.startsWith('sci') &&
+    onBoard === seen &&
+    seen === (await picture('#bg')) &&
+    (await page.evaluate(() => location.hash)) === '#game',
 );
 await go('', 400);
-check('at home the room is gone', !(await room()));
+check('at home the room is gone', (await picture('#bg')) !== seen);
+
+// the whole room is seen at once on an ordinary phone, and the doors stand on the floor beside the stove
+const pixel = page.viewportSize();
+await page.setViewportSize({ width: 390, height: 844 });
+await set({ last: 'math-numbers' }); // a long name on the board that leads back
+await go('math');
+await go('', 400);
+await page.evaluate(() => document.documentElement.classList.add('dusk')); // the stove lights up the wall
+const roomFits = page.waitForFunction(() => {
+  const foot = (el) => el.getBoundingClientRect().bottom,
+    [left, right] = [...document.querySelectorAll('.door:not(.win)')].map(foot);
+  return (
+    document.documentElement.scrollHeight <= innerHeight &&
+    Math.abs(left - right) < 2 &&
+    foot(document.querySelector('.stove')) > left
+  );
+}); // the doors are still rising to their places when the screen opens
+check('the home screen fits a phone without scrolling', await roomFits.then(() => true).catch(() => false));
+await page.setViewportSize(pixel);
 
 // the two numbers of a sum are told apart by the colour of their dots
 const dots = await page.evaluate(() => {
@@ -122,13 +145,13 @@ check('the second number has dots of another colour', new Set(dots).size === 2, 
 // a phone lying on the table with the home screen on must not get warm: what moves there is moved by the graphics chip
 const cdp = await page.context().newCDPSession(page);
 await cdp.send('Performance.enable');
-const worked = async () =>
-  (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'TaskDuration').value;
+const layouts = async () =>
+  (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'LayoutCount').value;
 await wait(1500);
-const rested = await worked();
+const rested = await layouts();
 await wait(3000);
-const busy = Math.round(((await worked()) - rested) / 0.03);
-check(`the home screen rests (${busy}% of the processor, 8 at most)`, busy <= 8);
+const busy = Math.round(((await layouts()) - rested) / 3);
+check(`the home screen rests (laid out ${busy} times a second, 8 at most)`, busy <= 8);
 
 // a full practice round
 await go('math-addsub-play', 400);
@@ -151,7 +174,7 @@ await wait(500);
 await page.locator('.buy').first().click();
 await wait(1100);
 // the bonus question: how many coins are left?
-await page.click('.flagd button[value="455"]');
+await page.click('.flagd[open] button[value="455"]');
 await wait(300);
 check(
   'the change question gives a bonus',
@@ -163,13 +186,31 @@ check(
   await page.evaluate(() => me().squishies.some((x) => x.shopId === 'sq0')),
 );
 
+// a button that is pressed keeps the size of its text: the ripple on it is not a part of what is written
+await go('shop', 400);
+const pressed = await page.evaluate(async () => {
+  const tab = document.querySelector('.tabs button'),
+    size = () => getComputedStyle(tab).fontSize,
+    before = size();
+  tab.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  const ripple = !!tab.querySelector('.inkwrap'); // now: on a busy computer it may be gone two frames later
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  return [ripple, before, size()];
+});
+check('a pressed button does not shrink', pressed[0] && pressed[1] === pressed[2], pressed.join(' '));
+
 // report a mistake from a question
 await go('math-addsub-play', 900);
 await page.click('[data-flag]');
-await page.click('.flagd label:nth-child(2)');
-await page.fill('.flagd textarea', 'ניקוד');
-await page.click('.flagd button[value="send"]');
+await page.click('.flagd[open] label:nth-child(2)');
+await page.fill('.flagd[open] textarea', 'ניקוד');
+await page.click('.flagd[open] button[value="send"]');
 await go('report', 300);
+await page.click('.menub');
+check(
+  'the menu has the lamp, sounds, help and accessibility',
+  (await page.locator('#menu > :is(a, button):visible').count()) === 4,
+);
 await page.click('[popovertarget="howto"]');
 const genie = page.locator('#howto .hpic').waitFor({ timeout: 10_000 });
 check('the genie comes out and tells how it works', await genie.then(() => true).catch(() => false));

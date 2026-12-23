@@ -711,6 +711,7 @@ button.bill:active {
 
 /* 📐 math pictures: solids, angles, symmetry, charts, boxes */
 .solid3d {
+  position: relative;
   width: min(200px, 100%);
   aspect-ratio: 1;
   margin: 0 auto;
@@ -724,6 +725,38 @@ button.bill:active {
 }
 .wcard .solid3d {
   width: 150px;
+}
+/* 📱 a solid in the child's own room: its button, and the words over the camera's picture */
+.toroom {
+  position: absolute;
+  inset: auto auto 0 0;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff8e7;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+  font-size: 1.4rem;
+}
+.ar-view {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24px 16px;
+}
+.ar-view p {
+  margin: 0;
+  padding: 10px 18px;
+  border-radius: 14px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.6);
+  font-size: 1.2rem;
+  font-weight: 700;
+  text-align: center;
 }
 .mpic {
   display: block;

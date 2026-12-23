@@ -4,11 +4,11 @@ import { existsSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
 await import('./quiet-app.ts');
-const { HEROES, avHTML, heroOf } = await import('../../src/heroes.ts');
-const { pieces } = await import('../../src/friends3d.ts');
+const { HEROES, avHTML, heroOf } = await import('../../src/cabin/heroes.ts');
+const { pieces } = await import('../../src/cabin/friends3d.ts');
 
-it.each(HEROES)('$id is modelled, and photographed by tools/models.mjs', ({ id, n }) => {
-  expect(existsSync(`src/friends/${id}.webp`)).toBe(true);
+it.each(HEROES)('$id is modelled, and photographed by tools/render-models.mjs', ({ id, n }) => {
+  expect(existsSync(`src/images/friends/${id}.webp`)).toBe(true);
   expect(avHTML(`h:${id}`)).toContain(`alt="${n}"`);
   expect(JSON.stringify(pieces(id))).not.toContain('null'); // no NaN
 });

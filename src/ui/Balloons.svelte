@@ -2,7 +2,7 @@
 <script lang="ts">
   import { one, rnd, shuffle } from '../util.ts';
   import { RECENT, confetti, lvAdj, lvGet, lvPick, me, praise, sNo, sOk, slowX, toast, tone } from '../core.ts';
-  import { ask } from '../games.ts';
+  import { ask } from '../content/games.ts';
   import { statAdd } from '../progress.ts';
   import { flagHTML } from '../feedback.ts';
   import { B, BAL_COL, balOver, type Balloon } from '../arcade.ts';

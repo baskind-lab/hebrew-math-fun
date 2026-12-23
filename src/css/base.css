@@ -415,13 +415,13 @@ h1 {
   --p-red: #b93a26;
   --p-plum: #84459a;
   /* photographed materials (CC0, Poly Haven). See-through, to lay over any paint: oak grain along and across a board, old paper, chipped paint */
-  --grain-h: url('../tex/grain.webp');
-  --grain-v: url('../tex/grain-v.webp');
-  --peel: url('../tex/peel.webp');
+  --grain-h: url('../images/textures/pine-horizontal.webp');
+  --grain-v: url('../images/textures/pine-vertical.webp');
+  --peel: url('../images/textures/peeling-paint.webp');
   /* a slice of a log in its bark */
-  --slice: url('../tex/slice.webp') center / 100% 100%;
-  --walnut-h: url('../tex/walnut.webp');
-  --fibre: url('../tex/paper.webp') 0 0 / 400px;
+  --slice: url('../images/textures/log-slice.webp') center / 100% 100%;
+  --walnut-h: url('../images/textures/walnut.webp');
+  --fibre: url('../images/textures/parchment.webp') 0 0 / 400px;
   --nails:
     radial-gradient(circle 3.5px at 50% 50%, #e2e2e6, #55555c 55%, #1c1c20 75%, transparent 80%) left 8px center / 9px
       9px no-repeat,

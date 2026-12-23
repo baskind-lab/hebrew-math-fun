@@ -1,9 +1,9 @@
 <!-- The daily path: a trail on an old map, with three short stops, each done once today; the chest at its end opens when all are. -->
 <script lang="ts">
-  import { chestArt, coinArt, pencilArt, topicIcon } from '../art.ts';
+  import { chestArt, coinArt, pencilArt, topicIcon } from '../cabin/drawings.ts';
   import { me } from '../core.ts';
   import { BONUS, LABEL, doneToday, pathOf, topicOf } from '../daily.ts';
-  import { avHTML } from '../heroes.ts';
+  import { avHTML } from '../cabin/heroes.ts';
   import TopBar from './TopBar.svelte';
 
   const p = me()!,

@@ -2,7 +2,7 @@
  * "Found a mistake?": a 🚩 on every learning screen. The report (which screen, what was on it, what is wrong)
  * is kept on this device; the progress report lists the reports and can send them to the site's maintainers.
  */
-import { flagArt } from './art.ts';
+import { flagArt } from './cabin/drawings.ts';
 import { load, store, toast } from './core.ts';
 
 interface Report {

@@ -1,7 +1,7 @@
 <!-- For parents: save every player's progress to a file, and open it on another device. -->
 <script lang="ts">
   import { enter, toast } from '../core.ts';
-  import { adultGate } from '../gate.ts';
+  import { adultGate } from '../parent-lock.ts';
   import { backupText, parseBackup } from '../backup.ts';
 
   let input = $state<HTMLInputElement>();

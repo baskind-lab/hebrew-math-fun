@@ -5,15 +5,16 @@
  */
 const PLAYING = /^#(game|balloons|speed|memory)$/;
 /** The page's own entry script: its name changes with every version. */
-const entry = (html: Document) => html.querySelector('script[type=module]')?.getAttribute('src');
+const entry = (html: string) => html.match(/<script type="module"[^>]* src="([^"]+)"/)?.[1];
+const running = document.querySelector('script[type=module]')?.getAttribute('src');
 let newer = false;
 
 async function look() {
   try {
     const r = await fetch(`index.html?now=${Date.now()}`, { cache: 'no-store' });
     if (!r.ok) return;
-    const live = entry(new DOMParser().parseFromString(await r.text(), 'text/html'));
-    newer = !!live && live !== entry(document);
+    const live = entry(await r.text());
+    newer = !!live && live !== running;
     apply();
   } catch {} // offline: try again later
 }

@@ -1,7 +1,8 @@
 <!-- 🃏 Memory pairs: find two cards that match; every card says its word when it turns. -->
 <script lang="ts">
   import { pick, shuffle } from '../util.ts';
-  import { sNo, sOk, speak } from '../core.ts';
+  import { sNo, sOk } from '../core.ts';
+  import { speak } from '../device/voice.ts';
   import { memoryDone } from '../memory.ts';
   import type { Subject, Topic } from '../types.ts';
   import TopBar from './TopBar.svelte';

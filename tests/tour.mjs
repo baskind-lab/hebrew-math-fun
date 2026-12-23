@@ -213,8 +213,8 @@ await set({ gr: 1 });
 await go('#math-addsub-play');
 await wait(900);
 await page.click('[data-flag]');
-await page.fill('.flagd textarea', 'בדיקה');
-await page.click('.flagd [value="send"]');
+await page.fill('.flagd[open] textarea', 'בדיקה');
+await page.click('.flagd[open] [value="send"]');
 await wait(300);
 await go('#report');
 check('a reported mistake shows in the report', (await page.locator('.flags li').count()) >= 1);
@@ -240,7 +240,7 @@ await go('#report');
 await page.locator('#dict').getByRole('button', { name: /מחיקה/ }).click();
 await unlock(page);
 check('a dictation can be removed', (await page.locator('#dict textarea').count()) === 1);
-// the grade, on the player's own card: a wrong answer to the parents' lock keeps it, the right one changes it
+// the grade, in the player's menu: a wrong answer to the parents' lock keeps it, the right one changes it
 for (const right of [false, true]) {
   await go('');
   await pickGrade(page, 3, right);
@@ -288,10 +288,12 @@ const owned = await page.evaluate(() => {
 });
 await go('#shop');
 await go('');
+await page.click('.mechip.ready');
 await page.click('#chest.ready');
 await wait(300);
 check('the weekly chest gives a squishy', (await page.evaluate(() => me().squishies.length)) === owned + 1);
 
+await page.click('.mechip');
 await page.click('#chest');
 check(
   'the opened chest tells when the next one comes',
@@ -350,16 +352,17 @@ await wait(300);
 check('a wrong file is turned away', (await page.locator('.gate').count()) === 0);
 // the old lamp puts the light in the cabin out and on again
 await go('#');
-await page.click('.lamp');
+await page.click('.menub');
+await page.click('#menu > .lamp');
 check('the lamp puts the light out', await page.evaluate(() => document.documentElement.classList.contains('quiet')));
-await page.click('.lamp');
+await page.click('#menu > .lamp');
 check('and on again', await page.evaluate(() => !document.documentElement.classList.contains('quiet')));
 await go('#shop');
 await set({ coins: 500 });
 await page.locator('.buy').first().click();
 await wait(1200);
 await page
-  .locator('.flagd button[value=""]')
+  .locator('.flagd[open] button[value=""]')
   .click()
   .catch(() => {});
 await go('#shop');

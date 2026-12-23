@@ -1,9 +1,9 @@
 <!-- The genie of the old lamp: rises out of the smoke with a parchment, and tells what is written inside. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { lampArt } from '../art.ts';
-  import { bringToLife } from '../fx.ts';
-  import { GENIE, friendPic } from '../heroes.ts';
+  import { lampArt } from '../cabin/drawings.ts';
+  import { bringToLife } from '../cabin/effects.ts';
+  import { GENIE, friendPic } from '../cabin/heroes.ts';
 
   let { id, children }: { id: string; children: Snippet } = $props();
   let open = $state(false);

@@ -1,7 +1,7 @@
 import { one, shuffle } from './util.ts';
-import { G_, ask } from './games.ts';
-import { SUBJECTS } from './subjects.ts';
-import { dueAt, review } from './fsrs.ts';
+import { G_, ask } from './content/games.ts';
+import { SUBJECTS } from './content/subjects.ts';
+import { dueAt, review } from './spaced-review.ts';
 import type { Mistake, Player, Question, Stat } from './types.ts';
 
 /* ===================== mistakes notebook, skill counts ===================== */

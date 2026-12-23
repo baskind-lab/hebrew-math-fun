@@ -4,7 +4,7 @@
  * 2. Words written with two or more different nikud: often fine (סֵפֶר / סִפֵּר) but worth a look.
  */
 import { readFileSync } from 'node:fs';
-import { bare, checkWord, textFiles, words } from './nikud.ts';
+import { bare, checkWord, textFiles, words } from './nikud-check.ts';
 
 const files = textFiles();
 const problems = new Set<string>();

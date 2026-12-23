@@ -1,12 +1,12 @@
 <!-- The shop: squishies to buy, and the child's collection (squishies to squish, stickers, badges). -->
 <script lang="ts">
-  import { coinArt } from '../art.ts';
+  import { coinArt } from '../cabin/drawings.ts';
   import { numOpts, shake } from '../util.ts';
   import { grOf, me, sNo, save, toast, tone } from '../core.ts';
   import { SQ_SHOP, addCoins, coinsOf, type ShopSquishy } from '../shop.ts';
-  import { squish, squishySVG } from '../squishy.ts';
+  import { squish, squishySVG } from '../cabin/squishy.ts';
   import { stickersHTML } from '../stickers.ts';
-  import { burst } from '../fx.ts';
+  import { burst } from '../cabin/effects.ts';
   import TopBar from './TopBar.svelte';
 
   const p = me()!;
@@ -78,7 +78,8 @@
       {@html stickersHTML(p)}
     </div>
   {:else}
-    <!-- the coins are in the top bar; the squishies are drawn plain (no sparkles) so the shelves stay calm -->
+    <p class="purse">{@html coinArt} <b class="coins">{coinsOf(p)}</b></p>
+    <!-- the squishies are drawn plain (no sparkles) so the shelves stay calm -->
     <div class="shopg">
       {#each SQ_SHOP as it (it.id)}
         {const has = $derived(p.squishies.some((x) => x.shopId === it.id))}

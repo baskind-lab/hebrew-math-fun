@@ -2,12 +2,12 @@
 import { app } from './util.ts';
 import { me } from './core.ts';
 import { show } from './ui/screen.ts';
-import Board from './ui/Board.svelte';
-import A11yPage from './ui/A11y.svelte';
+import Board from './ui/SubjectBoard.svelte';
+import A11yPage from './ui/Accessibility.svelte';
 import BooksPage from './ui/Books.svelte';
 import DailyPage from './ui/Daily.svelte';
 import ShopPage from './ui/Shop.svelte';
-import CertPage from './ui/Cert.svelte';
+import CertPage from './ui/Certificate.svelte';
 import PlayersPage from './ui/Players.svelte';
 import ReportPage from './ui/Report.svelte';
 import { weekWords } from './dictation.ts';
@@ -16,18 +16,19 @@ import LearnPage from './ui/Learn.svelte';
 import MemoryPage from './ui/Memory.svelte';
 import FinishPage from './ui/Finish.svelte';
 import BalloonsPage from './ui/Balloons.svelte';
-import SpeedPage from './ui/Speed.svelte';
+import SpeedPage from './ui/TimeChallenge.svelte';
 import RoundPage from './ui/Round.svelte';
 import { B, SP, balFinish, spFinish } from './arcade.ts';
-import { booksFor } from './books.ts';
-import './data.ts';
-import './fx.ts';
-import './visitors.ts';
-import { contentReady, loadContent } from './knowledge.ts';
+import { booksFor } from './content/books.ts';
+import './content/word-banks.ts';
+import './cabin/effects.ts';
+import './cabin/visitors.ts';
+import { hush } from './device/voice.ts';
+import { contentReady, loadContent } from './content/knowledge.ts';
 import { MEM } from './memory.ts';
-import { enterRoom } from './rooms.ts';
+import { enterRoom } from './cabin/rooms.ts';
 import { G, roundFinish, start } from './round.ts';
-import { SUB } from './subjects.ts';
+import { SUB } from './content/subjects.ts';
 
 /** The screen asked for before sign-in: opened once the player is in. */
 let PENDING = '';
@@ -52,9 +53,7 @@ const players = () =>
   });
 const home = () => show(HomePage, {});
 export function render() {
-  try {
-    speechSynthesis.cancel();
-  } catch {}
+  hush();
   try {
     window.scrollTo(0, 0);
   } catch {}

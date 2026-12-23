@@ -1,8 +1,8 @@
 <!-- The end of a round (practice, balloons or the time challenge): the squishy won, a word of praise, the score, and what next. -->
 <script lang="ts">
-  import type { Squishy } from '../squishy.ts';
+  import type { Squishy } from '../cabin/squishy.ts';
   import type { Subject, Topic } from '../types.ts';
-  import { bookArt } from '../art.ts';
+  import { bookArt } from '../cabin/drawings.ts';
   import { bonusOf, startMode } from '../arcade.ts';
   import TopBar from './TopBar.svelte';
   import Prize from './Prize.svelte';

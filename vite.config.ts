@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import { VitePWA } from 'vite-plugin-pwa';
 import subsetFont from 'subset-font';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
@@ -8,7 +8,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 // hot-reload keeps working. Inline style="" attributes are still used by the UI.
 const CSP = [
   "default-src 'none'",
-  "script-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval'", // the hand model (src/device/fingers.ts) is WebAssembly
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -18,6 +18,8 @@ const CSP = [
   "base-uri 'none'",
   "form-action 'none'",
   "object-src 'none'",
+  "require-trusted-types-for 'script'", // markup and scripts pass through src/trusted.ts
+  'trusted-types default',
 ].join('; ');
 
 /** What the Latin half of the fonts is used for: English words, digits and signs (they come with 200+ accented letters). */
@@ -28,6 +30,7 @@ const LATIN = String.fromCharCode(...Array.from({ length: 95 }, (_, i) => 32 + i
 export default defineConfig({
   base: './',
   server: { port: 8765 },
+  test: { dir: 'tests/unit' },
   // unit tests mount the real screens, as a browser does
   ...(process.env.VITEST && { resolve: { conditions: ['browser'] } }),
   // Fonts stay real files (never data: URLs), so the CSP can keep font-src 'self'; photos do not weigh on the scripts.
@@ -90,7 +93,7 @@ export default defineConfig({
         // once they are actually used.
         globPatterns: ['**/*.{js,css,html,svg,json,webp,mp3}'],
         // the view from the window is fetched in its season
-        globIgnores: ['**/e2e-hooks-*.js', '**/{winter,spring,summer,autumn}-*.webp'],
+        globIgnores: ['**/e2e-hooks-*.js', '**/vision_*.js', '**/{winter,spring,summer,autumn}-*.webp'],
         // the page itself comes from the network, so one visit is enough to get a new version;
         // the saved copy opens when there is no network (or it is very slow)
         skipWaiting: true,
@@ -113,7 +116,7 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: ({ url }) => url.pathname.endsWith('/words.json'),
+            urlPattern: ({ url }) => /\/(words|weather)\.json$/.test(url.pathname),
             handler: 'NetworkFirst',
             options: { cacheName: 'words' },
           },
@@ -121,6 +124,16 @@ export default defineConfig({
             urlPattern: ({ url }) => /\.(woff2?|webp)$/.test(url.pathname),
             handler: 'CacheFirst',
             options: { cacheName: 'fonts' },
+          },
+          {
+            urlPattern: ({ url }) => url.pathname.endsWith('.ogg'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'voice' },
+          },
+          {
+            urlPattern: ({ url }) => /\/(vision|hand_landmarker)[^/]*$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'hands' },
           },
         ],
       },

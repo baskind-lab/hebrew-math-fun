@@ -1,15 +1,15 @@
 <!-- The parent report: skills mastered, the week, each subject in detail, and the parents' controls. -->
 <script lang="ts">
   import { gx, me, toast } from '../core.ts';
-  import { avHTML } from '../heroes.ts';
-  import { adultGate } from '../gate.ts';
+  import { avHTML } from '../cabin/heroes.ts';
+  import { adultGate } from '../parent-lock.ts';
   import { LEVEL, lvName, pct, reportOf } from '../report.ts';
   import type { Stat } from '../types.ts';
   import TopBar from './TopBar.svelte';
   import Dictation from './Dictation.svelte';
   import Levels from './Levels.svelte';
-  import Focus from './Focus.svelte';
-  import Flags from './Flags.svelte';
+  import WeekTopic from './WeekTopic.svelte';
+  import ReportedMistakes from './ReportedMistakes.svelte';
   import Backup from './Backup.svelte';
 
   const p = me()!,
@@ -53,9 +53,14 @@
     {@render tile('🎯', r.gr ?? '—', 'ציון ממוצע')}{@render tile('📚', p.hist.length, 'תרגולים')}
     {@render tile('🔥', p.streak?.n ?? 0, 'ימים ברצף')}{@render tile('🪙', p.coins, 'מטבעות')}
   </div>
-  {#if r.weak.length || r.strong.length}
+  {#if r.together || r.strong.length}
     <ul class="glance">
-      {#if r.weak.length}<li class="g-w">🎯 <b>כדאי לתרגל:</b> {r.weak.join(', ')}</li>{/if}
+      {#if r.together}
+        <li class="g-w">
+          🤝 <b>השבוע כדאי לתרגל יחד:</b> <a href="#{r.together.key}-play">{r.together.name}</a>
+          <small>({r.together.share}% נכון בתשובות האחרונות)</small>
+        </li>
+      {/if}
       {#if r.strong.length}<li class="g-s">💪 <b>{gx('חזק', 'חזקה', p)} ב:</b> {r.strong.join(', ')}</li>{/if}
     </ul>
   {/if}
@@ -100,8 +105,8 @@
     ⚪ עוד לא התחיל/ה. האחוזים = תשובות נכונות בניסיון הראשון.
   </p>
 </div>
-<Focus />
-<Flags />
+<WeekTopic />
+<ReportedMistakes />
 <Backup />
 <div class="panel center">
   <a class="btn2 alt" href="#cert">📜 תעודה של השבוע</a>

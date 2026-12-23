@@ -8,20 +8,24 @@ const CHECKS = {
   build: 'vite build',
   types:
     'tsc --noEmit --runExternalCode && svelte-check --tsconfig ./tsconfig.json --threshold warning --fail-on-warnings',
-  lint: 'oxlint src tests tools',
+  lint: 'oxlint src tests tools && prettier --check src tests tools README.md',
+  unused: 'knip',
+  nikud: 'python3 -m doctest tools/nikud_sounds.py',
   unit: 'vitest run',
+  weight: 'node tests/weight.mjs',
   tour: 'node tests/tour.mjs',
   flows: 'node tests/flows.mjs',
   smoke: 'node tests/smoke.mjs',
   answers: 'node tests/answers.mjs',
   devices: 'node tests/devices.mjs',
+  looks: 'node tests/looks.mjs',
   update: 'node tests/update.mjs',
   toys: 'node tests/toys.mjs',
 };
 /** One check for each core: more of them slow each other down until a page is late and a test fails for nothing. */
 const STAGES = [
-  [['build', 'types', 'lint', 'unit'], availableParallelism()],
-  [['tour', 'flows', 'smoke', 'answers', 'devices', 'update'], availableParallelism()],
+  [['build', 'types', 'lint', 'unused', 'nikud', 'unit'], availableParallelism()],
+  [['weight', 'tour', 'flows', 'smoke', 'answers', 'devices', 'looks', 'update'], availableParallelism()],
   [['toys'], 1], // draws in 3D without a graphics chip, which takes the whole computer
 ];
 const wanted = process.argv.slice(2),

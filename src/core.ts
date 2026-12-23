@@ -1,4 +1,5 @@
-/** Core services every screen uses: saved data, sounds, voice, levels and small effects. */
+/** Core services every screen uses: saved data, sounds, levels and small effects. */
+import './trusted.ts'; // before anything that draws
 import { one, rnd, today } from './util.ts';
 import type { Player } from './types.ts';
 
@@ -53,12 +54,15 @@ const JOINED: Record<string, string> = {
   'math-symm': 'math-vol',
 };
 for (const p of S.players) {
+  const h = p.hist.at(-1);
+  if (h) p.last ??= `${h.sub}-${h.tp}`;
   for (const [was, now] of Object.entries(JOINED)) {
     if (p.lv?.[was]) {
       p.lv[now] = Math.max(p.lv[now] ?? 1, p.lv[was]);
       delete p.lv[was];
     }
     if (p.focus === was) p.focus = now;
+    if (p.last === was) p.last = now;
   }
   for (const h of p.hist)
     [h.sub, h.tp] = (JOINED[`${h.sub}-${h.tp}`] ?? `${h.sub}-${h.tp}`).split('-') as [string, string];
@@ -169,14 +173,19 @@ export function grade(p: Player, sub?: string): number | null {
 /* ---------------- sounds ---------------- */
 let ac: AudioContext | undefined;
 type Note = [freq: number, dur: number, type?: OscillatorType];
-/** Make a sound (silent when muted, and on a device without audio). */
-export function play(sound: (ac: AudioContext) => void) {
-  if (isMuted()) return;
+/** The device's audio, awake; none on a device without it. */
+export function audio() {
   try {
     ac ??= new AudioContext();
     if (ac.state === 'suspended') void ac.resume();
-    sound(ac);
+    return ac;
   } catch {}
+}
+/** Make a sound (silent when muted, and on a device without audio). */
+export function play(sound: (ac: AudioContext) => void) {
+  if (isMuted()) return;
+  const a = audio();
+  if (a) sound(a);
 }
 /** Play a short melody of synthesized notes. */
 export const tone = (seq: Note[]) =>
@@ -196,7 +205,7 @@ export const tone = (seq: Note[]) =>
     }
   });
 
-/** Visual effects for right / wrong / win; fx.ts registers them (keeps core free of upward imports). */
+/** Visual effects for right / wrong / win; effects.ts registers them (keeps core free of upward imports). */
 type Fx = Record<'ok' | 'no' | 'win', () => void>;
 let fx: Fx | null = null;
 export const setFx = (f: Fx) => void (fx = f);
@@ -230,22 +239,6 @@ export const sPop = () =>
     [900, 0.06],
     [1300, 0.08],
   ]);
-
-/* ---------------- voice ---------------- */
-/** Read text aloud with the device's voice (Hebrew, or English with lang 'en'). */
-export function speak(text: string, lang = 'he') {
-  if (!text || !('speechSynthesis' in globalThis)) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = lang === 'en' ? 'en-US' : 'he-IL';
-  u.rate = 0.8;
-  speechSynthesis.speak(u);
-}
-// Any element with data-say="..." reads its text when tapped.
-document.addEventListener('click', (e) => {
-  const b = (e.target as Element).closest<HTMLElement>('[data-say]');
-  if (b?.dataset.say) speak(b.dataset.say, b.dataset.lang || 'he');
-});
 
 /* ---------------- small effects ---------------- */
 export function confetti(n = 24) {

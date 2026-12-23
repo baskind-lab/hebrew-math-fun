@@ -7,15 +7,15 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import ENGLISH from 'an-array-of-english-words' with { type: 'json' };
-import { checkWord, textFiles, words } from '../../tools/nikud.ts';
+import { checkWord, textFiles, words } from '../../tools/nikud-check.ts';
 import type { Question } from '../../src/types.ts';
 
 await import('./quiet-app.ts');
-const { BANK, loadContent } = await import('../../src/knowledge.ts');
+const { BANK, loadContent } = await import('../../src/content/knowledge.ts');
 await loadContent();
-const { G_, STATEFUL, ask } = await import('../../src/games.ts');
-const { ABC, COLORS, NUMS, TEXTS, VOCAB, WORDS } = await import('../../src/data.ts');
-const { STORIES } = await import('../../src/torah.ts');
+const { G_, STATEFUL, ask } = await import('../../src/content/games.ts');
+const { ABC, COLORS, NUMS, TEXTS, VOCAB, WORDS } = await import('../../src/content/word-banks.ts');
+const { STORIES } = await import('../../src/content/torah.ts');
 
 const RUNS = 50;
 /** Games that show misspelled or half words on purpose ("which is spelled right?", "which letter is missing?"). */

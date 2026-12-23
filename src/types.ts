@@ -1,6 +1,6 @@
 /** Shapes of the app's main data (players, questions, topics). */
-import type { Squishy } from './squishy.ts';
-import type { Mem } from './fsrs.ts';
+import type { Squishy } from './cabin/squishy.ts';
+import type { Mem } from './spaced-review.ts';
 
 /** A mistake in the notebook; the memory model decides when it comes back. */
 /** A question answered wrong. It is kept as its recipe (generator, level, seed) and built again when due; `q` only for a question that has no recipe. */
@@ -46,6 +46,8 @@ export interface Player {
   path?: { d: string; stops: [kind: 'focus' | 'new' | 'weak' | 'review', key: string][] };
   /** the topic of the week a parent chose: "subject-topic" */
   focus?: string;
+  /** the topic practised last, finished or not: "subject-topic" */
+  last?: string;
   /** the next dictation */
   dict?: Dictation;
   /** school stage: 0 pre-K, 1 kindergarten, 2–5 grades 1–4 (missing = grade 2) */

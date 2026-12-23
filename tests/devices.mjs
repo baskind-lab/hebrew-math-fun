@@ -71,6 +71,8 @@ await Promise.all(
     for (const h of [...SCREENS, '#players', '#fin', '#eng-colors-learn', '#fin-smart-play', '#math-meas-play']) {
       await go(h, 400);
       found.push(...(await spills(page)));
+      if (!h.endsWith('-play') && !(await page.locator('.mechip').isVisible()))
+        found.push(`${h}: the player cannot be reached`);
     }
     await go('#report');
     await page.fill('#dict textarea', 'הכתבה ביום רביעי:\nשָׁלוֹם, אנציקלופדיה');

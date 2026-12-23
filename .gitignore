@@ -4,3 +4,4 @@ dev-dist/
 *.log
 .preview/
 .vitest/
+__pycache__

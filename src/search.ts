@@ -1,10 +1,10 @@
 /** 🔍 Finding a topic by a few letters: its name, what it practises, its subject, and what its learn cards talk about. */
 import { grOf } from './core.ts';
-import { stripN } from './nikud.ts';
+import { stripN } from './content/nikud.ts';
 import { topicsFor } from './grades.ts';
-import { KSKILL, cardsOf } from './knowledge.ts';
+import { KSKILL, cardsOf } from './content/knowledge.ts';
 import { GL } from './progress.ts';
-import { SUBJECTS } from './subjects.ts';
+import { SUBJECTS } from './content/subjects.ts';
 import type { Subject, Topic } from './types.ts';
 
 export type Hit = readonly [Subject, Topic];

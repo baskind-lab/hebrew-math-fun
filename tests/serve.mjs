@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 
-export const ROOT = new URL('../dist/', import.meta.url).pathname;
+export const ROOT = new URL('../dist', import.meta.url).pathname;
 const TYPES = {
   '.html': 'text/html',
   '.js': 'text/javascript',

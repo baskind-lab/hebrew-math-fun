@@ -1,0 +1,48 @@
+<!-- The menu in the top bar (games have none): a brass button, and under it a shelf with what belongs to the site and not to a player. -->
+<script lang="ts">
+  import { accessArt, bellArt, bookArt, infoArt, menuArt, pencilArt } from '../cabin/drawings.ts';
+  import { S, save } from '../core.ts';
+  import Genie from './Genie.svelte';
+  import Lamp from './Lamp.svelte';
+
+  let mute = $state(S.mute);
+
+  function sounds() {
+    S.mute = mute = !mute;
+    save();
+  }
+  /** With a mouse, resting on the i is enough. Only after a real move: a page that slid under the pointer does not count. */
+  let rest = 0;
+  function hover({ pointerType }: PointerEvent) {
+    if (pointerType !== 'mouse') return;
+    rest ||= window.setTimeout(() => document.getElementById('howto')?.showPopover(), 350);
+  }
+  function away() {
+    clearTimeout(rest);
+    rest = 0;
+  }
+</script>
+
+<button class="menub" popovertarget="menu" aria-label="תפריט">{@html menuArt}</button>
+<nav id="menu" class="ledge" popover="auto" aria-label="תפריט">
+  <Lamp />
+  <button data-mute onclick={sounds} aria-pressed={!mute}>{@html bellArt(!!mute)}<span>צלילים</span></button>
+  <button popovertarget="howto" popovertargetaction="show" onpointermove={hover} onpointerleave={away} onclick={away}>
+    {@html infoArt}<span>עזרה</span>
+  </button>
+  <a href="#a11y">{@html accessArt}<span>נגישות</span></a>
+  <Genie id="howto">
+    <h2>איך זה עובד?</h2>
+    <ul>
+      <li>🚪 בוחרים דלת או חלון, ואז נושא.</li>
+      <li><b>{@html bookArt} לומדים</b>: הסבר ומעבדה לשחק בה.</li>
+      <li><b>{@html pencilArt} מתרגלים</b>: 10 שאלות. אחרי המסלול היומי נפתחים גם משחקים.</li>
+      <li>🎚️ הרמה (1–10) מתאימה את עצמה לתשובות בכל נושא.</li>
+      <li>🔁 טעויות חוזרות בתרגולים הבאים, עד שהן נלמדות.</li>
+      <li>🪙 תשובה נכונה = מטבע. קונים בחנות.</li>
+      <li>🐻 לחיצה על הדמות למעלה: המסלול היומי, חנות, דוח, תיבת האוצר, כיתה ויציאה.</li>
+      <li>💡 לחיצה על המנורה בתפריט מכבה ומדליקה את האור.</li>
+      <li>🔒 הכל נשמר רק במכשיר הזה.</li>
+    </ul>
+  </Genie>
+</nav>

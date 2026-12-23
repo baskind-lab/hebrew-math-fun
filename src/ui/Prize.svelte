@@ -1,7 +1,7 @@
 <!-- The squishy of a finished round: won (tap to squish), or almost. -->
 <script lang="ts">
   import { me } from '../core.ts';
-  import { squish, squishySVG, type Squishy } from '../squishy.ts';
+  import { squish, squishySVG, type Squishy } from '../cabin/squishy.ts';
 
   let { sq, got = true }: { sq: Squishy; got?: boolean } = $props();
   let whole = $state(me()!.squishies.some((s) => s.id === sq.id));

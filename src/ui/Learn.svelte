@@ -1,7 +1,7 @@
 <!-- A topic's "learn" page: its header, the topic's own explanation and lab (drawn by the topic), and the way to practise. -->
 <script lang="ts">
-  import { TONES, pencilArt, topicIcon } from '../art.ts';
-  import { hydrateSolids } from '../solids.ts';
+  import { TONES, pencilArt, topicIcon } from '../cabin/drawings.ts';
+  import { hydrateSolids } from '../content/solids.ts';
   import type { Subject, Topic } from '../types.ts';
   import TopBar from './TopBar.svelte';
 

@@ -3,8 +3,8 @@
  * and the home screen reminds them to practise every day until the dictation. Other children get the site's list (words.json).
  */
 import { me } from './core.ts';
-import { SENT, WINTER, setDict } from './data.ts';
-import { parseW } from './nikud.ts';
+import { SENT, WINTER, setDict } from './content/word-banks.ts';
+import { parseW } from './content/nikud.ts';
 import type { Word, WordList } from './types.ts';
 
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];

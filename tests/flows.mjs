@@ -137,7 +137,8 @@ for (const h of ['math', 'math-addsub-learn', 'math-addsub-play', 'report', 'sho
   check(`the logo on #${h} leads home`, (await page.locator('.door').count()) > 0);
 }
 // signing out: as if nobody has signed in, and the player is still on the list
-await page.click('.exit');
+await page.click('.mechip');
+await page.click('[data-exit]');
 await wait(300);
 check('after signing out the site asks who plays', (await page.locator('.pcard').count()) === 1);
 await go('shop');
@@ -145,7 +146,7 @@ check('and no screen opens without a player', (await page.locator('.pcard').coun
 
 // a guest looks around without signing up: picks a grade, plays, and leaves nothing behind
 await page.click('#guest');
-await page.click('[data-gr="2"]');
+await page.click('.reg [data-gr="2"]');
 await wait(300);
 check(
   'a guest gets in with one choice, the grade – to the screen asked for before',

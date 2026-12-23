@@ -6,7 +6,7 @@ import type { Player } from '../../src/types.ts';
 await import('./quiet-app.ts');
 const { newPlayer } = await import('./player.ts');
 const round = await import('../../src/round.ts');
-const { SUB } = await import('../../src/subjects.ts');
+const { SUB } = await import('../../src/content/subjects.ts');
 
 const math = SUB.math!,
   topic = math.topics.find((t) => t.id === 'addsub')!;

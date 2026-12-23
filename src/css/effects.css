@@ -34,7 +34,7 @@
 }
 #bg {
   position: fixed;
-  inset: -16px; /* room to slide (tilt.ts) */
+  inset: -16px; /* room to slide (tilt-depth.ts) */
   transition: translate 0.25s ease-out;
   z-index: 0;
   overflow: hidden;
@@ -42,7 +42,7 @@
   background:
     radial-gradient(120% 70% at 50% -10%, rgba(255, 196, 110, 0.42), transparent 62%),
     radial-gradient(150% 110% at 50% 45%, transparent 50%, rgba(0, 0, 0, 0.55)),
-    url('../tex/wall.webp') 0 0 / 512px #5a361b;
+    url('../images/textures/wall-boards.webp') 0 0 / 512px #5a361b;
 }
 /* in a subject's room (rooms.ts): the room itself, out of focus */
 .inroom #bg {
@@ -359,11 +359,11 @@
   /* the lamp hardly reaches the corner where the wall meets the floor */
   background:
     linear-gradient(transparent, rgba(20, 8, 0, 0.6) 42%, transparent 75%),
-    url('../tex/straw.webp') 0 100% / auto 80px repeat-x;
+    url('../images/textures/straw.webp') 0 100% / auto 80px repeat-x;
   -webkit-mask-image: linear-gradient(transparent, #000 38%);
   mask-image: linear-gradient(transparent, #000 38%);
 }
-/* a visitor on the home screen (visits.ts); it never gets in the way of a tap */
+/* a visitor on the home screen (visitors3d.ts); it never gets in the way of a tap */
 #visitor {
   position: fixed;
   top: 74px;

@@ -18,15 +18,15 @@ import {
   tone,
 } from './core.ts';
 import { render } from './app.ts';
-import { celebrate } from './celebrate.ts';
-import { restDue } from './cuckoo.ts';
+import { celebrate } from './cabin/celebrate.ts';
+import { restDue } from './cabin/cuckoo.ts';
 import { questReward } from './daily.ts';
-import { gradeOf, review } from './fsrs.ts';
-import { ask } from './games.ts';
+import { gradeOf, review } from './spaced-review.ts';
+import { ask } from './content/games.ts';
 import { topicsFor } from './grades.ts';
 import { mistAdd, mistHit, mistPick, redraw, statAdd } from './progress.ts';
 import { taskDone } from './shop.ts';
-import { newSquishy, type Squishy } from './squishy.ts';
+import { newSquishy, type Squishy } from './cabin/squishy.ts';
 import type { Question, Subject, Topic } from './types.ts';
 
 interface GameRound {
@@ -66,6 +66,8 @@ export function start(s: Subject, t: Topic, back: string) {
   // mixed practice draws from the topics of the child's stage only
   if (t.mix) t = { ...t, g: [...new Set(topicsFor(s).flatMap((x) => x.g))] };
   const key = `${s.id}-${t.id}`;
+  me()!.last = key;
+  save();
   G = {
     s,
     t,

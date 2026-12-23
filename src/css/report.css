@@ -101,7 +101,7 @@
   place-items: center;
   /* a slice of a log in a groove that fills with green paint */
   background:
-    url('../tex/slice.webp') center / 80% 80% no-repeat,
+    url('../images/textures/log-slice.webp') center / 80% 80% no-repeat,
     var(--grain-h),
     conic-gradient(#5b8f3f var(--p), #7a4c28 0);
   box-shadow:

@@ -1,12 +1,13 @@
 /** 📊 The parent report's numbers: skills mastered per subject, scores, the week, and the report as text to send. */
 import { grade, gx } from './core.ts';
-import { KSKILL } from './knowledge.ts';
+import { topicKeys, topicOf } from './daily.ts';
+import { KSKILL } from './content/knowledge.ts';
 import { GL, isMastered, subOf } from './progress.ts';
-import { SUBJECTS } from './subjects.ts';
+import { SUBJECTS } from './content/subjects.ts';
+import { ago } from './util.ts';
 import type { Player, Stat, Subject } from './types.ts';
 
-const DAY = 864e5,
-  FADE = 14 * DAY; // a mastered skill untouched for two weeks wants a refresh
+const FADE = 14 * 864e5; // a mastered skill untouched for two weeks wants a refresh
 
 /** Skill levels: mastered, faded (mastered, untouched for 2 weeks), on the way, not started. */
 export type Level = 'm' | 'f' | 'w' | 'n';
@@ -77,12 +78,23 @@ function subjectReport(p: Player, s: Subject) {
 function week(p: Player) {
   const day = (t: number) => new Date(t).toDateString();
   return Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(Date.now() - (6 - i) * DAY);
+    const d = ago(6 - i);
     return [
       d.toLocaleDateString('he-IL', { weekday: 'narrow' }),
       p.hist.filter((h) => day(h.t) === day(+d)).length,
     ] as const;
   });
+}
+/** The one topic to practise together this week: the lowest score in the last answers of its skills, if under 80%. */
+function together(p: Player) {
+  const topics = topicKeys().flatMap((key) => {
+    const t = topicOf(key)!,
+      last = t.mix ? '' : t.g.map((g) => p.gs?.[g]?.r ?? '').join('');
+    return last.length < 5
+      ? []
+      : [{ key, name: t.t, share: Math.round((last.replaceAll('0', '').length / last.length) * 100) }];
+  });
+  return topics.filter((t) => t.share < 80).toSorted((a, b) => a.share - b.share)[0];
 }
 /** The whole report. */
 export function reportOf(p: Player) {
@@ -106,12 +118,7 @@ export function reportOf(p: Player) {
     share: total ? Math.round((mastered / total) * 100) : 0,
     gr: grade(p),
     week: week(p),
-    // what to practise first, and what is strong
-    weak: subs
-      .flatMap((r) => r.weak)
-      .toSorted((a, b) => pct(a[1]) - pct(b[1]))
-      .slice(0, 4)
-      .map(([n]) => n),
+    together: together(p),
     strong: subs.flatMap((r) => r.strong).slice(0, 5),
     text: text.join('\n'),
   };

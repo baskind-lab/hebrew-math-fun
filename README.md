@@ -8,30 +8,37 @@ Live: https://baskind-lab.github.io/hebrew-math-fun/
 ```bash
 npm ci
 npm run dev        # http://localhost:8765
-npm run check      # types, lint, unit tests, build and every browser test – what CI runs before each deploy
+npm run check      # types, lint, unused code, unit tests, build, weight and every browser test – what CI runs before each deploy
+npm run looks      # the design changed on purpose: takes the pictures the screens are compared with again
+npm run mutants    # puts bugs in the code on purpose, and tells which of them no unit test noticed
 npm run content    # proofreading report: nikud errors, words pointed two ways
 ```
 
 Built with **Svelte 5**, **TypeScript**, **Vite** and **Vitest**; browser tests use Playwright (set `CHROME_PATH` to use an
-installed Chromium). Every push to `main` is checked and deployed to GitHub Pages.
+installed Chromium). Every push to `main` is checked, deployed to GitHub Pages only if every check passed,
+and compared with what the site then serves. The checks also run once a week, for weaknesses found since in the packages.
 
 ## How it fits together
 
-| Where             | What                                                                                                       |
-| ----------------- | ---------------------------------------------------------------------------------------------------------- |
-| `src/subjects.ts` | The table of contents: every subject, and its topics in the order a child sees them                        |
-| `src/*.ts`        | Data and logic: question generators, topics, levels, coins, the round (`round.ts`), the report             |
-| `src/ui/*.svelte` | The screens, and the parts they share (`TopBar`, `Options`, `Finish`, `Keypad`…)                           |
-| `src/app.ts`      | The router: the address (`#math`, `#math-addsub-learn`, `#shop`) → a screen                                |
-| `src/css/*.css`   | One file per screen; `base` and `theme` hold what screens share. `index.css` sets the order they win in    |
-| `tests/unit/`     | Rules every topic and question keeps, scoring, the report, spaced review                                   |
-| `tests/*.mjs`     | A real browser: main flows, every kind of answer, every way in and out, device sizes, a tour of all topics |
+| Where             | What                                                                                                                 |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `src/subjects.ts` | The table of contents: every subject, and its topics in the order a child sees them                                  |
+| `src/*.ts`        | What runs the site: levels, coins, the round (`round.ts`), the daily path, the report                                |
+| `src/content/`    | What is learned: question generators, topics, word banks, explanations                                               |
+| `src/cabin/`      | How it looks alive: the home, the 3D friends, the squishies, effects                                                 |
+| `src/device/`     | What the phone gives: voice, microphone, camera, handwriting, vibration, augmented reality                           |
+| `src/images/`     | The pictures, a folder for each kind; the scripts that make them are in `tools/`                                     |
+| `src/ui/*.svelte` | The screens, and the parts they share (`TopBar`, `Options`, `Finish`, `Keypad`…)                                     |
+| `src/app.ts`      | The router: the address (`#math`, `#math-addsub-learn`, `#shop`) → a screen                                          |
+| `src/css/*.css`   | One file per screen; `base` and `theme` hold what screens share. `index.css` sets the order they win in              |
+| `tests/unit/`     | Rules every topic and question keeps, scoring, the report, spaced review                                             |
+| `tests/*.mjs`     | A real browser: main flows, every kind of answer, every way in and out, device sizes, how it looks, a tour of it all |
 
 One rule keeps it simple: **modules in `src/` never import a screen**; only `app.ts` (and other screens) do.
 
 ## Adding things
 
-**A topic.** In the module of its kind (`math-plus.ts`, `reading.ts`, …) write a generator and a topic, then put the topic's id
+**A topic.** In the module of its kind in `src/content/` (`shvilim-math.ts`, `reading.ts`, …) write a generator and a topic, then put the topic's id
 in its place in `subjects.ts` (the helpers come from `util.ts`):
 
 ```ts
@@ -48,13 +55,13 @@ export const TOPICS: TopicsBy = {
 };
 ```
 
-A question written as a sum explains itself after a mistake (`steps.ts`). For any other, add `how: ['a step', 'the answer']`; `why` on
+A question written as a sum explains itself after a mistake (`content/solution-steps.ts`). For any other, add `how: ['a step', 'the answer']`; `why` on
 an option says what that wrong answer is.
 
 `gr` is the school stages it is for (0 pre-K, 1 kindergarten, 2–5 grades 1–4). The board, practice, levels, the daily path, the
 report and the bonus games follow by themselves; `npm test` says what is missing.
 
-**A science or homeland topic.** Its name in `science.ts` / `homeland.ts`, its cards and questions in the `-body.ts` beside it.
+**A science or homeland topic.** Its name in `content/science.ts` / `content/homeland.ts`, its cards and questions in the `-cards.ts` beside it.
 
 **A kind of answer** (besides choosing, typing, paying…). A component that takes `{ q }` and calls `correct()` or `miss()` from
 `round.ts`; add it to `ANSWERS` in `ui/Round.svelte` and to `type` in `types.ts`.
@@ -66,13 +73,28 @@ report and the bonus games follow by themselves; `npm test` says what is missing
 
 **The week's words.** `public/words.json` is the list for everyone; a parent pastes the teacher's message in the report, for one child, until the dictation (`dictation.ts`).
 
-**A friend from the woods.** A name in `heroes.ts` and a model in `friends3d.ts` (soft lumps of clay, `clay.ts`), then
-`node tools/models.mjs <id>` takes its picture. The visits of the home screen are in `visits.ts`.
+**A friend from the woods.** A name in `cabin/heroes.ts` and a model in `cabin/friends3d.ts` (soft lumps of clay, `cabin/clay.ts`), then
+`node tools/render-models.mjs <id>` takes its picture. The visits of the home screen are in `cabin/visitors3d.ts`.
 
-**A squishy.** A line in `squishy-kinds.ts` and a model in `tools/squishies.ts`, then `node tools/models.mjs <kind>-<colour>` takes its
+**A squishy.** A line in `cabin/squishy-kinds.ts` and a model in `tools/squishy-models.ts`, then `node tools/render-models.mjs <kind>-<colour>` takes its
 picture. It appears in the shop and as a prize by itself.
 
-**A new emoji** – write it as usual, then run `python3 tools/pics.py`: it makes the 3D picture (Microsoft Fluent Emoji, MIT
+**Something on the window sill.** A model in `tools/window-sill.mjs`, which takes its picture, and for a holiday a line in `cabin/window-sill.ts`.
+
+**The weather in the window** is the real one in Chamonix (`cabin/weather.svelte.ts`), from [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). GitHub asks for it
+every three hours (`tools/weather.mjs`, `.github/workflows/weather.yml`); the phone asks only this site. In the heat an air conditioner takes the stove's place.
+
+**Something read aloud.** What the site reads again and again is recorded (`public/voice`): `node tools/spoken-texts.mjs > texts.json`
+collects the sentences and `tools/voice.py` records the new ones, said by their nikud (`tools/nikud_sounds.py`). The device's own voice reads the rest. The voice is Shira of
+[BlueTTS](https://github.com/maxmelichov/BlueTTS) (MIT; trained on LibriTTS-R, CC BY 4.0).
+
+**A solid in the room.** `device/room.ts` stands a solid of `content/solids.ts` on the real table through the phone's camera (WebXR and three.js; Chrome on an
+Android phone with ARCore). The browser test uses an emulated phone (`iwer`).
+
+**An answer with fingers.** Any question whose options are numbers and whose answer is 1–10 offers it (`device/fingers.ts`). Google's
+MediaPipe (Apache 2.0) finds the hands on the device; no picture leaves it.
+
+**A new emoji** – write it as usual, then run `python3 tools/emoji_fonts.py`: it makes the 3D picture (Microsoft Fluent Emoji, MIT
 licence) that the site shows in its place, as a tiny font. A unit test tells when one is missing.
 
 ## Content checks

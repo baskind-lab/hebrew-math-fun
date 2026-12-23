@@ -17,15 +17,23 @@
     "e2e": "node tests/all.mjs build flows smoke answers devices update",
     "tour": "node tests/tour.mjs",
     "check": "node tests/all.mjs",
+    "looks": "vite build && node tests/looks.mjs --update",
+    "mutants": "stryker run",
     "content": "node tools/content-report.ts"
   },
   "devDependencies": {
+    "@mediapipe/tasks-vision": "^1.5.0",
+    "@stryker-mutator/core": "^10.2.0",
+    "@stryker-mutator/vitest-runner": "^10.2.0",
     "@sveltejs/ts-content-mapper": "^0.2.2",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@types/subset-font": "^2.3.0",
+    "@types/three": "^0.188.0",
     "an-array-of-english-words": "^2.0.0",
     "axe-core": "^4.14.1",
     "happy-dom": "^21.0.4",
+    "iwer": "^2.10.0",
+    "knip": "^6.57.0",
     "oxlint": "^1.99.0",
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
@@ -33,6 +41,7 @@
     "subset-font": "^2.10.0",
     "svelte": "^5.63.0",
     "svelte-check": "^4.8.2",
+    "three": "^0.188.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "vite-plugin-pwa": "^2.0.0",
@@ -42,7 +51,8 @@
     "workbox-build": {
       "glob": "^15.0.9"
     },
-    "minimatch@>=7": "^11.0.19"
+    "minimatch@>=7": "^11.0.19",
+    "qs": "^6.17.2"
   },
   "dependencies": {
     "@fontsource-variable/fredoka": "^5.3.1",
@@ -53,6 +63,7 @@
   "knip": {
     "ignoreDependencies": [
       "@fontsource.+",
+      "iwer",
       "oxlint",
       "svelte-check"
     ],

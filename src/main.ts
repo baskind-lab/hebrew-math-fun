@@ -1,15 +1,13 @@
 /** Entry point: the app (all screens), what works on every screen, then the first render. */
-import './haptics.ts';
+import './device/haptics.ts';
 import './a11y.ts';
-import './fit.ts';
-import './tilt.ts';
+import './fit-text.ts';
+import './cabin/tilt-depth.ts';
 import './update.ts';
-import { mount } from 'svelte';
 import { go, render } from './app.ts';
 import { S, applyZoom, keepData, watchIdle } from './core.ts';
 import { shared } from './dictation.ts';
-import { loadContent } from './knowledge.ts';
-import Shelf from './ui/Shelf.svelte';
+import { loadContent } from './content/knowledge.ts';
 
 // End-to-end tests (tests/) open the page with ?e2e and drive it through these.
 if (new URLSearchParams(location.search).has('e2e')) await import('./e2e-hooks.ts');
@@ -30,8 +28,6 @@ if (text) {
 applyZoom();
 addEventListener('resize', () => applyZoom());
 if (S.players.length) keepData(); // there is progress to lose
-const foot = document.querySelector('.foot')!;
-mount(Shelf, { target: foot, anchor: foot.firstElementChild! }); // above the copyright line, which closes the page
 render();
 watchIdle(() => go(''));
 // the learn cards and question banks follow once the first screen is up

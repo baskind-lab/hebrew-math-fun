@@ -1,8 +1,8 @@
 /** 🎁 The weekly chest: practise on five days of the week (from Sunday) and it opens with a rare squishy. */
 import { today } from './util.ts';
 import { save } from './core.ts';
-import { newSquishy } from './squishy.ts';
-import { celebrate } from './celebrate.ts';
+import { newSquishy } from './cabin/squishy.ts';
+import { celebrate } from './cabin/celebrate.ts';
 import type { Player } from './types.ts';
 
 export const CHEST_DAYS = 5;
@@ -18,6 +18,9 @@ export function weekDays(p: Player, now = new Date()) {
 
 /** Has this week's chest been opened? */
 export const chestOpen = (p: Player) => p.chest === thisWeek();
+
+/** Is it waiting to be opened? */
+export const chestReady = (p: Player) => !chestOpen(p) && weekDays(p) >= CHEST_DAYS;
 
 /** Opens the chest: a rare squishy (with a crown and a star) joins the collection. */
 export function openChest(p: Player) {

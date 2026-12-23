@@ -1,13 +1,14 @@
 // @vitest-environment happy-dom
 /** ✏️ The weekly dictation: reading the teacher's message, the day, the reminder, and whose words are practised. */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 await import('./quiet-app.ts');
 const { newPlayer } = await import('./player.ts');
-const { calendarURL, dayOf, daysTo, nextDay, parseTeacher, weekWords } = await import('../../src/dictation.ts');
-const { SENT, WINTER } = await import('../../src/data.ts');
-const { ask } = await import('../../src/games.ts');
-const { stripN } = await import('../../src/nikud.ts');
+const { calendarURL, dayName, dayOf, daysTo, nextDay, parseTeacher, weekWords } =
+  await import('../../src/dictation.ts');
+const { SENT, WINTER } = await import('../../src/content/word-banks.ts');
+const { ask } = await import('../../src/content/games.ts');
+const { stripN } = await import('../../src/content/nikud.ts');
 
 const TUE = new Date('2026-12-22T10:00'),
   WED = 3;
@@ -24,6 +25,10 @@ describe('the message', () => {
     ['הכתבה ליום ד׳', 3],
     ['הַכְתָּבָה בְּיוֹם רְבִיעִי', 3],
     ['חֹרֶף', WED],
+    ['יום  א׳ הכתבה', 0],
+    ['הכתבה ביום שישי', 5],
+    ['ביום ו', 5],
+    ['היום אחרי הצהריים', WED],
   ])('%s: the day', (t, d) => expect(dayOf(t)).toBe(d));
   it('with no day in it, the last dictation tells', () => expect(dayOf('שלג', '2026-12-20')).toBe(0));
 });
@@ -37,7 +42,14 @@ describe('the days', () => {
   it('the calendar rings daily until the day before', () => {
     const q = new URL(calendarURL('2026-12-30', TUE)!).searchParams;
     expect([q.get('dates'), q.get('recur')]).toEqual(['20261222T170000/20261222T171500', 'RRULE:FREQ=DAILY;COUNT=8']);
-    expect(calendarURL('2026-12-23', new Date('2026-12-22T18:00'))).toBe(null);
+    expect(calendarURL('2026-12-23', new Date('2026-12-22T17:00'))).toBe(null);
+    expect(calendarURL('2026-12-23', new Date('2026-12-22T16:59'))).toContain('COUNT%3D1');
+    expect(q.get('action')).toBe('TEMPLATE');
+    expect(q.get('text')).toContain('הכתבה');
+    expect(q.get('details')).toMatch(/#heb-dict-play$/);
+  });
+  it('has a name', () => {
+    expect(['2026-12-20', '2026-12-26'].map(dayName)).toEqual(['ראשון', 'שבת']);
   });
 });
 describe('whose words', () => {
@@ -58,6 +70,13 @@ describe('whose words', () => {
       ['שלג', 'שֶׁלֶג', '<b>'],
     ]);
     expect(WINTER).toEqual([['שלג', 'שֶׁלֶג', '📝']]);
+  });
+  it('a picture and sentences come along when they are safe', () => {
+    weekWords({
+      ...newPlayer(),
+      dict: { title: '<b>', words: [['שלג', 'שֶׁלֶג', '❄️']], sents: ['יורד שלג.', '<i>', 'א'.repeat(200)], on: today },
+    });
+    expect([WINTER, SENT]).toEqual([[['שלג', 'שֶׁלֶג', '❄️']], ['יורד שלג.']]);
   });
   it.each([
     ['with nikud', 'שֶׁלֶג', 'חֹרֶף'],
@@ -89,5 +108,41 @@ describe('messages as teachers really write them', () => {
     ['quotes and digits', 'ביקרנו בצה"ל (עם 3 חברים) היום', [], ['ביקרנו בצה״ל (עם 3 חברים) היום']],
     ['no markup', '<b onclick="x">שלום</b>', ['שלום'], []],
   ])('%s', (_, t, words, sents) => expect(read(t)).toEqual([words, sents]));
+  it.each([
+    ['חֹם', 'חום'],
+    ['שֻׁלְחָן', 'שולחן'],
+    ['לֹא', 'לא'],
+    ['בּוֹר', 'בור'],
+    ['מִצְוָה', 'מצווה'],
+    ['וֶרֶד', 'ורד'],
+    ['יֶלֶד', 'ילד'],
+  ])('%s is %s in full spelling', (nik, full) => expect(parseTeacher(nik).words[0]![0]).toBe(full));
+  it.each([
+    ['two words are still a word to write', 'בית ספר', ['בית ספר'], []],
+    ['three are a sentence', 'הלכתי לבית הספר', [], ['הלכתי לבית הספר']],
+    ['two sentences in a line', 'ירד גשם חזק. הלכנו מהר הביתה!', [], ['ירד גשם חזק.', 'הלכנו מהר הביתה!']],
+    ['hidden marks and empty lines', '\u200Fשלום\u200F\n\n\n  בית  ', ['שלום', 'בית'], []],
+    ['numbers of a list', '12) שלום\n3 - בית', ['שלום', 'בית'], []],
+  ])('%s', (_, t, words, sents) => expect(read(t)).toEqual([words, sents]));
   it('a hyphen is a space in full spelling', () => expect(parseTeacher('בֵּית־סֵפֶר').words[0]![0]).toBe('בית ספר'));
+});
+
+it.each([
+  [
+    'the list of the site',
+    { title: 'שָׁבוּעַ', words: [['שמש', 'שֶׁמֶשׁ', '☀️'], ['x', 'y', ''], 'שלג'], sents: ['יש שמש.'] },
+    ['שמש'],
+  ],
+  ['a list with nothing to use', { words: [['x', 'y', '']] }, null],
+  ['no list at all', {}, null],
+])('%s', async (_, list, words) => {
+  const usual = WINTER.map((w) => w[0]);
+  vi.stubGlobal('fetch', async () => Response.json(list));
+  vi.resetModules();
+  const banks = await import('../../src/content/word-banks.ts');
+  await import('../../src/dictation.ts');
+  await vi.advanceTimersByTimeAsync(10);
+  expect(banks.WINTER.map((w) => w[0])).toEqual(words ?? usual);
+  if (words) expect(banks.SENT).toEqual(['יש שמש.']);
+  vi.unstubAllGlobals();
 });

@@ -18,3 +18,10 @@ export function newPlayer(fields: Partial<Player> = {}): Player {
   enter(p);
   return p;
 }
+/** The player as the device keeps them: undefined until something saved. */
+export const saved = (): Player | undefined => JSON.parse(localStorage.getItem('hmf1') ?? '{}').players?.[0];
+/** A finished round of a topic. */
+export const played = (topic: string, t: number, s = 90) => {
+  const [sub, tp] = topic.split('-') as [string, string];
+  return { sub, tp, l: 1, s, t };
+};

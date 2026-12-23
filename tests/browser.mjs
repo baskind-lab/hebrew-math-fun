@@ -21,7 +21,12 @@ export async function finish(...open) {
  * CHROME_PATH lets a machine with a pre-installed browser skip `playwright install`. */
 export const launch = ({ webgl = false } = {}) =>
   chromium.launch({
-    args: webgl ? [] : ['--disable-3d-apis'],
+    args: [
+      ...(webgl ? [] : ['--disable-3d-apis']),
+      '--use-fake-device-for-media-stream',
+      '--use-fake-ui-for-media-stream',
+      '--font-render-hinting=none',
+    ],
     ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}),
   });
 
@@ -57,7 +62,7 @@ export async function signUp(page, { name = 'בודק', sex = 'm', gr = 3, code 
   await page.waitForSelector('#pname');
   await page.fill('#pname', name);
   await page.click(`[data-g="${sex}"]`);
-  await page.click(`[data-gr="${gr}"]`);
+  await page.click(`.reg [data-gr="${gr}"]`);
   await typeCode(page, code);
   await page.click('#go');
   await page.waitForSelector('.door');
@@ -80,10 +85,9 @@ export async function unlock(page, right = true) {
   await page.waitForSelector('.gate', { state: 'detached' });
   await page.waitForTimeout(300);
 }
-/** A parent picks another grade on the first player's card (or fails the lock). */
+/** A parent picks another grade in the player's menu, on any screen that has it (or fails the lock). */
 export async function pickGrade(page, gr, right = true) {
-  await page.evaluate(() => (location.hash = 'players'));
-  await page.locator('.hc').first().click();
+  await page.click('.mechip');
   await page.click('#grade');
   await page.click(`dialog [data-gr="${gr}"]`);
   await unlock(page, right);

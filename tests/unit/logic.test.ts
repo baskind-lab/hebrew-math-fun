@@ -3,7 +3,7 @@
 import { expect, it } from 'vitest';
 
 await import('./quiet-app.ts');
-const { G_ } = await import('../../src/games.ts');
+const { G_ } = await import('../../src/content/games.ts');
 
 const box = (k: number) => ((k >> 3) << 1) | ((k & 3) >> 1);
 it.each([1, 2, 3])('sudoku level %i', (l) => {

@@ -3,14 +3,14 @@
 import { describe, expect, it } from 'vitest';
 
 await import('./quiet-app.ts');
-await (await import('../../src/knowledge.ts')).loadContent();
-const { SUBJECTS, SUB, PART_OF } = await import('../../src/subjects.ts');
+await (await import('../../src/content/knowledge.ts')).loadContent();
+const { SUBJECTS, SUB, PART_OF } = await import('../../src/content/subjects.ts');
 const { topicsFor } = await import('../../src/grades.ts');
-const { G_, ask } = await import('../../src/games.ts');
+const { G_, ask } = await import('../../src/content/games.ts');
 const { ARC } = await import('../../src/arcade.ts');
 const { reportOf } = await import('../../src/report.ts');
 const { newPlayer } = await import('./player.ts');
-const { TONES } = await import('../../src/art.ts');
+const { TONES } = await import('../../src/cabin/drawings.ts');
 const { GRADES } = await import('../../src/core.ts');
 
 const all = SUBJECTS.flatMap((s) => s.topics.map((t) => [`${s.id}-${t.id}`, s, t] as const));

@@ -1,30 +1,30 @@
 <!-- A practice round: the progress bar, the squishy that grows with every right answer, and the question with its kind of answer. -->
 <script lang="ts">
   import { tick, type Component, type Snippet } from 'svelte';
-  import { speak } from '../core.ts';
+  import { speak } from '../device/voice.ts';
   import { render } from '../app.ts';
   import { flagHTML } from '../feedback.ts';
-  import { buddySeat } from '../fx.ts';
+  import { buddySeat } from '../cabin/effects.ts';
   import { G, nextQuestion } from '../round.ts';
-  import { hydrateSolids } from '../solids.ts';
-  import { SQ_STEPS, newSquishy, squish, squishySVG, wobble } from '../squishy.ts';
+  import { hydrateSolids } from '../content/solids.ts';
+  import { SQ_STEPS, newSquishy, squish, squishySVG, wobble } from '../cabin/squishy.ts';
   import type { Question } from '../types.ts';
   import Logo from './Logo.svelte';
   import Choices from './Choices.svelte';
-  import Draw from './Draw.svelte';
-  import How from './How.svelte';
-  import Order from './Order.svelte';
-  import Pay from './Pay.svelte';
-  import Say from './Say.svelte';
-  import Write from './Write.svelte';
+  import DrawLetter from './DrawLetter.svelte';
+  import HowToSolve from './HowToSolve.svelte';
+  import PutInOrder from './PutInOrder.svelte';
+  import PayWithCoins from './PayWithCoins.svelte';
+  import SayWord from './SayWord.svelte';
+  import WriteWord from './WriteWord.svelte';
 
   /** How each kind of question is answered; a question with no kind has options to choose from. */
   const ANSWERS: Record<NonNullable<Question['type']>, Component<{ q: Question; children: Snippet }>> = {
-    draw: Draw,
-    order: Order,
-    pay: Pay,
-    say: Say,
-    write: Write,
+    draw: DrawLetter,
+    order: PutInOrder,
+    pay: PayWithCoins,
+    say: SayWord,
+    write: WriteWord,
   };
   const r = G!;
   let q = $state.raw(nextQuestion()),
@@ -85,7 +85,7 @@
       </div>
       <div class="qpic" {@attach hydrateSolids}>{@html q.html ?? ''}</div>
       <Answer {q}>
-        {#if missed}<How {q} />{/if}
+        {#if missed}<HowToSolve {q} />{/if}
       </Answer>
     {/key}
   </div>

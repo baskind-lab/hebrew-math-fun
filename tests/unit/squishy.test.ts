@@ -4,8 +4,8 @@ import { expect, it, vi } from 'vitest';
 await import('./quiet-app.ts');
 const { newPlayer } = await import('./player.ts');
 const { SQ_SHOP } = await import('../../src/shop.ts');
-const { KINDS } = await import('../../src/squishy-kinds.ts');
-const { newSquishy, squish, squishySVG, wobble } = await import('../../src/squishy.ts');
+const { KINDS } = await import('../../src/cabin/squishy-kinds.ts');
+const { newSquishy, squish, squishySVG, wobble } = await import('../../src/cabin/squishy.ts');
 
 it('every squishy has a picture for each of its parts', () => {
   const all = [...SQ_SHOP, ...Array.from({ length: 400 }, newSquishy)];

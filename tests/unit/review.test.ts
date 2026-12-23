@@ -5,7 +5,7 @@ import type { Player, Question } from '../../src/types.ts';
 
 await import('./quiet-app.ts');
 const { mistAdd, mistHit, mistPick } = await import('../../src/progress.ts');
-const { ask } = await import('../../src/games.ts');
+const { ask } = await import('../../src/content/games.ts');
 
 const DAY = 864e5;
 const q: Question = { q: '2 + 2', g: 'add', ans: 4, opts: [{ v: 4 }, { v: 5 }] };
