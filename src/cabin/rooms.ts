@@ -1,5 +1,7 @@
 /** The room behind each subject's door: its photograph, and the same room behind the screens, a little out of focus. Made by tools/rooms.py. */
-import { PART_OF } from '../content/subjects.ts';
+
+/** Subjects shown as a card on another's board. Time has no card: the cuckoo clock on the home wall opens it. */
+export const PART_OF: Record<string, string> = { fin: 'math', logic: 'math' };
 
 const PICS = import.meta.glob<string>('../images/rooms/*.webp', { eager: true, import: 'default' });
 const pic = (id: string) => PICS[`../images/rooms/${id}.webp`];

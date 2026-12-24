@@ -2,7 +2,7 @@
 """The site's pictures: every emoji written in src/ becomes a tiny font with Microsoft's Fluent 3D picture (MIT licence).
 
 Run after using a new emoji:  pip install fonttools brotli imagequant numpy pillow && python3 tools/emoji_fonts.py
-Writes src/images/pics/*.woff2 and src/css/pics.css; an emoji that has no 3D picture stays the phone's own.
+Writes public/pics/*.woff2 and their names in src/cabin/pictures.json; an emoji that has no 3D picture stays the phone's own.
 """
 import io, json, re, subprocess, tempfile, urllib.parse, urllib.request
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
@@ -19,7 +19,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 ROOT = Path(__file__).parent.parent
-OUT, CSS = ROOT / 'src/images/pics', ROOT / 'src/css/pics.css'
+OUT, LIST = ROOT / 'public/pics', ROOT / 'src/cabin/pictures.json'
 SET = 'microsoft/fluentui-emoji'
 PX, EM = 136, 1000  # the picture's size in pixels; the font's units
 ONE = '[\U0001F000-\U0001F1E5\U0001F200-\U0001F3FA\U0001F400-\U0001FAFF\u2300-\u23FF\u25A0-\u27BF\u2B00-\u2BFF\u2934\u2935]'
@@ -192,7 +192,7 @@ def font(name, pics):
     sbix.strikes = {strike.ppem: strike}
     fb.font.flavor = 'woff2'
     fb.save(OUT / f'{name}.woff2')
-    return ','.join(f'u+{ord(c):x}' for c in chars if c != '\uFE0F')
+    return ','.join(f'U+{ord(c):X}' for c in chars if c != '\uFE0F')
 
 
 def main():
@@ -201,20 +201,15 @@ def main():
     OUT.mkdir(exist_ok=True)
     with ProcessPoolExecutor() as pool:
         pics = dict(pool.map(png, pics.items()))
-    # a joined emoji (👩‍🚀) needs one font with all its parts; a part that also stands alone has its own small font, which comes
-    # later in the list and so is tried first
+    # a joined emoji (👩‍🚀) needs one font with all its parts; a part that also stands alone has its own small font
     joined = {e: p for e, p in pics.items() if len(e) > 1 and e != FLAG}
     for old in OUT.glob('*.woff2'):
         old.unlink()
-    ranges = {'joined': font('joined', joined)} | {code(e): font(code(e), {e: p}) for e, p in pics.items() if e not in joined}
-    CSS.write_text(
-        '/* Made by tools/emoji_fonts.py: a tiny font for each picture, fetched when it is first shown. */\n'
-        + ''.join(
-            f"@font-face {{\n  font-family: Pics;\n  src: url('../images/pics/{n}.woff2') format('woff2');\n  unicode-range: {r};\n}}\n"
-            for n, r in ranges.items()
-        )
-    )
-    print(len(ranges), 'fonts;', 'the phone draws:', ' '.join(sorted(want - pics.keys())) or 'none')
+    single = [e for e in pics if e not in joined]
+    for e in single:
+        font(code(e), {e: pics[e]})
+    LIST.write_text(json.dumps({'joined': font('joined', joined), 'single': sorted(map(code, single))}) + '\n')
+    print(len(single) + 1, 'fonts;', 'the phone draws:', ' '.join(sorted(want - pics.keys())) or 'none')
 
 
 main()

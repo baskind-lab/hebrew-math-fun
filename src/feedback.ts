@@ -2,7 +2,6 @@
  * "Found a mistake?": a 🚩 on every learning screen. The report (which screen, what was on it, what is wrong)
  * is kept on this device; the progress report lists the reports and can send them to the site's maintainers.
  */
-import { flagArt } from './cabin/drawings.ts';
 import { load, store, toast } from './core.ts';
 
 interface Report {
@@ -18,18 +17,13 @@ interface Report {
   seen: string;
 }
 const KEY = 'reports';
-const ISSUES = 'https://github.com/baskind-lab/hebrew-math-fun/issues/new';
+const ISSUES = 'https://github.com/baskind-lab/study-fun/issues/new';
 const KINDS = ['❌ התשובה לא נכונה', '✏️ שגיאת כתיב או ניקוד', '🤔 משהו אחר'];
 
 export const loadReports = (): Report[] => load(KEY, []);
 
-/** Screens whose content can be wrong: the question games (not the menus). */
-export const flagHTML = () =>
-  /^#(game|balloons|speed)$/.test(location.hash)
-    ? '<button class="chip" data-flag aria-label="מצאתי טעות">' + flagArt + '</button>'
-    : '';
-
-function ask() {
+/** A child or a parent says that something on this screen is wrong. */
+export function reportMistake() {
   // The question itself on a game screen, else the page under the top bar.
   const box = document.querySelector('#qp') ?? document.querySelector('#app')!;
   const parts: string[] = [];
@@ -37,7 +31,7 @@ function ask() {
   while (walk.nextNode())
     if (!walk.currentNode.parentElement?.closest('.top')) parts.push(walk.currentNode.textContent!);
   const seen = parts.join(' ').replace(/\s+/g, ' ').trim().slice(0, 400);
-  const where = document.querySelector('.top .ttl')?.textContent?.trim() || 'תרגול';
+  const where = document.querySelector('h1')!.textContent!.trim();
   const d = document.createElement('dialog');
   d.className = 'flagd';
   d.innerHTML = `<form method="dialog"><h2>🚩 מְצָאתֶם טָעוּת?</h2><p class="sub">תּוֹדָה! זֶה עוֹזֵר לְתַקֵּן.</p>
@@ -63,10 +57,6 @@ function ask() {
   d.addEventListener('close', () => d.remove());
   d.showModal();
 }
-document.addEventListener('click', (e) => {
-  if ((e.target as Element).closest('[data-flag]')) ask();
-});
-
 const asText = (r: Report) =>
   `${r.kind}\nמסך: ${r.where} (${r.at})\n${r.note ? `הערה: ${r.note}\n` : ''}על המסך: ${r.seen}\n(${new Date(r.t).toLocaleString('he-IL')})`;
 

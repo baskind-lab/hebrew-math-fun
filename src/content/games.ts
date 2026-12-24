@@ -50,6 +50,8 @@ const FINE = new Set(['add', 'sub', 'mul', 'cmp', 'quick']);
 const tier = (l: number) => (l <= 3 ? 1 : l <= 7 ? 2 : 3);
 /** Generators that carry on from the question before (a picture painted part by part): they cannot be rebuilt from a seed. */
 export const STATEFUL = new Set(['kpaint']);
+/** What makes a question the same as another. */
+export const keyOf = (q: Question) => `${q.q}|${q.html}|${q.ans}`;
 /** A question from generator `g` at level `l` (1–10). */
 export function ask(g: string, l: number, seed = (Math.random() * 2 ** 32) >>> 0): Question {
   // the generator draws from a seeded random, so (g, l, seed) is enough to build the same question again
@@ -524,12 +526,12 @@ export const TOPICS: TopicsBy = {
   tanakh: [
     {
       id: 'creation',
-      gr: [0, 3],
+      gr: [0, 5],
       t: 'בריאת העולם',
       ic: '🌍',
       d: 'שבעת ימי הבריאה',
       learn: L_.creation,
-      g: ['dayWhat', 'dayWhich'],
+      g: ['dayWhat', 'dayWhich', 'creation_scenes'],
     },
   ],
 };

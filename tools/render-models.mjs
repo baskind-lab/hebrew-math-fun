@@ -10,21 +10,29 @@ const server = await createServer({ server: { port: 0 }, logLevel: 'error' }).th
 await page.route('**/studio', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
 await page.goto(`${server.resolvedUrls.local[0]}studio`);
 const names = await page.evaluate(async () => {
-  const [{ GENIE, HEROES }, { bust, friend, poses }, { pictures, take }] = await Promise.all(
+  const [{ GENIE, HEROES }, { bust, friend, poses, whole }, { pictures, take }] = await Promise.all(
     ['/src/cabin/heroes.ts', '/src/cabin/friends3d.ts', '/tools/squishy-models.ts'].map((f) => import(f)),
   );
   /** Painted three times larger, so its edges are smooth. */
   globalThis.shoot = async (kind, name) => {
     const size = kind === 'friends' ? 320 : 240,
-      [big, c] = [size * 3, size].map((s) => Object.assign(document.createElement('canvas'), { width: s, height: s })),
+      standing = name.endsWith('-standing'),
+      [big, c] = [3, 1].map((k) =>
+        Object.assign(document.createElement('canvas'), { width: size * k, height: size * k * (standing ? 1.25 : 1) }),
+      ),
       g = c.getContext('2d');
-    if (kind === 'friends') bust(big, await friend(name), poses(1));
+    if (standing) whole(big, await friend(name.replace('-standing', '')), poses(1));
+    else if (kind === 'friends') bust(big, await friend(name), poses(1));
     else await take(big, name);
     g.imageSmoothingQuality = 'high';
-    g.drawImage(big, 0, 0, size, size);
+    g.drawImage(big, 0, 0, c.width, c.height);
     return c.toDataURL('image/webp', 0.62);
   };
-  return [...[...HEROES, GENIE].map((h) => ['friends', h.id]), ...pictures.map(([n]) => ['squishies', n])];
+  return [
+    ...[...HEROES, GENIE].map((h) => ['friends', h.id]),
+    ...HEROES.map((h) => ['friends', `${h.id}-standing`]),
+    ...pictures.map(([n]) => ['squishies', n]),
+  ];
 });
 const wanted = names.filter(([, n]) => !only.length || only.includes(n));
 for (const kind of ['friends', 'squishies'])

@@ -55,13 +55,20 @@
   filter: grayscale(1);
 }
 /* time challenge */
+/* hearts, points and time, in a row under the bar */
+.counts {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
 .tbar {
   height: 18px;
   background: rgba(0, 0, 0, 0.4);
   box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.6);
   border-radius: 99px;
   overflow: hidden;
-  margin: -4px 0 12px;
+  margin: 0 0 12px;
 }
 .tbar i {
   display: block;

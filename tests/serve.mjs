@@ -2,6 +2,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
+import { gzipSync } from 'node:zlib';
 
 export const ROOT = new URL('../dist', import.meta.url).pathname;
 const TYPES = {
@@ -15,15 +16,18 @@ const TYPES = {
   '.woff2': 'font/woff2',
   '.webmanifest': 'application/manifest+json',
 };
-export function serveDist(root = ROOT) {
+/** `gzip`: texts are sent compressed, as GitHub Pages sends them; only a measure of speed needs it. */
+export function serveDist({ root = ROOT, gzip = false } = {}) {
   const server = createServer(async (req, res) => {
     try {
       const path = normalize(join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)));
       if (!path.startsWith(root)) throw new Error('outside root');
       const file = path.endsWith('/') ? join(path, 'index.html') : path;
       const body = await readFile(file);
-      res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
-      res.end(body);
+      const type = TYPES[extname(file)] ?? 'application/octet-stream',
+        small = gzip && /text|json/.test(type) && { 'content-encoding': 'gzip' };
+      res.writeHead(200, { 'content-type': type, ...small });
+      res.end(small ? gzipSync(body) : body);
     } catch {
       res.writeHead(404).end();
     }

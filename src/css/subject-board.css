@@ -118,9 +118,9 @@
   line-height: 1;
   filter: var(--stand);
 }
-/* the picture on each topic icon moves a little, each topic a beat after the one before */
+/* the picture on each topic icon moves a little when the board opens, each topic a beat after the one before, and rests */
 .ticon > * {
-  animation: float 3.2s ease-in-out infinite;
+  animation: float 3.2s ease-in-out 3;
 }
 .two .craft {
   height: 30px;

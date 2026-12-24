@@ -68,7 +68,7 @@
       <path d="M88 130v14" stroke="#d9a441" stroke-width="4" stroke-linecap="round" />
       <path d="M36 169h28" stroke="#0a0a0c" stroke-width="2.5" stroke-dasharray="5 3" />
     </svg>
-    {#if lit}<div class="fire"><canvas {@attach (el) => burn(el)}></canvas></div>{/if}
+    {#if lit}<div class="flames" {@attach burn}></div>{/if}
   </div>
   <div class="warm">{@html heroPic(me()?.avatar?.replace('h:', '') ?? '')}</div>
 </div>

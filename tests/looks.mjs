@@ -23,6 +23,10 @@ const SCREENS = {
   hebrew: '#heb',
   map: '#mol-ilmap-learn',
   daily: '#daily',
+  stories: '#story',
+  drawing: '#draw',
+  outside: '#outside',
+  journey: '#journey',
   shop: '#shop',
   report: '#report',
   accessibility: '#a11y',
@@ -75,7 +79,7 @@ for (const dir of [KNOWN, FOUND]) mkdirSync(dir, { recursive: true });
 
 await Promise.all(
   Object.entries(DEVICES).map(async ([device, { weather, only, ...options }]) => {
-    const { page, go, set } = await openPage(browser, {
+    const { page, go } = await openPage(browser, {
       ...options,
       deviceScaleFactor: 1,
       reducedMotion: 'reduce',
@@ -87,9 +91,12 @@ await Promise.all(
     await page.addInitScript(LUCK);
     await page.goto(server.url);
     await signUp(page, { sex: 'f', gr: 3 });
-    await set({ path: undefined }); // the daily path is drawn again, on its own screen
+    await go('#a11y'); // so that the first picture too is of a screen drawn anew, with the same luck
     for (const [name, hash] of Object.entries(SCREENS).filter(([name]) => !only || only.includes(name))) {
-      await page.evaluate(() => globalThis.sameLuck()); // what moved by itself meanwhile used some of it up
+      await page.evaluate(() => {
+        delete me().path; // every screen draws the day's path anew
+        globalThis.sameLuck(); // what moved by itself meanwhile used some of it up
+      });
       await go(hash, 900);
       await page.evaluate(() => document.fonts.ready);
       const shot = await page.screenshot({ animations: 'disabled', caret: 'hide' }),

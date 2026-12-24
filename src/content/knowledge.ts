@@ -26,12 +26,18 @@ export interface KBody {
   intro: string;
   cards: Card[];
   asks: Ask[];
+  /** questions that take thinking, for the higher levels */
+  deep?: Ask[];
 }
 
 const PIC = /^\p{Extended_Pictographic}/u;
-/** Questions from a bank: the answer and three wrong ones. */
-const fromBank = (asks: Ask[]): ReturnType<QGen> => {
-  const [q, e, ans, wrong] = one(asks);
+/** How often each tier asks a question that takes thinking. */
+const DEEP = [0, 0.5, 0.8];
+/** What was learned, or what follows from it: more of the second as the tier (1–3) rises. */
+export const byTier = <T>(known: T[], deep: T[] | undefined, tier: number): T =>
+  one(deep && Math.random() < DEEP[tier - 1]! ? deep : known);
+/** A question from a bank: the answer and three wrong ones. */
+const fromBank = ([q, e, ans, wrong]: Ask): ReturnType<QGen> => {
   return {
     q,
     html: `<div class="big">${e}</div>`,
@@ -48,9 +54,9 @@ export const learn = (k: Pick<KBody, 'intro' | 'cards'>) => (el: HTMLElement) =>
 
 /* ---------- content that loads later: banks and learn cards, by generator id ---------- */
 const BODY: Record<string, KBody> = {};
-export const BANK: Record<string, Ask[]> = {};
-export const addBody = (g: string, b: KBody) => void ((BODY[g] = b), (BANK[g] = b.asks));
-export const addBank = (g: string, asks: Ask[]) => void (BANK[g] = asks);
+export const BANK: Record<string, Pick<KBody, 'asks' | 'deep'>> = {};
+export const addBody = (g: string, b: KBody) => void (BODY[g] = BANK[g] = b);
+export const addBank = (g: string, asks: Ask[]) => void (BANK[g] = { asks });
 /** What the learn cards of a generator's topic say. */
 export const cardsOf = (g: string) => (BODY[g]?.cards ?? []).map(([, title, x]) => `${title}: ${x}`);
 let loading: Promise<void> | null = null,
@@ -64,8 +70,8 @@ export const contentReady = () => loaded;
 /** A generator that asks from bank `g` (the content has loaded by the time a round starts). */
 export const bankOf =
   (g: string): QGen =>
-  () =>
-    fromBank(BANK[g]!);
+  (tier) =>
+    fromBank(byTier(BANK[g]!.asks, BANK[g]!.deep, tier));
 
 /** Skill names of the knowledge generators, for the parent report. */
 export const KSKILL: Record<string, string> = {};

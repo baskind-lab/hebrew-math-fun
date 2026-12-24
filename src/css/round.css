@@ -1,7 +1,6 @@
 /* The practice round: options, writing, sentences, paying, the pencil, and the squishy. */
 
 .bar {
-  flex: 1;
   height: 22px !important;
   overflow: visible !important;
   background: rgba(0, 0, 0, 0.4);
@@ -325,6 +324,19 @@
   font-family: var(--nk);
   animation: pop 0.3s;
 }
+/* the pictures of a story: small cards, three in a row on a phone */
+.scenes .wtile {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  width: clamp(96px, 27vw, 128px);
+  padding: 6px 4px 8px;
+  font-size: 0.95rem;
+  line-height: 1.25;
+}
+.scenes .wtile b {
+  font-size: 2.2rem;
+}
 .dotend {
   font-size: 2rem;
   font-weight: 800;
@@ -335,9 +347,8 @@
     min-height: 62px;
   }
 }
-.top > .bar {
-  flex: 1;
-  min-width: 60px;
+.top .bar {
+  width: min(100vw - 250px, 640px);
 }
 .bar i::after {
   content: '';
@@ -457,31 +468,4 @@
   50% {
     scale: 1.06;
   }
-}
-/* 🖐️ answering with fingers: the camera as a mirror, and the number it counts */
-.fingers {
-  position: relative;
-  width: fit-content;
-  margin: 0 auto;
-}
-.fingers video {
-  display: block;
-  width: 220px;
-  aspect-ratio: 4 / 3;
-  margin: 10px auto 0;
-  border: 8px solid #6b4423;
-  border-radius: 12px;
-  object-fit: cover;
-  scale: -1 1;
-}
-.fingers b {
-  position: absolute;
-  inset: 24px 16px auto auto;
-  min-width: 1.6em;
-  border-radius: 10px;
-  color: #fff;
-  background: rgba(0, 0, 0, 0.65);
-  font-size: 1.8rem;
-  line-height: 1.6;
-  text-align: center;
 }

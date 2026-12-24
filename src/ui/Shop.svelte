@@ -1,7 +1,7 @@
 <!-- The shop: squishies to buy, and the child's collection (squishies to squish, stickers, badges). -->
 <script lang="ts">
   import { coinArt } from '../cabin/drawings.ts';
-  import { numOpts, shake } from '../util.ts';
+  import { idle, numOpts, shake } from '../util.ts';
   import { grOf, me, sNo, save, toast, tone } from '../core.ts';
   import { SQ_SHOP, addCoins, coinsOf, type ShopSquishy } from '../shop.ts';
   import { squish, squishySVG } from '../cabin/squishy.ts';
@@ -11,9 +11,12 @@
 
   const p = me()!;
   let tab = $state<'sq' | 'mine'>('sq'),
+    onShelf = $state(8), // what the screen shows first; the rest a moment later
     v = $state(0), // bumped when the collection changes: the player is plain data, so the screen redraws on this
     quiz = $state<{ before: number; price: number } | null>(null),
     dlg = $state<HTMLDialogElement>();
+
+  idle(() => (onShelf = SQ_SHOP.length));
 
   function buy(it: ShopSquishy, b: HTMLElement) {
     if (coinsOf(p) < it.p) {
@@ -81,7 +84,7 @@
     <p class="purse">{@html coinArt} <b class="coins">{coinsOf(p)}</b></p>
     <!-- the squishies are drawn plain (no sparkles) so the shelves stay calm -->
     <div class="shopg">
-      {#each SQ_SHOP as it (it.id)}
+      {#each SQ_SHOP.slice(0, onShelf) as it (it.id)}
         {const has = $derived(p.squishies.some((x) => x.shopId === it.id))}
         <div class={['shopi', { rare: it.rare, has }]}>
           <div class="sh-img">{@html squishySVG(it, 9)}</div>

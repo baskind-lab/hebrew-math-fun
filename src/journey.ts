@@ -1,0 +1,115 @@
+/**
+ * 🧭 The journey: ten tasks, each a short round in a subject the child chooses, and each a little harder. A task passed puts one more part
+ * of a bridge, a mill, a boat or a sled in its place. The screen is ui/Journey.svelte; the pictures are made by tools/outdoors.py.
+ */
+import { one } from './util.ts';
+import { MAX_LV, lvGet, me, save } from './core.ts';
+import { outside } from './cabin/weather.svelte.ts';
+import { choosePath, topicKeys, topicOf } from './daily.ts';
+import { SUB } from './content/subjects.ts';
+import { start } from './round.ts';
+import { addCoins } from './shop.ts';
+import type { Player, Season } from './types.ts';
+
+export const TASKS = 10;
+/** Questions in a task, and the score it takes to pass: four of the six. */
+export const QUESTIONS = 6;
+const PASS = 60;
+export const NEEDED = Math.floor((QUESTIONS * PASS) / 100) + 1;
+export const REWARD = 50;
+
+interface Build {
+  /** what is missing here */
+  ask: string;
+  /** its ten parts */
+  parts: string[];
+  done: string;
+}
+export const BUILDS: Record<string, Build> = {
+  bridge: {
+    ask: 'אֵין דֶּרֶךְ לַעֲבֹר אֶת הַנַּחַל. בּוֹאוּ נִבְנֶה גֶּשֶׁר!',
+    parts: [
+      'אֲבָנִים',
+      'עוֹד אֲבָנִים',
+      'קוֹרָה אֲרֻכָּה',
+      'עוֹד קוֹרָה',
+      'קוֹרוֹת רֹחַב',
+      'תְּמִיכוֹת',
+      'קְרָשִׁים',
+      'עוֹד קְרָשִׁים',
+      'מַעֲקֶה',
+      'פָּנָסִים',
+    ],
+    done: 'הַגֶּשֶׁר מוּכָן! אֶפְשָׁר לַעֲבֹר לַצַּד הַשֵּׁנִי.',
+  },
+  mill: {
+    ask: 'הָרוּחַ חֲזָקָה כָּאן! בּוֹאוּ נִבְנֶה טַחֲנַת רוּחַ.',
+    parts: ['אֲבָנִים', 'דֶּלֶת', 'קִירוֹת', 'עוֹד קִירוֹת', 'חַלּוֹן', 'עוֹד חַלּוֹן', 'גַּג', 'צִיר', 'שְׁתֵּי כְּנָפַיִם', 'עוֹד שְׁתֵּי כְּנָפַיִם'],
+    done: 'הַכְּנָפַיִם מִסְתּוֹבְבוֹת! יֵשׁ קֶמַח לְעוּגִיּוֹת.',
+  },
+  boat: {
+    ask: 'בּוֹאוּ נִבְנֶה סִירָה וְנָשׁוּט בָּאֲגַם!',
+    parts: ['מַעֲמָד', 'שִׁדְרִית', 'צְלָעוֹת', 'תַּחְתִּית', 'דֹּפֶן', 'עוֹד דֹּפֶן', 'סַפְסָלִים', 'תֹּרֶן', 'מִפְרָשִׂים', 'דֶּגֶל'],
+    done: 'הַסִּירָה מוּכָנָה! יוֹצְאִים לָשׁוּט.',
+  },
+  sled: {
+    ask: 'הַכֹּל מְכֻסֶּה שֶׁלֶג. בּוֹאוּ נִבְנֶה מִזְחֶלֶת!',
+    parts: ['מַגְלֵשׁ', 'עוֹד מַגְלֵשׁ', 'רַגְלַיִם', 'קוֹרוֹת', 'קְרָשִׁים', 'מִשְׁעֶנֶת', 'מוֹשָׁב רַךְ', 'חֶבֶל', 'פַּעֲמוֹנִים', 'פָּנָס'],
+    done: 'הַמִּזְחֶלֶת מוּכָנָה! יוֹצְאִים לַדֶּרֶךְ.',
+  },
+};
+/** What can be built in a season: in winter the lake is frozen. */
+export const buildsIn = (season: Season) => ['bridge', 'mill', season === 'winter' ? 'sled' : 'boat'];
+
+/** The journey the child is on; the first time, or after `again`, a new one begins. */
+export function journeyOf(p: Player, again = false) {
+  if (!p.trip || again) {
+    const season = outside().looks,
+      builds = buildsIn(season);
+    p.trip = { build: builds[(p.trips ?? 0) % builds.length]!, season, n: 0 };
+    save();
+  }
+  return p.trip;
+}
+/** How a task ended, until the journey's screen has shown it. */
+export let ended: 'passed' | 'failed' | undefined;
+export const shown = () => (ended = undefined);
+
+/** The level of a task: it starts one below the child's own and ends two above it. */
+export const levelOf = (n: number, own: number) =>
+  Math.max(1, Math.min(MAX_LV, Math.floor(own) - 1 + Math.round(n / 3)));
+
+/** A topic of the subject to be asked about: a new one, a weak one or one to go over, as on the daily path. */
+export const topicIn = (p: Player, subject: string) =>
+  one(
+    choosePath(
+      p,
+      topicKeys().filter((k) => k.startsWith(`${subject}-`)),
+    ),
+  )[1];
+/** The next task, in the subject the child chose. */
+export function setOut(subject: string) {
+  const p = me()!,
+    trip = journeyOf(p),
+    key = topicIn(p, subject);
+  start(SUB[subject]!, topicOf(key)!, 'journey', {
+    n: QUESTIONS,
+    level: levelOf(trip.n, lvGet(key)),
+    end(score) {
+      ended = score > PASS ? 'passed' : 'failed';
+      if (ended === 'failed') return;
+      if (++trip.n === TASKS) {
+        p.trips = (p.trips ?? 0) + 1;
+        addCoins(REWARD);
+      }
+      save();
+    },
+  });
+}
+/** What is said on the way: what to build, what comes next, or that all is done. */
+export const says = ({ build, n }: { build: string; n: number }) => {
+  const { ask, parts, done } = BUILDS[build]!;
+  return n === TASKS ? done : n ? `עַכְשָׁו בּוֹנִים ${parts[n]}!` : ask;
+};
+export const FAILED = 'הַחֵלֶק נִשְׁבַּר. לֹא נוֹרָא, מְנַסִּים שׁוּב!';
+export const CHOOSE = 'בַּחֲרוּ נוֹשֵׂא וַעֲנוּ נָכוֹן, וְהַחֵלֶק יִבָּנֶה!';

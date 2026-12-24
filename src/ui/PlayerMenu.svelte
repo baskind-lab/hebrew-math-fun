@@ -1,6 +1,6 @@
-<!-- The player in the top bar: a tap opens a shelf with what is theirs: the daily path, the coins and the shop, the report, the week's chest, the grade and the way out. -->
+<!-- The player in the top bar: a tap opens a shelf with what is theirs: the daily path, the coins and the shop, their own story and drawing, the report, the week's chest, the grade and the way out. -->
 <script lang="ts">
-  import { coinArt, exitArt, reportArt, scrollArt } from '../cabin/drawings.ts';
+  import { bookArt, coinArt, exitArt, pencilArt, reportArt, scrollArt } from '../cabin/drawings.ts';
   import { enter } from '../core.ts';
   import { go } from '../app.ts';
   import { chestReady } from '../chest.ts';
@@ -32,6 +32,8 @@
   <h2>{@html avHTML(p.avatar, 44)} {p.name}</h2>
   <a href="#daily">{@html scrollArt}<span>מסלול יומי {path}</span></a>
   <a href="#shop">{@html coinArt}<span>חנות <b class="coins">{coinsOf(p)}</b></span></a>
+  <a href="#story">{@html bookArt}<span>הסיפור שלי</span></a>
+  <a href="#draw">{@html pencilArt}<span>ציור חי</span></a>
   <a href="#report">{@html reportArt}<span>דוח להורים</span></a>
   <WeeklyChest />
   <GradeButton {p} />

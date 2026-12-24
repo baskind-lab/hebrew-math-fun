@@ -1,6 +1,6 @@
 /** Core services every screen uses: saved data, sounds, levels and small effects. */
 import './trusted.ts'; // before anything that draws
-import { one, rnd, today } from './util.ts';
+import { fingerprint, one, rnd, today } from './util.ts';
 import type { Player } from './types.ts';
 
 /* ---------------- saved data (localStorage) ---------------- */
@@ -41,10 +41,11 @@ for (const p of S.players) {
   p.squishies ??= [];
   if (typeof p.coins !== 'number') p.coins = 0;
   // stars were a second currency: they become coins
-  const old = p as typeof p & { stars?: number; album?: unknown };
+  const old = p as typeof p & { stars?: number; album?: unknown; village?: unknown };
   if (old.stars) p.coins += old.stars;
   delete old.stars;
   delete old.album;
+  delete old.village;
 }
 /** Topics that were joined into others: what a child earned in the old one counts in the new one. */
 const JOINED: Record<string, string> = {
@@ -67,8 +68,14 @@ for (const p of S.players) {
   for (const h of p.hist)
     [h.sub, h.tp] = (JOINED[`${h.sub}-${h.tp}`] ?? `${h.sub}-${h.tp}`).split('-') as [string, string];
 }
-/** Recently asked questions, so the same one does not come back too soon. */
-export let RECENT: string[] = load('hmf_recent', []);
+/** Recently asked questions, so the same one does not come back too soon: their fingerprints, the oldest first. */
+const recent = new Set(load<string[]>('hmf_recent', []).filter((k) => k.length < 12)); // whole questions were kept before
+export const askedLately = (key: string) => recent.has(fingerprint(key));
+export function noteAsked(key: string) {
+  const k = fingerprint(key);
+  recent.delete(k);
+  recent.add(k);
+}
 
 let warned = false;
 export function save() {
@@ -79,8 +86,7 @@ export function save() {
 /** Asks the browser to keep the saved data even when the phone runs out of space. */
 export const keepData = () => void navigator.storage?.persist?.().catch(() => {});
 export function saveRecent() {
-  RECENT = RECENT.slice(-400);
-  store('hmf_recent', RECENT);
+  store('hmf_recent', [...recent].slice(-400));
 }
 
 /* ---------------- who plays now ---------------- */
@@ -255,6 +261,7 @@ export function confetti(n = 24) {
   }
 }
 export function toast(text: string, cls = '') {
+  document.querySelector('.toast')?.remove(); // one at a time: they share one place
   const d = document.createElement('div');
   d.className = `toast ${cls}`;
   d.textContent = text;
@@ -278,6 +285,9 @@ export const praise = (): string =>
     'סופר!',
     'מושלם!',
   ]);
+
+/** A message shared into the app, until the dictation panel takes it. */
+export const shared = { text: '' };
 
 /* ---------------- school stage ---------------- */
 export const GRADES = ['טרום חובה', 'גן חובה', 'כיתה א׳', 'כיתה ב׳', 'כיתה ג׳', 'כיתה ד׳'];

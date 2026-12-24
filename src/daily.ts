@@ -2,7 +2,7 @@
  * 📜 The daily path: three short stops chosen for the child each day – the topic of the week (set by a parent)
  * or something new, a topic to strengthen, and a review of the topic the memory model says is fading – with a bonus once all three are done.
  */
-import { one, today } from './util.ts';
+import { one, shuffle, today } from './util.ts';
 import { save } from './core.ts';
 import { SUB, SUBJECTS } from './content/subjects.ts';
 import { topicsFor } from './grades.ts';
@@ -51,7 +51,7 @@ export function choosePath(p: Player, keys: string[], now = Date.now()): Stop[] 
     played.filter((k) => r(k) < 0.9 && !stops.some(([, x]) => x === k)).toSorted((a, b) => r(a) - r(b))[0],
   );
   // a new child has little history: fill up with other topics
-  for (const k of keys.toSorted(() => Math.random() - 0.5)) if (stops.length < 3) take('new', k);
+  for (const k of shuffle(keys)) if (stops.length < 3) take('new', k);
   return stops.slice(0, 3);
 }
 /** Today's path, chosen once a day and kept. */

@@ -70,7 +70,7 @@
 #app:has(.doors) {
   display: flex;
   flex-direction: column;
-  min-height: calc(100dvh - 36px);
+  min-height: calc(100svh - 36px);
   padding-bottom: 8px;
 }
 /* the wall: windows and doors on both sides, and the stove between them */
@@ -97,6 +97,7 @@
   background:
     linear-gradient(rgba(0, 0, 0, 0.55), transparent 40%, rgba(0, 0, 0, 0.35)),
     var(--walnut-h) 0 0 / 420px 55px;
+  box-shadow: 0 60px #1d0f05; /* where the address bar was, once it hides */
 }
 .door:nth-child(odd) {
   grid-column: 1;
@@ -176,7 +177,7 @@
   position: absolute;
   inset: 0;
   transform-origin: left center;
-  transition: transform 0.6s cubic-bezier(0.35, 0, 0.3, 1);
+  transition: transform 0.9s cubic-bezier(0.35, 0, 0.3, 1);
   transform-style: preserve-3d;
 }
 /* the thickness of the boards, seen when the door turns */
@@ -630,7 +631,7 @@
   aspect-ratio: 100 / 310;
 }
 .stove svg,
-.fire {
+.flames {
   position: absolute;
 }
 .stove svg {
@@ -639,7 +640,7 @@
   height: 100%;
   filter: drop-shadow(8px 10px 7px rgba(20, 8, 0, 0.55));
 }
-.fire {
+.flames {
   left: 21.5%;
   top: 72.9%;
   width: 57%;
@@ -648,7 +649,7 @@
   overflow: hidden;
 }
 /* one round of the fire, 32 pictures one under the other (fire.ts) */
-.fire canvas {
+.flames canvas {
   display: block;
   width: 100%;
   height: 3200%;
@@ -831,7 +832,7 @@
   .out,
   .candle,
   .steam,
-  .fire canvas,
+  .flames canvas,
   .breeze,
   .doors::after,
   .stove::after {

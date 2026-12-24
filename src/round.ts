@@ -1,13 +1,14 @@
-/** A practice round: 10 questions, each right answer adds a part to a new squishy (its screen is ui/Round.svelte). */
+/** A practice round: 10 questions (or the few of a journey's task), each right answer adds a part to a new squishy (its screen is ui/Round.svelte). */
 import { one } from './util.ts';
 import {
-  RECENT,
+  askedLately,
   confetti,
   grOf,
   lvAdj,
   lvGet,
   lvPick,
   me,
+  noteAsked,
   praise,
   sNo,
   sOk,
@@ -22,13 +23,20 @@ import { celebrate } from './cabin/celebrate.ts';
 import { restDue } from './cabin/cuckoo.ts';
 import { questReward } from './daily.ts';
 import { gradeOf, review } from './spaced-review.ts';
-import { ask } from './content/games.ts';
+import { ask, keyOf } from './content/games.ts';
 import { topicsFor } from './grades.ts';
 import { mistAdd, mistHit, mistPick, redraw, statAdd } from './progress.ts';
 import { taskDone } from './shop.ts';
 import { newSquishy, type Squishy } from './cabin/squishy.ts';
 import type { Question, Subject, Topic } from './types.ts';
 
+/** A round that is a task of a journey (journey.ts): shorter, at a level of its own, and it ends where the journey goes on. */
+export interface Task {
+  n: number;
+  level: number;
+  /** the score, 0 to 100 */
+  end: (score: number) => void;
+}
 interface GameRound {
   s: Subject;
   t: Topic;
@@ -42,6 +50,8 @@ interface GameRound {
   done: boolean;
   /** true until the finish screen has been counted once */
   fresh?: boolean;
+  /** the task of a journey this round is */
+  task?: Task;
   /** adaptive-level key */
   key: string;
   back: string;
@@ -62,7 +72,7 @@ interface GameRound {
 export let G: GameRound | null = null;
 
 /** Starts a round; `back` is the screen its ✕ returns to. */
-export function start(s: Subject, t: Topic, back: string) {
+export function start(s: Subject, t: Topic, back: string, task?: Task) {
   // mixed practice draws from the topics of the child's stage only
   if (t.mix) t = { ...t, g: [...new Set(topicsFor(s).flatMap((x) => x.g))] };
   const key = `${s.id}-${t.id}`;
@@ -71,15 +81,16 @@ export function start(s: Subject, t: Topic, back: string) {
   G = {
     s,
     t,
-    l: lvPick(lvGet(key)),
+    l: task?.level ?? lvPick(lvGet(key)),
     i: 0,
-    n: 10,
+    n: task?.n ?? 10,
     good: 0,
     seen: new Set(),
     sq: newSquishy(),
     done: false,
     key,
     back,
+    task,
     missed: [],
     wrong: 0,
     streak: 0,
@@ -101,7 +112,7 @@ function missedBefore(r: GameRound) {
 export function nextQuestion(): Question {
   const r = G!,
     gens = r.t.g;
-  r.l = lvPick(lvGet(r.key));
+  r.l = r.task?.level ?? lvPick(lvGet(r.key));
   const again = missedBefore(r);
   let q = again ?? (Math.random() < 0.3 ? mistPick(me(), r.s.id, r.t.mix ? undefined : gens) : null),
     k = q?.mistKey ?? '';
@@ -109,11 +120,11 @@ export function nextQuestion(): Question {
     let n = 0;
     do {
       q = ask(one(gens), r.l);
-      k = q.q + '|' + q.html + '|' + q.ans;
-    } while ((r.seen.has(k) || (n < 20 && RECENT.includes(k))) && n++ < 30);
+      k = keyOf(q);
+    } while ((r.seen.has(k) || (n < 20 && askedLately(k))) && n++ < 30);
   }
   r.seen.add(k);
-  RECENT.push(k);
+  noteAsked(k);
   // every question can be heard; up to grade 1 it is read out by itself
   if (!q.say) {
     q.say = q.q.replace(/<[^>]*>/g, '').trim();
@@ -131,7 +142,7 @@ export function miss(sound = true) {
   if (sound) sNo();
   r.onMiss?.();
   if (r.wrong++) return;
-  lvAdj(r.key, false);
+  if (r.l <= Math.ceil(lvGet(r.key))) lvAdj(r.key, false); // a task above the child's level does not take from it
   save();
 }
 /** The question is answered right: count it, cheer, and let the screen go on. */
@@ -165,24 +176,42 @@ export function correct() {
   r.onRight?.();
 }
 
-/** The round's finish screen; the first time, the round is counted (coins, history, memory, the squishy). */
+const score = (r: GameRound) => Math.round((r.good / r.n) * 100);
+/** What a round leaves behind: coins, history and memory. */
+function count(r: GameRound) {
+  const p = me()!;
+  setTimeout(() => taskDone(r.good), 900);
+  p.hist.push({ sub: r.s.id, tp: r.t.id, l: r.l, s: score(r), t: Date.now() });
+  p.hist = p.hist.slice(-150);
+  (p.mem ??= {})[r.key] = review(p.mem[r.key], gradeOf(score(r)));
+  questReward(p);
+  save();
+  saveRecent();
+}
+/** The last question is answered: the finish screen, or on with the journey. */
+export function end() {
+  const r = G!;
+  r.done = true;
+  if (r.task) {
+    count(r);
+    r.task.end(score(r));
+    location.replace(`#${r.back}`);
+  } else {
+    r.fresh = true;
+    render();
+  }
+}
+/** The round's finish screen; the first time, the round is counted and its squishy is won. */
 export function roundFinish() {
   const r = G!,
-    p = me()!,
     all = r.good === r.n,
-    sc = Math.round((r.good / r.n) * 100);
+    sc = score(r);
   let note = '';
   if (r.fresh) {
     r.fresh = false;
-    setTimeout(() => taskDone(r.good), 900);
+    me()!.squishies.push(r.sq);
+    count(r);
     celebrate(all ? 'מֻשְׁלָם! 🌟' : sc >= 70 ? 'כׇּל הַכָּבוֹד! 👏' : 'יֹפִי שֶׁל עֲבוֹדָה! 💪', `${r.good} מִתּוֹךְ ${r.n} נְכוֹנוֹת`);
-    p.hist.push({ sub: r.s.id, tp: r.t.id, l: r.l, s: sc, t: Date.now() });
-    p.hist = p.hist.slice(-150);
-    (p.mem ??= {})[r.key] = review(p.mem[r.key], gradeOf(sc));
-    questReward(p);
-    p.squishies.push(r.sq);
-    save();
-    saveRecent();
     sWin();
     confetti(r.good >= 6 ? 60 : 25);
     if (restDue()) note = '🐦 קוקו! שיחקת עשרים דקות – זה זמן טוב להפסקה: לשתות מים, לקפוץ קצת ולחזור 😊';

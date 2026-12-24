@@ -1,13 +1,17 @@
 /**
  * 🔥 The fire in the stove: soft tongues of light that rise, shrink and cool, and a spark now and then. One round of it is
- * drawn once, picture under picture, and the styles run the strip past the glass: a fire that costs the phone nothing.
+ * drawn once in a visit, a few pictures at a time when the phone is free, picture under picture, and the styles run the strip past the glass: a fire that costs the phone nothing.
  */
-const FRAMES = 32, // as in .fire (home.css)
+import { idle } from '../util.ts';
+
+const FRAMES = 32, // as in .flames (home.css)
   W = 132,
   H = 96;
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 
-export function burn(canvas: HTMLCanvasElement) {
+/** The strip of pictures. */
+let strip: HTMLCanvasElement | undefined;
+function draw(canvas: HTMLCanvasElement) {
   canvas.width = W;
   canvas.height = H * FRAMES;
   const c = canvas.getContext('2d')!;
@@ -34,7 +38,12 @@ export function burn(canvas: HTMLCanvasElement) {
       c.restore();
     }
   }
-  for (let i = 0; i < FRAMES; i++) {
+  let i = 0;
+  function some() {
+    for (const end = i + 4; i < end; i++) kindle();
+    if (i < FRAMES) idle(some);
+  }
+  function kindle() {
     for (let n = 0; n < 4; n++) {
       const x = between(-1, 1), // the middle burns higher
         rise = H * between(0.018, 0.037) * (1.25 - Math.abs(x));
@@ -50,4 +59,10 @@ export function burn(canvas: HTMLCanvasElement) {
     }
     if (Math.random() < 0.1) tongue(i, W * between(0.35, 0.65), H * 0.7, between(-0.9, 0.9), -H * 0.03, 1.3, 0.03);
   }
+  idle(some);
+}
+/** Lights the fire in this place. */
+export function burn(place: HTMLElement) {
+  if (!strip) draw((strip = document.createElement('canvas')));
+  place.append(strip);
 }

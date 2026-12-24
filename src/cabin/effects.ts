@@ -46,6 +46,7 @@ interface Particle {
 }
 const canvas = document.createElement('canvas');
 canvas.id = 'fx';
+canvas.hidden = true; // a layer as large as the screen, there only while something flies
 canvas.setAttribute('aria-hidden', 'true');
 document.body.append(canvas);
 const ctx = canvas.getContext('2d')!;
@@ -53,14 +54,13 @@ let parts: Particle[] = [];
 let raf = 0;
 const COLORS = ['#ffc933', '#ff6fae', '#3fa7ff', '#2fc47a', '#a855f7', '#ff8a3d', '#ffffff'];
 
-function fit() {
+function unfold() {
+  canvas.hidden = false;
   const d = Math.min(2, devicePixelRatio || 1);
   canvas.width = innerWidth * d;
   canvas.height = innerHeight * d;
   ctx.setTransform(d, 0, 0, d, 0, 0);
 }
-fit();
-addEventListener('resize', fit);
 
 function star(x: number, y: number, r: number, rot: number) {
   ctx.beginPath();
@@ -100,11 +100,13 @@ function frame() {
     }
   }
   ctx.globalAlpha = 1;
+  canvas.hidden = !parts.length;
   raf = parts.length ? requestAnimationFrame(frame) : 0;
 }
 
 export function burst(x: number, y: number, n = 28, speed = 7, types = 'sc', colours = COLORS) {
   if (still()) return;
+  if (!raf) unfold();
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2;
     const v = speed * (0.35 + Math.random());

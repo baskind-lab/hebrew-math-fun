@@ -8,7 +8,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 // hot-reload keeps working. Inline style="" attributes are still used by the UI.
 const CSP = [
   "default-src 'none'",
-  "script-src 'self' 'wasm-unsafe-eval'", // the hand model (src/device/fingers.ts) is WebAssembly
+  "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -25,7 +25,7 @@ const CSP = [
 /** What the Latin half of the fonts is used for: English words, digits and signs (they come with 200+ accented letters). */
 const LATIN = String.fromCharCode(...Array.from({ length: 95 }, (_, i) => 32 + i)) + '\u00a0©°×÷·–—‘’“”•…→−≠≤≥';
 
-// base './' keeps every URL relative, so the build works on GitHub Pages under /hebrew-math-fun/
+// base './' keeps every URL relative, so the build works on GitHub Pages under /study-fun/
 // and on any other host or sub-folder without changes.
 export default defineConfig({
   base: './',
@@ -92,10 +92,14 @@ export default defineConfig({
         // Scripts, styles and words are cached up front so the app opens offline too; fonts are cached
         // once they are actually used.
         globPatterns: ['**/*.{js,css,html,svg,json,webp,mp3}'],
-        // the view from the window is fetched in its season
-        globIgnores: ['**/e2e-hooks-*.js', '**/vision_*.js', '**/{winter,spring,summer,autumn}-*.webp'],
-        // the page itself comes from the network, so one visit is enough to get a new version;
-        // the saved copy opens when there is no network (or it is very slow)
+        // what most visits do without is fetched when it is needed: the season's view, the big icons
+        globIgnores: [
+          '**/{e2e-hooks,handwriting-model}*.js',
+          '**/{winter,spring,summer,autumn}-*.webp', // and the world outside the cabin
+          '**/*-standing-*.webp',
+          '**/icon-*',
+        ],
+        // the saved page opens at once; a new version is fetched behind it, and src/update.ts switches to it
         skipWaiting: true,
         clientsClaim: true,
         navigateFallback: null,
@@ -103,17 +107,9 @@ export default defineConfig({
         runtimeCaching: [
           {
             urlPattern: ({ request }) => request.mode === 'navigate',
-            handler: async ({ url }) => {
-              const saved = () => caches.match('index.html', { ignoreSearch: true }) as Promise<Response>;
-              // only the path goes out: what was shared into the site (?text=…) stays on the phone
-              try {
-                const slow = new Promise<never>((_, no) => setTimeout(no, 4000));
-                const page = await Promise.race([fetch(url.pathname, { cache: 'no-cache' }), slow]);
-                return page.ok ? page : await saved();
-              } catch {
-                return saved();
-              }
-            },
+            // only the path goes out: what was shared into the site (?text=…) stays on the phone
+            handler: async ({ url }) =>
+              (await caches.match('index.html', { ignoreSearch: true })) ?? fetch(url.pathname, { cache: 'no-cache' }),
           },
           {
             urlPattern: ({ url }) => /\/(words|weather)\.json$/.test(url.pathname),
@@ -128,12 +124,12 @@ export default defineConfig({
           {
             urlPattern: ({ url }) => url.pathname.endsWith('.ogg'),
             handler: 'CacheFirst',
-            options: { cacheName: 'voice' },
+            options: { cacheName: 'noa' },
           },
           {
-            urlPattern: ({ url }) => /\/(vision|hand_landmarker)[^/]*$/.test(url.pathname),
+            urlPattern: ({ url }) => /\/handwriting-model[^/]*$/.test(url.pathname),
             handler: 'CacheFirst',
-            options: { cacheName: 'hands' },
+            options: { cacheName: 'handwriting' },
           },
         ],
       },

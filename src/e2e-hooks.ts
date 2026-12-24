@@ -1,5 +1,5 @@
 /** Test-only handles, loaded when the page is opened with ?e2e (never for real users). */
-import { me, save, setQuiet } from './core.ts';
+import { me, save, setQuiet, toast } from './core.ts';
 import { G_, ask } from './content/games.ts';
 import { SUBJECTS } from './content/subjects.ts';
 import { loadContent } from './content/knowledge.ts';
@@ -16,6 +16,7 @@ Object.assign(globalThis, {
   me,
   save,
   render,
+  toast,
   correct: round.correct,
   taskDone,
   G_,

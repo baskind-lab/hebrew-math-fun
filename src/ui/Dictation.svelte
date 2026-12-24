@@ -1,7 +1,7 @@
 <!-- ✏️ For parents: the teacher's message becomes this child's words, with a daily reminder until the dictation. -->
 <script lang="ts">
-  import { gx, me, save, toast } from '../core.ts';
-  import { calendarURL, dayName, dayOf, daysTo, nextDay, parseTeacher, shared } from '../dictation.ts';
+  import { gx, me, save, shared, toast } from '../core.ts';
+  import { calendarURL, dayName, dayOf, daysTo, nextDay, parseTeacher } from '../dictation.ts';
   import type { Word } from '../types.ts';
 
   let { allow }: { allow: () => Promise<boolean> } = $props();

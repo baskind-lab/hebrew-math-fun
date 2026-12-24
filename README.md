@@ -3,7 +3,7 @@
 A playful Hebrew (RTL) learning site for pre-K to grade 4 – maths, Hebrew, English, Torah, science and homeland – for phone,
 tablet and computer. It installs as an app (PWA), works offline after the first visit, and keeps everything on the device.
 
-Live: https://baskind-lab.github.io/hebrew-math-fun/
+Live: https://baskind-lab.github.io/study-fun/
 
 ```bash
 npm ci
@@ -26,15 +26,15 @@ and compared with what the site then serves. The checks also run once a week, fo
 | `src/*.ts`        | What runs the site: levels, coins, the round (`round.ts`), the daily path, the report                                |
 | `src/content/`    | What is learned: question generators, topics, word banks, explanations                                               |
 | `src/cabin/`      | How it looks alive: the home, the 3D friends, the squishies, effects                                                 |
-| `src/device/`     | What the phone gives: voice, microphone, camera, handwriting, vibration, augmented reality                           |
+| `src/device/`     | What the phone gives: voice, microphone, handwriting, vibration                                                      |
 | `src/images/`     | The pictures, a folder for each kind; the scripts that make them are in `tools/`                                     |
 | `src/ui/*.svelte` | The screens, and the parts they share (`TopBar`, `Options`, `Finish`, `Keypad`…)                                     |
-| `src/app.ts`      | The router: the address (`#math`, `#math-addsub-learn`, `#shop`) → a screen                                          |
+| `src/app.ts`      | The router: "who plays?" opens first and alone, then `screens.ts`: the address (`#math`, `#shop`) → a screen         |
 | `src/css/*.css`   | One file per screen; `base` and `theme` hold what screens share. `index.css` sets the order they win in              |
 | `tests/unit/`     | Rules every topic and question keeps, scoring, the report, spaced review                                             |
 | `tests/*.mjs`     | A real browser: main flows, every kind of answer, every way in and out, device sizes, how it looks, a tour of it all |
 
-One rule keeps it simple: **modules in `src/` never import a screen**; only `app.ts` (and other screens) do.
+One rule keeps it simple: **modules in `src/` never import a screen**; only `app.ts`, `screens.ts` (and other screens) do.
 
 ## Adding things
 
@@ -66,12 +66,17 @@ report and the bonus games follow by themselves; `npm test` says what is missing
 **A kind of answer** (besides choosing, typing, paying…). A component that takes `{ q }` and calls `correct()` or `miss()` from
 `round.ts`; add it to `ANSWERS` in `ui/Round.svelte` and to `type` in `types.ts`.
 
-**A screen.** `ui/Name.svelte` (start it with `<TopBar back="" title="…" />`), a line in `app.ts`, and `css/name.css` listed in
+**A screen.** `ui/Name.svelte` (start it with `<TopBar back="" title="…" />`), a line in `screens.ts`, and `css/name.css` listed in
 `css/index.css`.
 
 **A bonus game.** Add it to `ARC` in `arcade.ts` with a `start`, as `memory.ts` does; end it with `ui/Finish.svelte`.
 
 **The week's words.** `public/words.json` is the list for everyone; a parent pastes the teacher's message in the report, for one child, until the dictation (`dictation.ts`).
+
+**Something to build on a journey.** A line in `BUILDS` (`journey.ts`: what is missing, its ten parts, and what is said at the end) and a model in
+`tools/outdoors.py`, which takes the pictures of the world outside the cabin with [Blender](https://www.blender.org/): `pip install bpy pillow`, then
+`python tools/outdoors.py <folder> <season> <scene>` for each season (minutes each; the photographed trees, stones, skies and textures are from
+[Poly Haven](https://polyhaven.com/), CC0). The screens are `ui/Outside.svelte` and `ui/Journey.svelte`.
 
 **A friend from the woods.** A name in `cabin/heroes.ts` and a model in `cabin/friends3d.ts` (soft lumps of clay, `cabin/clay.ts`), then
 `node tools/render-models.mjs <id>` takes its picture. The visits of the home screen are in `cabin/visitors3d.ts`.
@@ -85,14 +90,8 @@ picture. It appears in the shop and as a prize by itself.
 every three hours (`tools/weather.mjs`, `.github/workflows/weather.yml`); the phone asks only this site. In the heat an air conditioner takes the stove's place.
 
 **Something read aloud.** What the site reads again and again is recorded (`public/voice`): `node tools/spoken-texts.mjs > texts.json`
-collects the sentences and `tools/voice.py` records the new ones, said by their nikud (`tools/nikud_sounds.py`). The device's own voice reads the rest. The voice is Shira of
+collects the sentences and `tools/voice.py` records the new ones, said by their nikud (`tools/nikud_sounds.py`). The device's own voice reads the rest. The voice is Noa of
 [BlueTTS](https://github.com/maxmelichov/BlueTTS) (MIT; trained on LibriTTS-R, CC BY 4.0).
-
-**A solid in the room.** `device/room.ts` stands a solid of `content/solids.ts` on the real table through the phone's camera (WebXR and three.js; Chrome on an
-Android phone with ARCore). The browser test uses an emulated phone (`iwer`).
-
-**An answer with fingers.** Any question whose options are numbers and whose answer is 1–10 offers it (`device/fingers.ts`). Google's
-MediaPipe (Apache 2.0) finds the hands on the device; no picture leaves it.
 
 **A new emoji** – write it as usual, then run `python3 tools/emoji_fonts.py`: it makes the 3D picture (Microsoft Fluent Emoji, MIT
 licence) that the site shows in its place, as a tiny font. A unit test tells when one is missing.

@@ -1,12 +1,25 @@
 <!-- 🎈 The balloon race: 15 questions; balloons carry the answers up; pop the right one before it flies away. Three hearts. -->
 <script lang="ts">
   import { one, rnd, shuffle } from '../util.ts';
-  import { RECENT, confetti, lvAdj, lvGet, lvPick, me, praise, sNo, sOk, slowX, toast, tone } from '../core.ts';
-  import { ask } from '../content/games.ts';
+  import {
+    askedLately,
+    confetti,
+    lvAdj,
+    lvGet,
+    lvPick,
+    me,
+    noteAsked,
+    praise,
+    sNo,
+    sOk,
+    slowX,
+    toast,
+    tone,
+  } from '../core.ts';
+  import { ask, keyOf } from '../content/games.ts';
   import { statAdd } from '../progress.ts';
-  import { flagHTML } from '../feedback.ts';
   import { B, BAL_COL, balOver, type Balloon } from '../arcade.ts';
-  import Logo from './Logo.svelte';
+  import TopBar from './TopBar.svelte';
 
   const r = B!;
   // what the bar shows; the round itself is plain data
@@ -28,8 +41,8 @@
     const g = one(r.gens);
     let q = ask(g, r.l),
       n = 0;
-    while (RECENT.includes(q.html ?? '') && n++ < 10) q = ask(g, r.l);
-    RECENT.push(q.html ?? '');
+    while (askedLately(keyOf(q)) && n++ < 10) q = ask(g, r.l);
+    noteAsked(keyOf(q));
     r.q = q;
     r.qn++;
     r.resolved = false;
@@ -132,14 +145,11 @@
   }
 </script>
 
-<h1 class="sr">מרוץ בלונים</h1>
-<div class="top">
-  <a class="back" href="#{r.back}" aria-label="יציאה">✕</a>
-  <Logo />
+<TopBar back={r.back} title="מרוץ בלונים" />
+<div class="counts">
   <span class="chip">{'❤️'.repeat(Math.max(0, hearts)) + '🤍'.repeat(3 - Math.max(0, hearts))}</span>
   <span class="chip">🎈 <b>{qn}/{r.total}</b></span>
   <span class="chip">✅ <b>{good}</b></span>
-  {@html flagHTML()}
 </div>
 <div class="arena" {@attach begin}>
   <div class="bqq">{@html qhtml}</div>

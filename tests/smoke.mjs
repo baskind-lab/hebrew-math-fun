@@ -70,7 +70,7 @@ await go('', 400);
 const kDoors = await page.locator('.door').count();
 await pickGrade(page, 3);
 await go('', 400);
-check("home offers today's quest", (await page.locator('.home #player a[href="#daily"]').count()) === 1);
+check("home offers today's quest", (await page.locator('#player a[href="#daily"]').count()) === 1);
 check(
   'kindergarten sees only doors with topics for its stage',
   kDoors > 0 && kDoors <= 6 && (await page.locator('.door').count()) === 6,
@@ -201,6 +201,7 @@ check('a pressed button does not shrink', pressed[0] && pressed[1] === pressed[2
 
 // report a mistake from a question
 await go('math-addsub-play', 900);
+await page.click('.menub');
 await page.click('[data-flag]');
 await page.click('.flagd[open] label:nth-child(2)');
 await page.fill('.flagd[open] textarea', 'ניקוד');
@@ -381,12 +382,10 @@ await wait(900); // the chest opens first
 check('the time challenge opens', (await page.locator('.timer').count()) === 1);
 
 await go('report', 500);
+await page.evaluate(() => document.querySelectorAll('.rsub').forEach((d) => (d.open = true)));
+await wait(200);
 check('the report maps the skills of every subject', (await page.locator('.skills').count()) === 9);
 // parents set a topic's level: the lock is asked once
-await page
-  .locator('.rsub', { has: page.locator('[data-lv="math-addsub"]') })
-  .locator('summary')
-  .click();
 const level = async () => Number(await page.locator('[data-lv="math-addsub"]').innerText()),
   up = page
     .locator('.levels li', { has: page.locator('[data-lv="math-addsub"]') })

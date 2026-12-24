@@ -1,0 +1,39 @@
+/** The world outside the cabin, in every season: its pictures and where things are in them, both made by tools/outdoors.py. */
+import type { Season } from '../types.ts';
+import { outside } from './weather.svelte.ts';
+import PLACES from './outdoors.json';
+
+/** Left, top, width and height, in percents of the picture. */
+export type Rect = [left: number, top: number, width: number, height: number];
+/** Where someone stands: from the left, the feet from the top, and how tall; in percents of the picture. */
+export type Spot = [left: number, feet: number, tall: number];
+export interface CabinView {
+  enter: Rect;
+  leave: Rect;
+  hero: Spot;
+  door: Spot;
+  away: Spot;
+}
+export interface BuildView {
+  /** the piece of the picture that each part changes */
+  parts: Rect[];
+  hero: Spot;
+  /** where the hero stands when all is built, and what is in front of them there */
+  end: Spot;
+  front?: Rect;
+  /** the turning sails: left, middle and width */
+  sails?: Spot;
+}
+const PICS = import.meta.glob<string>('../images/outdoors/*.webp', { eager: true, import: 'default' });
+
+export const pictureOf = (season: Season, scene: string) => PICS[`../images/outdoors/${season}-${scene}.webp`];
+/** The cabin on an upright screen and on a wide one. */
+export const WIDE = '(min-aspect-ratio: 1/1)';
+export const cabinScene = (wide: boolean) => (wide ? 'cabin-wide' : 'cabin-tall');
+/** Brings the first view while the child still signs in. */
+export const bringCabin = () => {
+  new Image().src = pictureOf(outside().looks, cabinScene(matchMedia(WIDE).matches))!;
+};
+export const viewOf = <V = BuildView>(season: Season, scene: string) =>
+  (PLACES as unknown as Record<string, V>)[`${season}-${scene}`]!;
+export const at = ([x, y, w, h]: Rect) => `left:${x}%;top:${y}%;width:${w}%;height:${h}%`;

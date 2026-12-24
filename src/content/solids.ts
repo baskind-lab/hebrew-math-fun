@@ -2,10 +2,10 @@
  * 🧊 Solids in 3D on a plain canvas: lit like wood in the cabin, with their edges and corners marked, turning slowly;
  * the child turns them with a finger to count. Every solid here is convex, so its front faces never hide one another.
  */
-import { still, toast } from '../core.ts';
+import { still } from '../core.ts';
 
 export type Solid = 'cube' | 'box' | 'pyramid' | 'cylinder' | 'sphere' | 'cone';
-export type Vec = [x: number, y: number, z: number];
+type Vec = [x: number, y: number, z: number];
 /** A flat face: its corners in order, and which of its sides are edges of the solid (all of them unless listed). */
 interface Face {
   p: Vec[];
@@ -30,7 +30,7 @@ function box(w: number, h: number, d: number): Face[] {
   return ['0132', '4576', '0154', '2376', '0264', '1375'].map((f) => ({ p: [...f].map((i) => v[+i]!) }));
 }
 /** The faces of each solid, and its corners; a ball has none and is drawn as a circle. */
-export function body(kind: Solid): { faces: Face[]; corners: Vec[] } {
+function body(kind: Solid): { faces: Face[]; corners: Vec[] } {
   if (kind === 'cube' || kind === 'box') {
     const faces = kind === 'cube' ? box(1.2, 1.2, 1.2) : box(1.8, 0.9, 1);
     return { faces, corners: [...faces[0]!.p, ...faces[1]!.p] };
@@ -173,20 +173,4 @@ function mountSolid(el: HTMLElement, kind: Solid, stopped: boolean) {
 export function hydrateSolids(root: HTMLElement) {
   for (const el of root.querySelectorAll<HTMLElement>('.solid3d:empty'))
     mountSolid(el, el.dataset.solid as Solid, still());
-  void addRoomButtons(root);
-}
-/** On a phone that can, a button on each solid stands it in the child's room (room.ts). */
-async function addRoomButtons(root: HTMLElement) {
-  if (!(await navigator.xr?.isSessionSupported('immersive-ar').catch(() => false))) return;
-  for (const el of root.querySelectorAll<HTMLElement>('.solid3d:not(:has(button))')) {
-    const b = document.createElement('button');
-    b.className = 'toroom';
-    b.textContent = '📷';
-    b.title = b.ariaLabel = 'רואים אותו בחדר שלי';
-    b.onclick = () =>
-      import('../device/room.ts')
-        .then((room) => room.showInRoom(el.dataset.solid as Solid))
-        .catch(() => toast('המצלמה לא נפתחה. אפשר לסובב את הגוף כאן, עם האצבע 🙂'));
-    el.append(b);
-  }
 }

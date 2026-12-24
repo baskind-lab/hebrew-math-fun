@@ -13,10 +13,11 @@ html {
 }
 body {
   overflow-x: clip; /* the beam and the roof are wider than the page: it must not slide sideways */
-  font-family: Pics, 'Rubik Variable', 'Noto Sans Hebrew Variable', system-ui, sans-serif;
+  /* Pics are the pictures (cabin/pictures.ts): after the letters, or they are looked through for every line of text */
+  font-family: 'Rubik Variable', 'Noto Sans Hebrew Variable', Pics, system-ui, sans-serif;
   color: var(--ink);
   background: #5a361b;
-  min-height: 100dvh;
+  min-height: 100svh; /* not dvh: the page must not grow while a scroll hides the address bar */
   /* on a short screen the shelf stands at the bottom */
   display: flex;
   flex-direction: column;
@@ -56,7 +57,7 @@ a {
 .en {
   direction: ltr;
   unicode-bidi: isolate;
-  font-family: Pics, 'Rubik Variable', sans-serif;
+  font-family: 'Rubik Variable', Pics, sans-serif;
 }
 .eq {
   direction: ltr;
@@ -398,13 +399,13 @@ h1 {
   --purple: #8a4b6e;
   --green: #35792a;
   --red: #b93a26;
-  --nk: Pics, 'Noto Sans Hebrew Variable', 'Rubik Variable', sans-serif;
+  --nk: 'Noto Sans Hebrew Variable', 'Rubik Variable', Pics, sans-serif;
   --ink: #3a2414;
   --brand: #a8442f;
   --pink: #b85c50;
   --press: 5px;
   /* rounded, friendly display font (has full nikud support); text stays Rubik/Noto */
-  --fun: Pics, 'Fredoka Variable', 'Rubik Variable', 'Noto Sans Hebrew Variable', sans-serif;
+  --fun: 'Fredoka Variable', 'Rubik Variable', 'Noto Sans Hebrew Variable', Pics, sans-serif;
   --spring: cubic-bezier(0.3, 1.6, 0.5, 1);
   --paper: #f6ead0;
   --card: #fbf3df;

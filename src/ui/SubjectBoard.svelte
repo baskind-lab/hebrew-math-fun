@@ -5,7 +5,8 @@
   import { booksFor } from '../content/books.ts';
   import { topicsFor } from '../grades.ts';
   import { roomPic } from '../cabin/rooms.ts';
-  import { PART_OF, SUB } from '../content/subjects.ts';
+  import { SUB } from '../content/subjects.ts';
+  import { PART_OF } from '../cabin/rooms.ts';
   import type { Subject } from '../types.ts';
   import TopicSign from './TopicSign.svelte';
   import TopBar from './TopBar.svelte';

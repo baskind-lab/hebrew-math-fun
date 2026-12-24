@@ -168,6 +168,17 @@ await kind('building a sentence', async () => {
   await page.click('[data-clr]');
   await tap(good);
 });
+await kind('a story in order', async () => {
+  await open('tanakh-creation', () => G.q.scenes);
+  const scenes = await page.evaluate(() => Object.keys(G.q.scenes)); // in their order
+  const tap = async (list) => {
+    for (const s of list) await page.locator('#tiles button', { hasText: s }).click();
+  };
+  await tap(scenes.toReversed());
+  check('a story in order: from the end to the beginning is turned back', (await wrong()) === 1 && !!(await fb()));
+  await page.click('[data-clr]');
+  await tap(scenes);
+});
 await kind('paying', async () => {
   await open('fin-money', () => G.q.type === 'pay');
   const pay = async (left) => {

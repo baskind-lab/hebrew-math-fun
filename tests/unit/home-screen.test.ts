@@ -52,7 +52,7 @@ it('a board under the greeting leads back to the topic that was started last, fi
   expect(all('.again')).toHaveLength(0);
 });
 it('at home the menu and the player are on one side of the logo, the search on the other', () => {
-  const order = all('.top.home :is(.menub, .mechip, .logo, .seek)').map((x) => x.classList[x.classList.length - 1]);
+  const order = all('.top :is(.menub, .mechip, .logo, .seek)').map((x) => x.classList[x.classList.length - 1]);
   expect(order).toEqual(['menub', 'mechip', 'logo', 'seek']);
 });
 it('a candle for each night, and the one that lights them', () => {
@@ -68,6 +68,8 @@ it('a tapped window opens, its things jump out, and then the subject comes', asy
   expect(all('.door.open')).toHaveLength(1);
   expect(all('.dpop').length).toBeGreaterThan(5);
   await vi.advanceTimersByTimeAsync(800);
+  expect(location.hash, 'not before the door is open').toBe('');
+  await vi.advanceTimersByTimeAsync(300);
   expect(location.hash).toBe('#math');
 });
 it('one menu for the site on every screen, and one for the player who is signed in', () => {
@@ -77,6 +79,8 @@ it('one menu for the site on every screen, and one for the player who is signed 
     expect(all('#player > :is(a, button)').map((b) => b.id || b.getAttribute('href') || 'exit')).toEqual([
       '#daily',
       '#shop',
+      '#story',
+      '#draw',
       '#report',
       'chest',
       'grade',

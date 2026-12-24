@@ -34,6 +34,8 @@ const BEFORE: Record<string, string> = {
 
 export const heroOf = (id: string) => HEROES.find((h) => h.id === (BEFORE[id] ?? id)) ?? HEROES[0]!;
 const pictureOf = (h: { id: string }) => PICTURES[`../images/friends/${h.id}.webp`]!;
+/** A hero from head to foot. */
+export const standingPic = (id: string) => PICTURES[`../images/friends/${id}-standing.webp`]!;
 /** The pictures of everyone but this hero, who is playing. */
 export const others = (id: string) => HEROES.filter((h) => h !== heroOf(id)).map(pictureOf);
 /** Comes out of the lamp to explain (ui/Genie.svelte). */

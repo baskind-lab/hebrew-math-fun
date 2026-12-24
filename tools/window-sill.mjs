@@ -3,32 +3,13 @@
  * The folder holds three (npm i three) and the photographed models of Poly Haven (CC0, glTF 1k), each in a folder of its name.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
-import { extname, resolve, sep } from 'node:path';
-import { launch } from '../tests/browser.mjs';
+import { fileOf, studio } from './studio.mjs';
 
-const folder = resolve(process.argv[2]),
-  only = process.argv.slice(3),
+const only = process.argv.slice(3),
   out = new URL('../src/images/sill/', import.meta.url),
-  TYPES = { '.js': 'text/javascript', '.gltf': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png' };
-const browser = await launch({ webgl: true }),
-  page = await browser.newPage();
-page.on('pageerror', (e) => console.error(e));
-await page.route('http://studio/**', async (route) => {
-  const path = decodeURIComponent(new URL(route.request().url()).pathname),
-    file = resolve(folder, `.${path}`);
-  if (path === '/')
-    return route.fulfill({
-      contentType: 'text/html',
-      body: `<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/":"/node_modules/three/examples/jsm/"}}</script>`,
-    });
-  if (!file.startsWith(folder + sep)) return route.abort();
-  return route.fulfill({ contentType: TYPES[extname(file)] ?? 'application/octet-stream', body: await readFile(file) });
-});
-await page.goto('http://studio/');
+  { browser, page } = await studio(process.argv[2]);
 const names = await page.evaluate(async () => {
   const T = await import('three'),
-    { GLTFLoader } = await import('three/loaders/GLTFLoader.js'),
     { RoomEnvironment } = await import('three/environments/RoomEnvironment.js');
   const W = 320,
     canvas = document.createElement('canvas'),
@@ -39,22 +20,6 @@ const names = await page.evaluate(async () => {
   r.toneMappingExposure = 0.8;
   r.shadowMap.enabled = true;
 
-  /** A photographed model, `size` wide or tall (the larger), standing at x, z. Only the parts asked for, if any, each back in the middle, and glazed in a colour. */
-  async function photo(name, size, at = [0, 0, 0], turn = 0, parts, enamel) {
-    const { scene } = await new GLTFLoader().loadAsync(`/${name}/${name}.gltf`),
-      it = new T.Group().add(...(parts?.map((i) => scene.children[i]) ?? [scene]));
-    if (parts) for (const x of it.children) x.position.set(0, 0, 0);
-    const g = new T.Group().add(it),
-      box = new T.Box3().setFromObject(g),
-      d = box.getSize(new T.Vector3()),
-      mid = box.getCenter(new T.Vector3());
-    it.position.set(-mid.x, -box.min.y, -mid.z);
-    g.scale.setScalar(size / Math.max(d.x, d.y, d.z));
-    g.position.set(...at);
-    g.rotation.y = turn;
-    if (enamel) g.traverse((m) => m.material?.color.set(enamel));
-    return g;
-  }
   const solid = (shape, look, at = [0, 0, 0], tilt = [0, 0, 0]) => {
     const m = new T.Mesh(shape, new T.MeshPhysicalMaterial(look));
     m.position.set(...at);
@@ -264,17 +229,13 @@ const names = await page.evaluate(async () => {
     Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 });
     sun.shadow.normalBias = 0.02;
     r.render(scene, cam);
-    const small = Object.assign(document.createElement('canvas'), { width: W, height: W }),
-      g = small.getContext('2d');
-    g.imageSmoothingQuality = 'high';
-    g.drawImage(canvas, 0, 0, W, W);
-    return small.toDataURL('image/webp', 0.72);
+    return picture(canvas, W, 0.72);
   };
   return Object.keys(THINGS);
 });
 mkdirSync(out, { recursive: true });
 for (const name of names.filter((n) => !only.length || only.includes(n))) {
   const url = await page.evaluate((n) => shoot(n), name).catch((e) => console.error(name, String(e)));
-  if (url) writeFileSync(new URL(`${name}.webp`, out), Buffer.from(url.split(',')[1], 'base64'));
+  if (url) writeFileSync(new URL(`${name}.webp`, out), fileOf(url));
 }
 await browser.close();

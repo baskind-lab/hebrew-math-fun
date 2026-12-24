@@ -47,7 +47,8 @@ function afterRender() {
     h.focus({ preventScroll: true });
   }
 }
-new MutationObserver(() => queueMicrotask(afterRender)).observe(app, { childList: true, subtree: true });
+// in the next frame, with the screen laid out: to focus any earlier lays it out once more
+new MutationObserver(() => requestAnimationFrame(afterRender)).observe(app, { childList: true, subtree: true });
 $('#skip')?.addEventListener('click', () => {
   const t = app.querySelector<HTMLElement>('.game, .panel, .topics, h1') ?? app;
   t.tabIndex = -1;

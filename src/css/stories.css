@@ -1,0 +1,137 @@
+/* The child's own stories, and the drawings that come alive. */
+
+.scene {
+  position: relative;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 4%;
+  height: clamp(190px, 34vh, 320px);
+  margin-bottom: 14px;
+  padding: 0 4% 14px;
+  overflow: hidden;
+  border: 10px solid #6b4222;
+  border-radius: 8px;
+  background: center / cover;
+  box-shadow:
+    inset 0 0 0 2px #3b2410,
+    0 6px 10px rgba(0, 0, 0, 0.5);
+}
+.scene.sea {
+  background:
+    radial-gradient(60px 16px at 30% 74%, rgba(255, 255, 255, 0.5), transparent),
+    radial-gradient(80px 14px at 74% 64%, rgba(255, 255, 255, 0.4), transparent),
+    linear-gradient(#8fd0f5 38%, #e8f6ff 52%, #2f8fc4 53%, #0f5a8c 82%, #ecd39b 83%);
+}
+.scene.night {
+  background:
+    radial-gradient(34px 34px at 82% 22%, #fff6d0 60%, transparent 64%),
+    radial-gradient(2px 2px at 20% 20%, #fff, transparent), radial-gradient(2px 2px at 44% 12%, #fff, transparent),
+    radial-gradient(2px 2px at 62% 32%, #fff, transparent), linear-gradient(#0f1b40, #2d3f78 72%, #23331f 73%);
+}
+.scene.cave {
+  background:
+    radial-gradient(60% 70% at 55% 70%, rgba(255, 190, 90, 0.55), transparent),
+    linear-gradient(#2a2320, #57483d 74%, #3a2e26 75%);
+}
+.scene > * {
+  position: relative;
+  filter: drop-shadow(0 6px 4px rgba(0, 0, 0, 0.45));
+}
+.prop {
+  order: 1;
+  font-size: clamp(2.6rem, 13vw, 5rem);
+  line-height: 1.1;
+  animation: pop 0.5s backwards 0.4s;
+}
+.hero {
+  width: clamp(110px, 32vw, 190px);
+  animation: walk-in 0.9s ease-out;
+}
+@keyframes walk-in {
+  from {
+    transform: translateX(70vw);
+  }
+  25%,
+  75% {
+    rotate: 5deg;
+  }
+  50% {
+    rotate: -5deg;
+  }
+}
+.says {
+  margin: 0 0 12px;
+  font-size: clamp(1.25rem, 5vw, 1.6rem);
+  line-height: 1.6;
+}
+.tale h2 {
+  text-align: center;
+}
+.ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.ways .opt {
+  display: grid;
+  justify-items: center;
+  font-size: 1.2rem;
+}
+.ways .opt b {
+  font-size: 2.6rem;
+  line-height: 1.2;
+}
+
+/* drawing a friend */
+.sheet {
+  display: block;
+  width: min(100%, 52vh);
+  aspect-ratio: 1;
+  margin: 0 auto 12px;
+  border-radius: 6px;
+  background: #fffdf4;
+  box-shadow:
+    inset 0 0 0 1px #d9c9a0,
+    0 3px 8px rgba(60, 30, 5, 0.45);
+  touch-action: none;
+  cursor: crosshair;
+}
+.paints {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.paints button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 3px solid #fffaf0;
+  border-radius: 50%;
+  background: var(--c, #f1dcae);
+  font-size: 1.4rem;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+.paints [aria-pressed='true'] {
+  outline: 4px solid var(--green);
+  outline-offset: 2px;
+}
+/* it lives on the floor of the cabin */
+.pal {
+  position: absolute;
+  z-index: 3;
+  bottom: 0;
+  left: 0;
+  width: 92px;
+  height: 92px;
+  padding: 0;
+  border: 0;
+  background: none;
+  filter: drop-shadow(0 5px 3px rgba(0, 0, 0, 0.5));
+}
+.pal canvas {
+  width: 100%;
+  height: 100%;
+}

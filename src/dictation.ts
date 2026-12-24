@@ -82,8 +82,6 @@ export function calendarURL(on: string, now = new Date()) {
 }
 
 /* ---------- the teacher's message ---------- */
-/** A message shared into the app, until the dictation panel takes it. */
-export const shared = { text: '' };
 /** Nikud spelling → full (male) spelling: adds ו for holam/kubutz, doubles a consonant ו. */
 function toMale(nik: string) {
   const C = parseW(nik);

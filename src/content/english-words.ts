@@ -164,7 +164,7 @@ const askWords =
   (l) => {
     const w = one(words),
       four = shuffle([w, ...others(words, w)]);
-    if (l <= 3)
+    if (l === 1)
       return {
         q: 'מה שמעתם?',
         say: w[0],
@@ -174,7 +174,7 @@ const askWords =
         ans: w[0],
       };
     return {
-      ...(l <= 6
+      ...(l === 2
         ? { q: 'איך אומרים באנגלית?' }
         : { q: `איך אומרים באנגלית: <b>${w[1]}</b>?`, say: `איך אומרים באנגלית ${w[1]}?` }),
       html: `<div class="big">${w[2]}</div>`,

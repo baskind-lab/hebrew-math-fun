@@ -17,6 +17,19 @@ const BGDKPT = 'בגדכפת';
 /** Bible quotes keep the Bible's own pointing: no dagesh after a word that ends in a vowel. */
 const BIBLICAL = new Set(['בְאֵר', 'פְקוּדֵי', 'תִכְבֶּה', 'תִשָּׂא', 'תֵצֵא', 'תַזְרִיעַ', 'תָבוֹא']);
 
+/** How a word cannot open, whatever the word (marks in canonical order: the vowel, then the dagesh). */
+const OPENINGS: [RegExp, string][] = [
+  [/^[א-ת]\u05B0\u05BC?[\u05C1\u05C2]?[א-ת]\u05B0/, 'שני שוואים בתחילת מילה'],
+  [/^[בכלו]\u05B0\u05BC?[בגדכפת][\u05B0-\u05BB]?\u05BC/, 'דגש אחרי אות שימוש בשווא'],
+  [/^[בכלו]\u05B0\u05BC?[אהחע][\u05B1-\u05B3]/, 'אות שימוש בשווא לפני חטף'],
+  [/^[בכלומ]\u05B4\u05BC?י\u05B0/, 'י בשווא אחרי אות שימוש בחיריק'],
+  [
+    /^(?:ו\u05B0|ש\u05B6\u05C1)?ה\u05B7[הע]\u05B8|^(?:ו\u05B0|ש\u05B6\u05C1)?ה\u05B7ח[\u05B8\u05B3]/,
+    'ה הידיעה לפני גרונית בקמץ: הֶ',
+  ],
+  [/^[הזטילמנסצקש][\u05B0-\u05BB]?\u05BC/, 'דגש בתחילת מילה באות שאינה בגדכפת'],
+];
+
 export interface Finding {
   level: 'error' | 'warn';
   word: string;
@@ -46,6 +59,7 @@ export function checkWord(word: string): Finding[] {
     if (i === 0 && BGDKPT.includes(ch) && !BIBLICAL.has(word) && !marks.includes(DAGESH) && ls.length > 1)
       bad(`"${ch}" בתחילת מילה בלי דגש`, 'warn');
   });
+  for (const [rule, msg] of OPENINGS) if (rule.test(word.normalize('NFD'))) bad(msg);
   return out;
 }
 

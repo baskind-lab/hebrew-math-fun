@@ -1,24 +1,15 @@
 /**
- * 🔊 Reading aloud: a recorded Hebrew voice (public/voice, made by tools/voice.py) for the sentences that come back
- * again and again; English, and sums whose numbers change every time, are read by the device's own voice.
+ * 🔊 Reading aloud: a recorded voice (public/voice, made by tools/voice.py) for the sentences, Hebrew and English, that
+ * come back again and again; sums whose numbers change every time are read by the device's own voice.
  */
 import { audio } from '../core.ts';
+import { fingerprint } from '../util.ts';
 
 /** A text is recorded sentence by sentence. */
 export const sentences = (text: string) => text.trim().split(/(?<=[.?!…])\s+/);
-/** The name of a sentence's recording: a 53-bit hash of its text (cyrb53). */
-export function voiceKey(text: string) {
-  let a = 0xdeadbeef,
-    b = 0x41c6ce57;
-  for (let i = 0; i < text.length; i++) {
-    const c = text.charCodeAt(i);
-    a = Math.imul(a ^ c, 2654435761);
-    b = Math.imul(b ^ c, 1597334677);
-  }
-  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
-  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
-  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
-}
+/** Each sentence's recording is named by the fingerprint of its text; the list keeps the last five characters of each name. */
+const TAIL = 5;
+let recorded: Set<string> | undefined;
 
 /** Goes up with every text, so a recording that arrives late, after another was asked for, stays silent. */
 let turn = 0,
@@ -32,9 +23,9 @@ export function hush() {
 }
 /** The recordings of a text; none if one of its sentences has no recording, or cannot be fetched. */
 async function recordings(text: string, ac: AudioContext): Promise<AudioBuffer[]> {
-  const names: string[] = (await import('./recorded.json')).default,
-    keys = sentences(text).map(voiceKey);
-  if (!keys.every((k) => names.includes(k))) return [];
+  recorded ??= new Set((await import('./recorded.json')).default.match(/.{5}/g));
+  const keys = sentences(text).map(fingerprint);
+  if (!keys.every((k) => recorded!.has(k.slice(-TAIL)))) return [];
   return Promise.all(
     keys.map(async (k) => {
       const file = await fetch(`voice/${k}.ogg`);
@@ -55,7 +46,7 @@ export async function speak(text: string, lang = 'he') {
   if (!text) return;
   hush();
   const mine = turn,
-    ac = lang === 'he' ? audio() : undefined,
+    ac = audio(),
     found = ac ? await recordings(text, ac).catch(() => []) : [];
   if (mine !== turn) return;
   if (!ac || !found.length) return device(text, lang);

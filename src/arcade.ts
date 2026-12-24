@@ -67,8 +67,8 @@ export const ARC: Record<string, ArcadeGame> = {
 };
 const SP_NO = ['write', 'dictate', 'comp', 'mPay', 'pencil', 'kwrite', 'kscript', 'sentence', 'story'],
   BAL_OK = ['add', 'sub', 'carry', 'mul', 'ten'];
-/** Generators that fit a fast game (no writing, paying or long stories). */
-const spGens = (t: Topic) => t.g.filter((g) => !SP_NO.includes(g));
+/** Generators that fit a fast game (no writing, paying, stories to read or to put in order). */
+const spGens = (t: Topic) => t.g.filter((g) => !SP_NO.includes(g) && !g.endsWith('_scenes'));
 const balGens = (t: Topic) => t.g.filter((g) => BAL_OK.includes(g));
 
 /** Under a finished round: one bonus game, picked at random, once today's path is done (learn first, then play). */

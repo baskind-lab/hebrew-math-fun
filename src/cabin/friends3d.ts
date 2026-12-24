@@ -706,6 +706,36 @@ export function poses(s: number, { look: [x, y], wave, cheer, sad }: Act = REST)
 export const bust = (c: HTMLCanvasElement, m: Model, p: Poses) =>
   paint(c, 0.86, { move: [0, -0.86, 0], turn: [0, 0.16, 0] }, [[m, p]]);
 
+/** From head to foot, a step at a time when walking. @public */
+export const whole = (c: HTMLCanvasElement, m: Model, p: Poses, step = 0) =>
+  paint(c, 0.78, { move: [0, -0.5 + 0.05 * Math.abs(step), 0], turn: [0, 0.16, 0.09 * step] }, [[m, p]]);
+
+/** The hero stands alive in `el`, over their picture. */
+export async function stand(el: HTMLElement, id: string, now: () => { walks: boolean; cheer: boolean }) {
+  if (still()) return;
+  const m = await friend(id);
+  if (!m || !el.isConnected) return;
+  const c = sheet(el.clientWidth, el.clientHeight);
+  el.append(c);
+  roll(
+    c,
+    (s) => {
+      const { walks, cheer } = now();
+      el.classList.add('alive');
+      return whole(
+        c,
+        m,
+        poses(s, { ...REST, look: [0.5 * Math.sin(s * 0.7), 0], cheer: +cheer, wave: +(!walks && s % 9 < 1.6) }),
+        walks ? Math.sin(s * 11) : 0,
+      );
+    },
+    () => {
+      el.classList.remove('alive');
+      c.remove();
+    },
+  );
+}
+
 /** The hero's picture in `box` comes alive, unless motion is off or the phone has no 3D. */
 export async function alive(box: Element, act = () => REST) {
   const el = box.querySelector<HTMLElement>('.hpic');

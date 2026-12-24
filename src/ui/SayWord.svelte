@@ -31,7 +31,7 @@
   <button class="talkb" id="sayb" disabled={listening} onclick={say}>
     {listening ? '👂 מַקְשִׁיבִים...' : tries ? '🎙️ שׁוּב' : '🎙️ אוֹמְרִים'}
   </button>
-  {#if tries >= 2}<button class="hintb" id="saynext" onclick={() => G!.busy || correct()}>⏭️ הַלְאָה</button>{/if}
+  {#if tries >= 2}<button class="hintb" id="saynext" onclick={() => G!.busy || correct()}>⏭️ הָלְאָה</button>{/if}
 </div>
 <div id="fb" class="fb" aria-live="polite">
   {fb}{#if heard}<b dir="ltr">{heard}</b>{/if}

@@ -1,5 +1,5 @@
 import { one, shuffle } from './util.ts';
-import { G_, ask } from './content/games.ts';
+import { G_, ask, keyOf } from './content/games.ts';
 import { SUBJECTS } from './content/subjects.ts';
 import { dueAt, review } from './spaced-review.ts';
 import type { Mistake, Player, Question, Stat } from './types.ts';
@@ -81,7 +81,7 @@ export function statAdd(p: Player | undefined, g: string | undefined, ok: boolea
 }
 
 /* ---------- mistakes notebook ---------- */
-const qKey = (q: Question) => (q.g || '') + '|' + q.q + '|' + q.html + '|' + q.ans;
+const qKey = (q: Question) => `${q.g || ''}|${keyOf(q)}`;
 export function mistAdd(p: Player | undefined, q: Question) {
   if (!p || q.type === 'draw') return;
   p.mist = p.mist || [];

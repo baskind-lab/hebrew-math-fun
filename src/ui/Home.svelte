@@ -16,6 +16,7 @@
   import Search from './Search.svelte';
   import DictationNote from './DictationNote.svelte';
   import SeasonWindow from './SeasonWindow.svelte';
+  import Pal from './Pal.svelte';
   import Stove from './Stove.svelte';
   import AirConditioner from './AirConditioner.svelte';
 
@@ -69,7 +70,7 @@
     e.preventDefault();
     opened = id;
     const from = location.hash;
-    setTimeout(() => location.hash === from && (location.hash = id), 700);
+    setTimeout(() => location.hash === from && (location.hash = id), 1100);
   }
   function toggleSearch() {
     seek = !seek;
@@ -78,13 +79,16 @@
 </script>
 
 <TopBar>
-  <button class="tool seek" aria-label="חיפוש נושא" aria-expanded={seek} onclick={toggleSearch}>
-    {@html searchArt}
-  </button>
+  {#snippet tool()}
+    <button class="tool seek" aria-label="חיפוש נושא" aria-expanded={seek} onclick={toggleSearch}>
+      {@html searchArt}
+    </button>
+  {/snippet}
 </TopBar>
 {#if seek}<Search bind:query />{/if}
 <div class="lobby">
   <SeasonWindow />
+  <a class="goout" href="#outside">הַחוּצָה</a>
   <div class="signs">
     <h1 class="sign">שָׁלוֹם {p.name}!</h1>
     {#if last}<a class="again" href="#{p.last}-play">ממשיכים: {last.t}</a>{/if}
@@ -139,6 +143,7 @@
         </span>
       </a>
     {/each}
+    {#each p.pals as d (d.src)}<Pal {d} />{/each}
     {#if outside().hot}<AirConditioner degrees={outside().hot!} />{:else}<Stove />{/if}
   </nav>
 {/if}

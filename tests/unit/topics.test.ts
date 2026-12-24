@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 await import('./quiet-app.ts');
 await (await import('../../src/content/knowledge.ts')).loadContent();
-const { SUBJECTS, SUB, PART_OF } = await import('../../src/content/subjects.ts');
+const { SUBJECTS, SUB } = await import('../../src/content/subjects.ts');
+const { PART_OF } = await import('../../src/cabin/rooms.ts');
 const { topicsFor } = await import('../../src/grades.ts');
 const { G_, ask } = await import('../../src/content/games.ts');
 const { ARC } = await import('../../src/arcade.ts');
@@ -47,6 +48,11 @@ describe('fast games', () => {
 });
 
 describe('subjects', () => {
+  it('a Torah story once opened stays open in every later grade', () => {
+    const seen = GRADES.map((_, gr) => topicsFor(SUB.tanakh!, gr).map((t) => t.id));
+    for (const [i, ids] of seen.entries()) if (i) expect(ids).toEqual(expect.arrayContaining(seen[i - 1]!));
+    expect(seen.at(-1)).toHaveLength(SUB.tanakh!.topics.length);
+  });
   it('a kind of question is practised in one topic only', () => {
     const gs = all.filter(([, , t]) => !t.mix && !t.book).flatMap(([k, , t]) => t.g.map((g) => [k, g] as const));
     expect(gs.filter(([, g], i) => gs.findIndex(([, x]) => x === g) !== i)).toEqual([]);
@@ -68,5 +74,19 @@ describe('subjects', () => {
     const p = newPlayer({ gs: Object.fromEntries(Object.keys(G_).map((g) => [g, { n: 6, ok: 6 }])) });
     const names = reportOf(p).subs.flatMap((r) => [...r.skills, ...r.rows].map(([n]) => n));
     expect(names.filter((n) => !/[א-ת]/.test(n))).toEqual([]);
+  });
+});
+
+describe('a harder level asks something else', () => {
+  const asked = (g: string, level: number) =>
+    new Set(Array.from({ length: 300 }, (_, seed) => ask(g, level, seed * 7e6).q));
+  it.each(['eden', 'exodus', 'sci_life', 'mol_isr', 'sci_elec', 'mol_gov'])('%s', (g) => {
+    const [easy, hard] = [asked(g, 1), asked(g, 10)];
+    expect([...hard].filter((q) => !easy.has(q)).length).toBeGreaterThanOrEqual(8);
+  });
+  it('English words: heard, then read, then translated', () => {
+    expect(ask('ew_food', 1).q).toBe('מה שמעתם?');
+    expect(ask('ew_food', 5).q).toBe('איך אומרים באנגלית?');
+    expect(ask('ew_food', 10).q).toContain('<b>');
   });
 });

@@ -88,7 +88,13 @@ describe.each(Object.keys(G_))('questions: %s', (id) => {
 });
 
 it('a round of ten never runs out of questions: every story and question bank holds at least ten', () => {
-  const banks = Object.entries({ ...BANK, ...Object.fromEntries(Object.entries(STORIES).map(([k, x]) => [k, x.q])) });
+  const banks = [
+    ...Object.entries(BANK).flatMap(([k, { asks, deep }]) => [
+      [k, asks] as const,
+      [`${k} (deep)`, deep ?? asks] as const,
+    ]),
+    ...Object.entries(STORIES).flatMap(([k, { q, deep }]) => [[k, q] as const, [`${k} (deep)`, deep] as const]),
+  ];
   expect(banks.length).toBeGreaterThan(30);
   const texts = (b: readonly (readonly unknown[])[]) => new Set(b.map((x) => `${x[0]}${x[1]}${x[2]}`)).size;
   expect(banks.filter(([, b]) => texts(b) < 10).map(([k, b]) => `${k}: ${texts(b)}`)).toEqual([]);
@@ -110,7 +116,7 @@ describe('word lists', () => {
     for (const e of pics) expect(e, e).toMatch(/^\p{RGI_Emoji}$/v);
   });
   it('reading questions: the answer is not also listed as wrong', () => {
-    const quizzes = [...TEXTS.flatMap((t) => t[1]), ...Object.values(STORIES).flatMap((s) => s.q)];
+    const quizzes = [...TEXTS.flatMap((t) => t[1]), ...Object.values(STORIES).flatMap((s) => [...s.q, ...s.deep])];
     for (const [q, ans, wrong] of quizzes) {
       expect(wrong, q).not.toContain(ans);
       expect(new Set(wrong).size, q).toBe(wrong.length);

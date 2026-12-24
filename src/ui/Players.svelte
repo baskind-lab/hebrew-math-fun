@@ -7,7 +7,7 @@
   import { coinArt } from '../cabin/drawings.ts';
   import { adultGate } from '../parent-lock.ts';
   import type { Player } from '../types.ts';
-  import TopBar from './TopBar.svelte';
+  import Eave from './Eave.svelte';
   import Keypad from './Keypad.svelte';
   import GradePick from './GradePick.svelte';
 
@@ -131,7 +131,7 @@
   </div>
 {/snippet}
 
-<TopBar />
+<Eave />
 {#if mode === 'g'}
   <div class="reg">
     <h1>{me()!.name}, בֵּן אוֹ בַּת?</h1>

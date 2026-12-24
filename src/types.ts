@@ -2,6 +2,8 @@
 import type { Squishy } from './cabin/squishy.ts';
 import type { Mem } from './spaced-review.ts';
 
+export type Season = 'winter' | 'spring' | 'summer' | 'autumn';
+
 /** A mistake in the notebook; the memory model decides when it comes back. */
 /** A question answered wrong. It is kept as its recipe (generator, level, seed) and built again when due; `q` only for a question that has no recipe. */
 export interface Mistake {
@@ -27,6 +29,11 @@ export interface Stat {
 export interface OwnedSquishy extends Squishy {
   shopId?: string;
 }
+/** A drawing of the child's that lives in the cabin: the picture, and its eyes (parts of its width and height). */
+export interface Drawing {
+  src: string;
+  eyes: [x: number, y: number][];
+}
 export interface Player {
   name: string;
   /** "h:<heroId>" or an emoji */
@@ -38,6 +45,13 @@ export interface Player {
   squishies: OwnedSquishy[];
   /** boy or girl, for how the site speaks to the child */
   g?: 'm' | 'f';
+  /** the endings found in the child's own stories: "story-page" */
+  tales?: string[];
+  /** the journey the child is on: what is built, the season it began in, and how many of its tasks are done */
+  trip?: { build: string; season: Season; n: number };
+  /** journeys finished */
+  trips?: number;
+  pals?: Drawing[];
   /** the day today's quest was last done (YYYY-MM-DD) */
   quest?: string;
   /** the week (its Sunday, YYYY-MM-DD) whose treasure chest was opened */
@@ -109,6 +123,8 @@ export interface Question {
   denoms?: number[];
   /** sentence building: shuffled words, accepted sentences */
   tiles?: string[];
+  /** the picture of each tile, when a story is put in order */
+  scenes?: Record<string, string>;
   alts?: string[];
   /** answered wrong once (balloons) */
   bad?: number;

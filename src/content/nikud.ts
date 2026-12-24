@@ -20,6 +20,7 @@ const DG = '\u05BC',
   HIRIK = '\u05B4',
   KUBUTZ = '\u05BB',
   KAMATZ = '\u05B8',
+  SHEVA = '\u05B0',
   PATACH = '\u05B7',
   TZERE = '\u05B5',
   SEGOL = '\u05B6';
@@ -43,7 +44,7 @@ export const joinW = (cs: Glyph[]) =>
     .map((c) => c.b + c.m.join(''))
     .join('')
     .normalize('NFC');
-/** Likely misspellings of a nikud word: sound-alike letters (L), vowels (V) or full/missing spelling (K). */
+/** Likely misspellings of a nikud word: sound-alike letters (L), vowels (V) or a missing ו or י (K). Adding one is no mistake: that is the full spelling. */
 export function nikudMistakes(w: string) {
   const C = parseW(w),
     W = w.normalize('NFC'),
@@ -55,9 +56,10 @@ export function nikudMistakes(w: string) {
   const cl = () => C.map((c) => ({ b: c.b, m: [...c.m] }));
   C.forEach((c, i) => {
     const has = (m: string) => c.m.includes(m),
+      opens = !i || C[i - 1]!.m.includes(SHEVA), // where ת takes a dagesh and ט does not
       last = i === C.length - 1,
       next = C[i + 1];
-    const sw = (nb: string, fix?: (g: Glyph) => void) => {
+    const sw = (nb: string, fix?: (g: Glyph) => unknown) => {
       const x = cl();
       x[i]!.b = nb;
       fix?.(x[i]!);
@@ -68,8 +70,8 @@ export function nikudMistakes(w: string) {
       if (c.b === 'כ' && !has(DG)) sw('ח');
       if (c.b === 'כ' && has(DG)) sw('ק', (x) => (x.m = x.m.filter((m) => m !== DG)));
       if (c.b === 'ק') sw('כ', (x) => x.m.push(DG));
-      if (c.b === 'ט') sw('ת');
-      if (c.b === 'ת') sw('ט');
+      if (c.b === 'ט') sw('ת', (x) => opens && x.m.push(DG));
+      if (c.b === 'ת') sw('ט', (x) => opens && (x.m = x.m.filter((m) => m !== DG)));
       if (c.b === 'א') sw('ע');
       if (c.b === 'ע') sw('א');
       if (c.b === 'ב' && !has(DG)) sw('ו');
@@ -81,19 +83,19 @@ export function nikudMistakes(w: string) {
       if (has(a)) {
         const x = cl();
         x[i]!.m = x[i]!.m.map((m) => (m === a ? b : m));
-        add(x, 'V', `שימו לב לניקוד: ${VNAME[a]} ולא ${VNAME[b]}`);
+        add(
+          x,
+          'V',
+          last && a === PATACH
+            ? `בסוף מילה כותבים מתחת ל־${c.b} פַּתָּח, ושומעים אותו לפניה (פתח גנובה)`
+            : `שימו לב לניקוד: ${VNAME[a]} ולא ${VNAME[b]}`,
+        );
       }
     };
     vs(KAMATZ, PATACH);
     vs(PATACH, KAMATZ);
     vs(TZERE, SEGOL);
     vs(SEGOL, TZERE);
-    if (has(HOLAM) && c.b !== 'ו') {
-      const x = cl();
-      x[i].m = x[i].m.filter((m) => m !== HOLAM);
-      x.splice(i + 1, 0, { b: 'ו', m: [HOLAM] });
-      add(x, 'K', 'כתיב חסר: כאן החוֹלָם בלי ו');
-    }
     if (c.b === 'ו' && has(HOLAM) && i > 0) {
       const x = cl();
       x.splice(i, 1);
@@ -106,20 +108,10 @@ export function nikudMistakes(w: string) {
       x[i - 1].m.push(KUBUTZ);
       add(x, 'K', 'כאן כותבים שׁוּרוּק – וּ, ולא קֻבּוּץ');
     }
-    if (has(KUBUTZ)) {
-      const x = cl();
-      x[i].m = x[i].m.filter((m) => m !== KUBUTZ);
-      x.splice(i + 1, 0, { b: 'ו', m: [DG] });
-      add(x, 'K', 'כאן כותבים קֻבּוּץ – בלי ו');
-    }
     if (has(HIRIK) && next && next.b === 'י' && !next.m.length) {
       const x = cl();
       x.splice(i + 1, 1);
       add(x, 'K', 'כאן צריך י אחרי החִירִיק');
-    } else if (has(HIRIK) && !last) {
-      const x = cl();
-      x.splice(i + 1, 0, { b: 'י', m: [] });
-      add(x, 'K', 'כאן החִירִיק בלי י');
     }
   });
   return [...res.values()];

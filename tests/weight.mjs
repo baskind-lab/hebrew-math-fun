@@ -1,8 +1,8 @@
-// What a phone must fetch before the home screen shows, compressed: it may not grow unnoticed. Run after `vite build`.
+// What a phone must fetch before the first screen shows, compressed: it may not grow unnoticed. Run after `vite build`.
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
-const MOST = { js: 180, css: 38 }; // KB
+const MOST = { js: 60, css: 30 }; // KB
 const html = readFileSync('dist/index.html', 'utf8');
 const weight = { js: 0, css: 0 };
 for (const [, file, kind] of html.matchAll(/(?:src|href)="[^"]*?(assets\/[^"]+\.(js|css))"/g))

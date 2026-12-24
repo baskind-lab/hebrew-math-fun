@@ -17,6 +17,8 @@
     top = Math.max(1, ...r.week.map(([, n]) => n));
 
   const col = (v: number) => (v >= 80 ? '#16a34a' : v >= 60 ? '#d97706' : '#dc2626');
+  /** The subjects that were opened: only then is their detail made. */
+  let opened = $state<Record<string, boolean>>({});
   let unlocked = false;
   /** The parents' lock, asked once in a visit to the report. */
   const allow = async () => (unlocked ||= await adultGate());
@@ -80,7 +82,7 @@
   <h2>🗺️ לפי מקצוע</h2>
   <p class="hint">לחיצה על מקצוע פותחת את הפירוט ואת בחירת הרמה (1–10).</p>
   {#each r.subs as x (x.s.id)}
-    <details class="rsub" style:--c={x.s.c}>
+    <details class="rsub" style:--c={x.s.c} ontoggle={() => (opened[x.s.id] = true)}>
       <summary>
         <span class="ric" aria-hidden="true">{x.s.ic}</span>
         <span class="rst">
@@ -88,15 +90,17 @@
           <small>{x.done}/{x.skills.length} מיומנויות{x.gr != null ? ` • ציון ${x.gr}` : ''}</small>
         </span>
       </summary>
-      <Levels s={x.s} {allow} />
-      <h3>מיומנויות</h3>
-      <div class="skills">
-        {#each x.skills as [n, lv] (n)}<span class={['sk', lv]} title={lvName(lv, p)}>{LEVEL[lv][0]} {n}</span>{/each}
-      </div>
-      {#each x.rows as [n, a] (n)}{@render bar(n, a)}{/each}
-      {#if x.details.length}
-        <h3>פירוט</h3>
-        {#each x.details as [n, a] (n)}{@render bar(n, a)}{/each}
+      {#if opened[x.s.id]}
+        <Levels s={x.s} {allow} />
+        <h3>מיומנויות</h3>
+        <div class="skills">
+          {#each x.skills as [n, lv] (n)}<span class={['sk', lv]} title={lvName(lv, p)}>{LEVEL[lv][0]} {n}</span>{/each}
+        </div>
+        {#each x.rows as [n, a] (n)}{@render bar(n, a)}{/each}
+        {#if x.details.length}
+          <h3>פירוט</h3>
+          {#each x.details as [n, a] (n)}{@render bar(n, a)}{/each}
+        {/if}
       {/if}
     </details>
   {/each}

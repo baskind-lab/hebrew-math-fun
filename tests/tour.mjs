@@ -212,6 +212,7 @@ await set({ gr: 1 });
 // report a mistake
 await go('#math-addsub-play');
 await wait(900);
+await page.click('.menub');
 await page.click('[data-flag]');
 await page.fill('.flagd[open] textarea', 'בדיקה');
 await page.click('.flagd[open] [value="send"]');

@@ -1,16 +1,15 @@
 <!-- ⏱️ The time challenge: as many right answers as possible in a minute; a wrong one costs 3 seconds. -->
 <script lang="ts">
   import { one } from '../util.ts';
-  import { RECENT, lvAdj, lvGet, lvPick, me, sNo, slowX, toast, tone } from '../core.ts';
+  import { askedLately, lvAdj, lvGet, lvPick, me, noteAsked, sNo, slowX, toast, tone } from '../core.ts';
   import { speak } from '../device/voice.ts';
-  import { ask } from '../content/games.ts';
+  import { ask, keyOf } from '../content/games.ts';
   import { mistAdd, statAdd } from '../progress.ts';
-  import { flagHTML } from '../feedback.ts';
   import { render } from '../app.ts';
   import { SP } from '../arcade.ts';
   import type { Question } from '../types.ts';
-  import Logo from './Logo.svelte';
   import Options from './Options.svelte';
+  import TopBar from './TopBar.svelte';
 
   const r = SP!,
     full = 60 * slowX();
@@ -60,10 +59,10 @@
       n = 0;
     do {
       x = ask(one(r.gens), r.l);
-      k = x.q + '|' + x.html + '|' + x.ans;
-    } while ((r.seen.has(k) || (n < 10 && RECENT.includes(k))) && n++ < 25);
+      k = keyOf(x);
+    } while ((r.seen.has(k) || (n < 10 && askedLately(k))) && n++ < 25);
     r.seen.add(k);
-    RECENT.push(k);
+    noteAsked(k);
     r.q = q = x;
     r.busy = false;
     marks = {};
@@ -101,14 +100,11 @@
   }
 </script>
 
-<h1 class="sr">אתגר הדקה</h1>
-<div class="top">
-  <a class="back" href="#{r.back}" aria-label="יציאה">✕</a>
-  <Logo />
+<TopBar back={r.back} title="אתגר הדקה" />
+<div class="counts">
   <span class="chip">✅ <b>{good}</b></span>
   <span class="chip">🔥 <b>{streak}</b></span>
   <span class={['chip', 'timer', { hurry: q && secs <= 10 }]}>⏱️ <b>{q ? secs : full}</b></span>
-  {@html flagHTML()}
 </div>
 <div class="tbar"><i style:width="{q ? Math.max(0, left / (600 * slowX())) : 100}%"></i></div>
 <div class="panel" id="sp">

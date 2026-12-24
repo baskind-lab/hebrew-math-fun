@@ -57,7 +57,13 @@ export async function openPage(browser, options = devices['Pixel 5']) {
       }, fields),
   };
 }
-/** Fills in the sign-up screen: hero as offered, secret code 1234. */
+/** The first screen of a child who is in is outside the cabin; tests go on from the doors inside. */
+export async function goIn(page) {
+  await page.waitForSelector('.mechip');
+  await page.evaluate(() => (location.hash = ''));
+  await page.waitForSelector('.door');
+}
+/** Fills in the sign-up screen: hero as offered, secret code 1234; and into the cabin. */
 export async function signUp(page, { name = 'בודק', sex = 'm', gr = 3, code = [1, 2, 3, 4] } = {}) {
   await page.waitForSelector('#pname');
   await page.fill('#pname', name);
@@ -65,7 +71,7 @@ export async function signUp(page, { name = 'בודק', sex = 'm', gr = 3, code 
   await page.click(`.reg [data-gr="${gr}"]`);
   await typeCode(page, code);
   await page.click('#go');
-  await page.waitForSelector('.door');
+  await goIn(page);
 }
 export async function typeCode(page, code = [1, 2, 3, 4]) {
   for (const k of code) await page.click(`.kp [data-k="${k}"]`);

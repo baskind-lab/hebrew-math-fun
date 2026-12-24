@@ -1,11 +1,13 @@
-<!-- The menu in the top bar (games have none): a brass button, and under it a shelf with what belongs to the site and not to a player. -->
+<!-- The menu in the top bar: a brass button, and under it a shelf with what belongs to the site and not to a player. In a game it also has the flag, for a question that is wrong. -->
 <script lang="ts">
-  import { accessArt, bellArt, bookArt, infoArt, menuArt, pencilArt } from '../cabin/drawings.ts';
+  import { accessArt, bellArt, bookArt, flagArt, infoArt, menuArt, pencilArt } from '../cabin/drawings.ts';
   import { S, save } from '../core.ts';
+  import { reportMistake } from '../feedback.ts';
   import Genie from './Genie.svelte';
   import Lamp from './Lamp.svelte';
 
   let mute = $state(S.mute);
+  const inGame = /^#(game|balloons|speed)$/.test(location.hash);
 
   function sounds() {
     S.mute = mute = !mute;
@@ -31,6 +33,7 @@
     {@html infoArt}<span>עזרה</span>
   </button>
   <a href="#a11y">{@html accessArt}<span>נגישות</span></a>
+  {#if inGame}<button data-flag onclick={reportMistake}>{@html flagArt}<span>מצאתי טעות</span></button>{/if}
   <Genie id="howto">
     <h2>איך זה עובד?</h2>
     <ul>
@@ -40,7 +43,7 @@
       <li>🎚️ הרמה (1–10) מתאימה את עצמה לתשובות בכל נושא.</li>
       <li>🔁 טעויות חוזרות בתרגולים הבאים, עד שהן נלמדות.</li>
       <li>🪙 תשובה נכונה = מטבע. קונים בחנות.</li>
-      <li>🐻 לחיצה על הדמות למעלה: המסלול היומי, חנות, דוח, תיבת האוצר, כיתה ויציאה.</li>
+      <li>🐻 לחיצה על הדמות למעלה: המסלול היומי, חנות, הסיפור שלי, ציור שקם לחיים, דוח, תיבת האוצר, כיתה ויציאה.</li>
       <li>💡 לחיצה על המנורה בתפריט מכבה ומדליקה את האור.</li>
       <li>🔒 הכל נשמר רק במכשיר הזה.</li>
     </ul>

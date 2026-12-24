@@ -99,3 +99,28 @@ export function shake(el: HTMLElement) {
 /** The season outside, in Israel's part of the world: winter from December, spring from March. */
 export const season = (now = new Date()) =>
   (['winter', 'spring', 'summer', 'autumn'] as const)[Math.floor(((now.getMonth() + 1) % 12) / 3)]!;
+/** Later, when the phone has nothing better to do. */
+export const idle = (work: () => void): void => void (globalThis.requestIdleCallback ?? setTimeout)(() => work());
+/** When the page gets wider or narrower; not when a scroll hides the address bar, which only makes it taller. */
+export function onNewWidth(work: () => void) {
+  let was = innerWidth;
+  addEventListener('resize', () => {
+    if (innerWidth === was) return;
+    was = innerWidth;
+    work();
+  });
+}
+
+/** A short name for a text: its 53-bit hash (cyrb53). */
+export function fingerprint(text: string) {
+  let a = 0xdeadbeef,
+    b = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    a = Math.imul(a ^ c, 2654435761);
+    b = Math.imul(b ^ c, 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}

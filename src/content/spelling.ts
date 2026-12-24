@@ -15,12 +15,16 @@ G_.spell = (l) => {
   do {
     w = Math.random() < (OWN_WORDS ? +(n0++ < 20) : 0.65) ? one(WINTER) : picWord(one(WORDS));
     M = nikudMistakes(w[1]);
+    // few mistakes to make in it: make two at once
+    if (M.length < 3)
+      M = M.concat(M.flatMap((a) => nikudMistakes(a.w).map((b) => ({ ...a, w: b.w })))).filter(
+        (a, i, all) => a.w !== w[1].normalize('NFC') && all.findIndex((b) => b.w === a.w) === i,
+      );
   } while (M.length < 3); // a word with too few look-alike spellings cannot fill 4 options
   const T = w[1].normalize('NFC');
-  const n = 3;
-  let pool = l === 1 ? M.filter((m) => m.t === 'L') : l === 3 ? M.filter((m) => m.t !== 'L') : M;
-  if (pool.length < n) pool = M;
-  const ds = pick(pool, n);
+  // letters first when it is easy, nikud first when it is hard
+  const first = shuffle(M).sort((a, b) => (l === 2 ? 0 : (+(b.t === 'L') - +(a.t === 'L')) * (2 - l))),
+    ds = first.slice(0, 3);
   return {
     q: l === 3 ? 'איזה ניקוד נכון?' : 'איך כותבים נכון?',
     say: w[1],
@@ -36,6 +40,7 @@ L_.dict = (el) => {
   <h3>✏️ טִיפִּים לִכְתִיבָה נְכוֹנָה</h3>
   <div class="tip"><b>אוֹתִיּוֹת שֶׁנִּשְׁמָעוֹת אוֹתוֹ דָּבָר</b> – צָרִיךְ לִזְכֹּר אֵיךְ כּוֹתְבִים:<br>ח / כ: <b>חֹרֶף</b>, <b>רוּחַ</b> – עִם ח. &nbsp; <b>כֶּלֶב</b> – עִם כ.<br>ט / ת: <b>טִפְטוּף</b> – עִם ט. &nbsp; ב / ו: <b>סְוֶדֶר</b> – עִם ו. &nbsp; א / ע.</div>
   <div class="tip"><b>נִקּוּד שֶׁנִּשְׁמָע אוֹתוֹ דָּבָר</b>: קָמַץ ( ָ ) וּפַתָּח ( ַ ) נִשְׁמָעִים "אַ". צֵירֵי ( ֵ ) וְסֶגּוֹל ( ֶ ) נִשְׁמָעִים "אֶ".</div>
+  <div class="tip"><b>פַּתָּח גְּנוּבָה</b>: כְּשֶׁמִּלָּה נִגְמֶרֶת בְּ־ח אוֹ בְּ־ע, הַפַּתָּח שֶׁמִּתַּחְתֶּיהָ נִשְׁמָע <b>לִפְנֵי</b> הָאוֹת: <b>תַּפּוּחַ</b> (תַּפּוּ־אַח), <b>רוּחַ</b>, <b>יָרֵחַ</b>, <b>צְפַרְדֵּעַ</b>.</div>
   <div class="tip"><b>כְּתִיב חָסֵר וּכְתִיב מָלֵא</b>:<br>עִם נִקּוּד כּוֹתְבִים <b>כְּתִיב חָסֵר</b>: <b>חֹרֶף</b>, <b>סְוֶדֶר</b>.<br>בְּלִי נִקּוּד כּוֹתְבִים <b>כְּתִיב מָלֵא</b> – מוֹסִיפִים ו אוֹ י כְּדֵי שֶׁיִּהְיֶה קַל לִקְרֹא: <b>חורף</b>, <b>סוודר</b>.<br>אֶת הַצְּלִיל "אוּ" כּוֹתְבִים בְּשׁוּרוּק <b>וּ</b> (מַבּוּל) אוֹ בְּקֻבּוּץ <b>ֻ</b> (שֻׁלְחָן).</div>`;
 };
 /* ===================== missing letter ===================== */
@@ -75,7 +80,6 @@ G_.missing = (l) => {
   return {
     q: 'איזו אות חסרה?',
     say: w[1],
-    noAuto: l === 3 ? 1 : 0,
     html: `${l === 1 ? `<div class="big">${w[2]}</div>` : ''}<div class="big nk missw">${shown}</div>`,
     opts: shuffle([ans, ...ds]).map((v) => ({
       v,

@@ -1,5 +1,4 @@
 /* Every screen's styles, in the order they win: the shared base, each screen, then the finish over all of them. */
-@import './pics.css';
 @import './fonts.css';
 @import './base.css';
 @import './top-bar.css';
@@ -13,5 +12,7 @@
 @import './round.css';
 @import './games.css';
 @import './learn.css';
+@import './stories.css';
+@import './outdoors.css';
 @import './theme.css';
 @import './accessibility.css';

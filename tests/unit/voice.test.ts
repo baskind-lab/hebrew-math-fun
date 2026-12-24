@@ -3,7 +3,8 @@
 import { readdirSync } from 'node:fs';
 import { beforeEach, expect, it, vi } from 'vitest';
 import recorded from '../../src/device/recorded.json';
-import { hush, sentences, speak, voiceKey } from '../../src/device/voice.ts';
+import { fingerprint } from '../../src/util.ts';
+import { hush, sentences, speak } from '../../src/device/voice.ts';
 
 const said = vi.fn(), // by the device
   start = vi.fn(),
@@ -39,20 +40,27 @@ beforeEach(() => {
 });
 
 it('every recording on the list is there, and no other', () => {
-  expect(readdirSync('public/voice').toSorted()).toEqual(recorded.map((k) => `${k}.ogg`).toSorted());
+  const files = readdirSync('public/voice');
+  expect(files.filter((f) => !/^\w+\.ogg$/.test(f))).toEqual([]);
+  expect(files.map((f) => f.slice(-9, -4)).toSorted()).toEqual(recorded.match(/.{5}/g));
 });
 it('reads a text sentence by sentence', () => {
   expect(sentences('יֵשׁ 3. בָּאוּ עוֹד 2! כַּמָּה?')).toEqual(['יֵשׁ 3.', 'בָּאוּ עוֹד 2!', 'כַּמָּה?']);
 });
 it('plays recorded sentences one after the other', async () => {
   await speak('כמה יש ביחד? 7');
-  expect(fetched.mock.calls.flat()).toEqual(['כמה יש ביחד?', '7'].map((t) => `voice/${voiceKey(t)}.ogg`));
+  expect(fetched.mock.calls.flat()).toEqual(['כמה יש ביחד?', '7'].map((t) => `voice/${fingerprint(t)}.ogg`));
   expect(start.mock.calls.flat()).toEqual([0, 1.25]);
+  expect(said).not.toHaveBeenCalled();
+});
+it('plays recorded English', async () => {
+  await speak('cat', 'en');
+  expect(fetched).toHaveBeenCalledExactlyOnceWith(`voice/${fingerprint('cat')}.ogg`);
   expect(said).not.toHaveBeenCalled();
 });
 it.each([
   ['a sentence with no recording', 'כמה יש ביחד? משפט שאין לו הקלטה.', 'he'],
-  ['English', 'cat', 'en'],
+  ['English with no recording', 'a word nobody recorded', 'en'],
 ])("the device's voice reads %s", async (_, text, lang) => {
   await speak(text, lang);
   expect(said).toHaveBeenCalledWith(expect.objectContaining({ text }));

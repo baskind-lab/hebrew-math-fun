@@ -1,10 +1,9 @@
-<!-- Answering by choosing: four options, by tap, by the keys 1–4, said aloud, or a number up to 10 shown with fingers. -->
+<!-- Answering by choosing: four options, by tap, by the keys 1–4, or said aloud. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { canTalk, listen } from '../device/speech.ts';
   import { G, correct, miss } from '../round.ts';
   import type { Question } from '../types.ts';
-  import Fingers from './Fingers.svelte';
   import Options from './Options.svelte';
 
   let { q, children }: { q: Question; children: Snippet } = $props();
@@ -36,20 +35,6 @@
     fb = 'לא שמעתי טוב – נסו שוב 🙂';
     why = false;
   }
-  /** All the options are numbers, and the answer fits on two hands. */
-  const countable = $derived(
-    !!navigator.mediaDevices &&
-      Number(q.ans) >= 1 &&
-      Number(q.ans) <= 10 &&
-      q.opts!.every((o) => typeof o.v === 'number' && o.l === o.v),
-  );
-  function show(n: number) {
-    if (G!.busy) return;
-    const i = q.opts!.findIndex((o) => o.v === n);
-    if (i >= 0) return pick(i);
-    fb = `סָפַרְתִּי ${n} אֶצְבָּעוֹת, וְזֹאת לֹא אַחַת הַתְּשׁוּבוֹת 🙂`;
-    why = false;
-  }
   function key(e: KeyboardEvent) {
     if (/^[1-6]$/.test(e.key)) pick(Number(e.key) - 1);
   }
@@ -62,6 +47,5 @@
     {listening ? '👂 מקשיבים...' : '🎙️ אומרים בקול'}
   </button>
 {/if}
-{#if countable}<Fingers tell={show} />{/if}
 <div id="fb" class={['fb', { nk: why }]} aria-live="polite">{fb}</div>
 {@render children()}

@@ -20,6 +20,11 @@ const SCREENS = [
   '#heb',
   '#mol-ilmap-learn',
   '#daily',
+  '#story',
+  '#story-dragon',
+  '#outside',
+  '#journey',
+  '#draw',
   '#books-math',
   '#books-heb',
   '#shop',
@@ -27,6 +32,26 @@ const SCREENS = [
   '#cert',
   '#a11y',
 ];
+
+/** The messages that pop up, short and long, which leave the screen (they grow by a tenth on landing) or hang off its middle. */
+const lostMessages = (page) =>
+  page.evaluate(() =>
+    [
+      ['מעולה! ⭐'],
+      ['🔥 10 ברצף!', 'fire'],
+      ['⬆️ עָלִית לְשָׁלָב 10 🦄 🏅 מדבקה חדשה!', 'fire'],
+      ['📜 המסלול היומי הושלם! +20 🪙'],
+      ['המצלמה לא נפתחה. אפשר לסובב את הגוף כאן, עם האצבע 🙂'],
+    ].flatMap(([text, cls]) => {
+      toast(text, cls);
+      const el = document.querySelector('.toast');
+      el.style.animation = 'none';
+      const r = el.getBoundingClientRect(),
+        [left, right] = [r.left - r.width / 20, innerWidth - r.right - r.width / 20];
+      el.remove();
+      return left < 0 || right < 0 || Math.abs(left - right) > 2 ? [`${text} (${left | 0}, ${right | 0})`] : [];
+    }),
+  );
 
 const browser = await launch();
 for (const [name, device] of Object.entries(DEVICES)) {
@@ -36,13 +61,16 @@ for (const [name, device] of Object.entries(DEVICES)) {
   const spills = [];
   for (const h of SCREENS) {
     await go(h, 700);
-    const { over, text } = await page.evaluate(() => ({
+    const { over, text, bare } = await page.evaluate(() => ({
       over: document.documentElement.scrollWidth - innerWidth,
       text: document.querySelector('#app')?.textContent?.trim().length ?? 0,
+      bare: document.querySelector('.site')?.clientHeight > document.querySelector('.soil')?.clientHeight,
     }));
+    if (bare) spills.push(`${h}: the frame is taller than the picture in it`);
     if (over > 1) spills.push(`${h} (+${over}px)`);
     if (text < 20) spills.push(`${h} is empty`);
   }
+  spills.push(...(await lostMessages(page)));
   // a practice round starts and shows four answers
   await go('#math-addsub-play');
   await page.waitForSelector('.opt');
@@ -68,10 +96,11 @@ await Promise.all(
       await page.locator('.zooms button').last().click();
     }
     await page.evaluate(() => loadContent());
+    found.push(...(await lostMessages(page)));
     for (const h of [...SCREENS, '#players', '#fin', '#eng-colors-learn', '#fin-smart-play', '#math-meas-play']) {
       await go(h, 400);
       found.push(...(await spills(page)));
-      if (!h.endsWith('-play') && !(await page.locator('.mechip').isVisible()))
+      if (h !== '#players' && !(await page.locator('.mechip').isVisible()))
         found.push(`${h}: the player cannot be reached`);
     }
     await go('#report');

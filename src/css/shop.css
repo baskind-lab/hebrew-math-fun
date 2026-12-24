@@ -48,14 +48,14 @@
   display: block;
   transform-origin: 50% 92%;
 }
-/* they are alive: each breathes at its own pace, and now and then gives a small hop */
-:where(.sh-img, .mineg) svg {
+/* the child's own are alive (on the shelves 64 at once would slow the scroll): each breathes at its own pace, and now and then gives a small hop */
+.mineg svg {
   animation: breathe 9s ease-in-out -2s infinite;
 }
-:where(.shopi:nth-child(3n), .mineg button:nth-child(3n)) svg {
+:where(.mineg button:nth-child(3n)) svg {
   animation-duration: 11s;
 }
-:where(.shopi:nth-child(4n + 1), .mineg button:nth-child(4n + 1)) svg {
+:where(.mineg button:nth-child(4n + 1)) svg {
   animation-delay: -6s;
 }
 .rtag {

@@ -3,6 +3,7 @@
  * A topic is defined once, in the module that holds its questions (its `TOPICS` export);
  * here it only takes its place. Adding a topic = defining it there + writing its id here.
  */
+import { PART_OF } from '../cabin/rooms.ts';
 import type { Subject, Topic, TopicsBy } from '../types.ts';
 import { G_, TOPICS as base } from './games.ts';
 import { grade2 } from './grade2.ts';
@@ -82,9 +83,6 @@ const POOL: TopicsBy[] = [
   mathMore,
   grammar,
 ];
-
-/** Subjects shown as a card on another's board. Time has no card: the cuckoo clock on the home wall opens it. */
-export const PART_OF: Record<string, string> = { fin: 'math', logic: 'math' };
 
 /** Put a subject's topics in the order of its list; a topic missing from the list, or listed twice, stops the build. */
 function ordered(id: string, order: string): Topic[] {

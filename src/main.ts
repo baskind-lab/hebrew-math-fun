@@ -1,13 +1,13 @@
 /** Entry point: the app (all screens), what works on every screen, then the first render. */
+import './cabin/pictures.ts';
 import './device/haptics.ts';
 import './a11y.ts';
 import './fit-text.ts';
 import './cabin/tilt-depth.ts';
 import './update.ts';
-import { go, render } from './app.ts';
-import { S, applyZoom, keepData, watchIdle } from './core.ts';
-import { shared } from './dictation.ts';
-import { loadContent } from './content/knowledge.ts';
+import { idle, onNewWidth } from './util.ts';
+import { go, render, screens } from './app.ts';
+import { S, applyZoom, keepData, shared, watchIdle } from './core.ts';
 
 // End-to-end tests (tests/) open the page with ?e2e and drive it through these.
 if (new URLSearchParams(location.search).has('e2e')) await import('./e2e-hooks.ts');
@@ -26,9 +26,9 @@ if (text) {
   history.replaceState(null, '', `${location.pathname}#report`);
 }
 applyZoom();
-addEventListener('resize', () => applyZoom());
+onNewWidth(applyZoom);
 if (S.players.length) keepData(); // there is progress to lose
 render();
 watchIdle(() => go(''));
-// the learn cards and question banks follow once the first screen is up
-(globalThis.requestIdleCallback ?? setTimeout)(() => void loadContent());
+// the other screens come once the first is up, and after them the learn cards and question banks
+void screens().then((s) => idle(s.getReady));
