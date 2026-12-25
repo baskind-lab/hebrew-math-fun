@@ -8,6 +8,7 @@
   import { render } from '../app.ts';
   import { SP } from '../arcade.ts';
   import type { Question } from '../types.ts';
+  import AskedQuestion from './AskedQuestion.svelte';
   import Options from './Options.svelte';
   import TopBar from './TopBar.svelte';
 
@@ -112,11 +113,7 @@
     <div class="count">{count}</div>
   {:else}
     {#key q}
-      <div class="q">
-        {@html q.q}
-        {#if q.say}<button class="say" data-say={q.say} data-lang={q.lang || 'he'}>🔊</button>{/if}
-      </div>
-      {@html q.html}
+      <AskedQuestion {q} />
       <Options opts={q.opts!} {marks} {pick} />
     {/key}
   {/if}

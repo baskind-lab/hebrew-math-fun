@@ -117,12 +117,13 @@ const names = await page.evaluate(async () => {
     },
     shevat: () => [photo('planter_pot_clay', 0.75), soil, photo('pine_sapling_small', 1.4, [0, 0.55, 0], 0, [0])],
     purim: () => {
+      const corner = (i) => (i * 2 * Math.PI) / 3 + Math.PI / 2;
       const cookie = (at, turn) => {
         const g = new T.Group();
         const s = new T.Shape(),
           R = 0.5;
         for (let i = 0; i < 3; i++) {
-          const a = (i * 2 * Math.PI) / 3 + Math.PI / 2,
+          const a = corner(i),
             b = a + Math.PI / 3;
           if (!i) s.moveTo(R * Math.cos(a), R * Math.sin(a));
           s.quadraticCurveTo(
@@ -148,7 +149,7 @@ const names = await page.evaluate(async () => {
         g.add(base, solid(new T.SphereGeometry(0.25, 32, 20), { color: '#24120c', roughness: 0.35 }, [0, 0.1, 0]));
         g.children[1].scale.y = 0.5;
         for (let i = 0; i < 3; i++) {
-          const a = (i * 2 * Math.PI) / 3 + Math.PI / 2,
+          const a = corner(i),
             p = (k, t, y) => new T.Vector3(k * Math.cos(t), y, -k * Math.sin(t));
           const fold = new T.QuadraticBezierCurve3(
             p(0.47, a, 0.14),

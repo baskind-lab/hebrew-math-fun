@@ -25,18 +25,22 @@ it('everything said on the way is written correctly, and each thing has ten part
   }
 });
 it.each(SEASONS)('%s: the cabin and all that is built there have their pictures and places', (season) => {
+  const day = (scene: string) => expect(pictureOf(season, scene), scene).toBeDefined(),
+    dayAndNight = (scene: string) => [scene, `${scene}-night`].forEach(day);
+  dayAndNight('window');
   for (const scene of ['cabin-tall', 'cabin-wide']) {
-    expect(pictureOf(season, scene), scene).toBeDefined();
+    dayAndNight(scene);
     expect(viewOf(season, scene)).toHaveProperty('leave');
   }
   for (const build of buildsIn(season)) {
     const view = viewOf(season, build);
     expect(BUILDS).toHaveProperty(build);
-    expect(pictureOf(season, build)).toBeDefined();
+    dayAndNight(build);
+    day(`${build}-lit`);
     expect(view.parts).toHaveLength(TASKS);
-    for (let n = 1; n <= TASKS; n++) expect(pictureOf(season, `${build}-${n}`), `${build}-${n}`).toBeDefined();
-    if (view.front) expect(pictureOf(season, `${build}-front`)).toBeDefined();
-    if (view.sails) expect(pictureOf(season, `${build}-sails`)).toBeDefined();
+    for (let n = 1; n <= TASKS; n++) day(`${build}-${n}`);
+    if (view.front) day(`${build}-front`);
+    if (view.sails) day(`${build}-sails`);
   }
 });
 it('every hero stands outside', () => {

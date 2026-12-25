@@ -440,7 +440,7 @@ button.bill:active {
   padding: 1px 12px;
   border-radius: 4px;
   font: 800 0.95rem/1.5 var(--fun);
-  background: var(--grain-h), linear-gradient(180deg, #f0d7a6, #c99a5e);
+  background: var(--oak);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
 }
 .tag {

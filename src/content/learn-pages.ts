@@ -20,6 +20,12 @@ import {
   WORDS,
 } from './word-banks.ts';
 import { clockSVG, fmt, timeWords } from './clock.ts';
+
+/** What the page's buttons do, each by its name. */
+const onButtons = (el: HTMLElement, press: (name: string) => void) => {
+  for (const b of el.querySelectorAll<HTMLElement>('[data-x]')) b.onclick = () => press(b.dataset.x!);
+};
+
 /** Tens and ones to see. */
 export const blocks = (n: number) =>
   `<div class="blocks">${'<span class="ten"></span>'.repeat(Math.floor(n / 10))}${'<span class="one"></span>'.repeat(n % 10)}</div>`;
@@ -70,18 +76,14 @@ export const L_: Record<string, (el: HTMLElement) => void> = {
   <button class="opbtn" data-x="op">${op === '+' ? '➕' : '➖'}</button>
   <div class="step"><button data-x="b-">−</button><b>${b}</b><button data-x="b+">+</button></div></div>
   <div class="emojis">${op === '+' ? '🍎'.repeat(a) + ' ➕ ' + '🍏'.repeat(b) : '🍎'.repeat(a - b) + `<span class="gone">${'🍎'.repeat(b)}</span>`}</div>${eq(`${a} ${op} ${b} = ${r}`)}`;
-      el.querySelectorAll<HTMLElement>('[data-x]').forEach(
-        (x) =>
-          (x.onclick = () => {
-            const k = x.dataset.x;
-            if (k === 'op') op = op === '+' ? '−' : '+';
-            if (k === 'a+' && a < 10) a++;
-            if (k === 'a-' && a > 0) a--;
-            if (k === 'b+' && b < 10) b++;
-            if (k === 'b-' && b > 0) b--;
-            draw();
-          }),
-      );
+      onButtons(el, (k) => {
+        if (k === 'op') op = op === '+' ? '−' : '+';
+        if (k === 'a+' && a < 10) a++;
+        if (k === 'a-' && a > 0) a--;
+        if (k === 'b+' && b < 10) b++;
+        if (k === 'b-' && b > 0) b--;
+        draw();
+      });
     };
     draw();
   },
@@ -135,17 +137,13 @@ export const L_: Record<string, (el: HTMLElement) => void> = {
     .join('')}</div>
   <h3>📋 לוח הכפל – לחצו על משבצת</h3><div class="ttable eq">${[...Array(10)].map((_, i) => [...Array(10)].map((_, j) => `<button class="${sel && (sel[0] === i + 1 || sel[1] === j + 1) ? (sel[0] === i + 1 && sel[1] === j + 1 ? 'hit' : 'hl') : ''}" data-t="${i + 1},${j + 1}">${(i + 1) * (j + 1)}</button>`).join('')).join('')}</div>
   ${sel ? eq(`${sel[0]} × ${sel[1]} = ${sel[0] * sel[1]}`) : ''}`;
-      el.querySelectorAll<HTMLElement>('[data-x]').forEach(
-        (x) =>
-          (x.onclick = () => {
-            const k = x.dataset.x;
-            if (k === 'r+' && r < 10) r++;
-            if (k === 'r-' && r > 1) r--;
-            if (k === 'c+' && c < 10) c++;
-            if (k === 'c-' && c > 1) c--;
-            draw();
-          }),
-      );
+      onButtons(el, (k) => {
+        if (k === 'r+' && r < 10) r++;
+        if (k === 'r-' && r > 1) r--;
+        if (k === 'c+' && c < 10) c++;
+        if (k === 'c-' && c > 1) c--;
+        draw();
+      });
       el.querySelectorAll<HTMLElement>('[data-t]').forEach(
         (x) =>
           (x.onclick = () => {
@@ -180,29 +178,25 @@ export const L_: Record<string, (el: HTMLElement) => void> = {
       el.innerHTML = `<div class="tip">🕒 <b>המחוג הקצר</b> מראה את השעה. <b style="color:#a8442f">המחוג הארוך</b> מראה את הדקות.<br>כשהארוך על 12 – שעה עגולה. על 6 – וחצי. על 3 – ורבע. על 9 – רבע ל...</div>
   ${clockSVG(h, m)}${eq(fmt(h, m))}<div class="tip big2">${timeWords(h, m)} ${spk(timeWords(h, m))}</div>
   <div class="lab"><button class="btn2 alt" data-x="h-">⏪ שעה</button><button class="btn2 alt" data-x="m-">◀ 5 דקות</button><button class="btn2" data-x="m+">5 דקות ▶</button><button class="btn2" data-x="h+">שעה ⏩</button></div>`;
-      el.querySelectorAll<HTMLElement>('[data-x]').forEach(
-        (x) =>
-          (x.onclick = () => {
-            const k = x.dataset.x;
-            if (k === 'h+') h = (h % 12) + 1;
-            if (k === 'h-') h = h === 1 ? 12 : h - 1;
-            if (k === 'm+') {
-              m += 5;
-              if (m === 60) {
-                m = 0;
-                h = (h % 12) + 1;
-              }
-            }
-            if (k === 'm-') {
-              m -= 5;
-              if (m < 0) {
-                m = 55;
-                h = h === 1 ? 12 : h - 1;
-              }
-            }
-            draw();
-          }),
-      );
+      onButtons(el, (k) => {
+        if (k === 'h+') h = (h % 12) + 1;
+        if (k === 'h-') h = h === 1 ? 12 : h - 1;
+        if (k === 'm+') {
+          m += 5;
+          if (m === 60) {
+            m = 0;
+            h = (h % 12) + 1;
+          }
+        }
+        if (k === 'm-') {
+          m -= 5;
+          if (m < 0) {
+            m = 55;
+            h = h === 1 ? 12 : h - 1;
+          }
+        }
+        draw();
+      });
     };
     draw();
   },

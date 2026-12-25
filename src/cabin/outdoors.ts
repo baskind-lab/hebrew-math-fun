@@ -1,6 +1,6 @@
 /** The world outside the cabin, in every season: its pictures and where things are in them, both made by tools/outdoors.py. */
 import type { Season } from '../types.ts';
-import { outside } from './weather.svelte.ts';
+import { outside, sky } from './weather.svelte.ts';
 import PLACES from './outdoors.json';
 
 /** Left, top, width and height, in percents of the picture. */
@@ -30,9 +30,11 @@ export const pictureOf = (season: Season, scene: string) => PICS[`../images/outd
 /** The cabin on an upright screen and on a wide one. */
 export const WIDE = '(min-aspect-ratio: 1/1)';
 export const cabinScene = (wide: boolean) => (wide ? 'cabin-wide' : 'cabin-tall');
-/** Brings the first view while the child still signs in. */
+/** Brings the first view, and its stars, while the child still signs in. */
 export const bringCabin = () => {
-  new Image().src = pictureOf(outside().looks, cabinScene(matchMedia(WIDE).matches))!;
+  const scene = cabinScene(matchMedia(WIDE).matches);
+  for (const name of sky.light === 'night' ? [scene, `${scene}-night`] : [scene])
+    new Image().src = pictureOf(outside().looks, name)!;
 };
 export const viewOf = <V = BuildView>(season: Season, scene: string) =>
   (PLACES as unknown as Record<string, V>)[`${season}-${scene}`]!;

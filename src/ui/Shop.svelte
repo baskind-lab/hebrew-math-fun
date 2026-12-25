@@ -81,7 +81,7 @@
       {@html stickersHTML(p)}
     </div>
   {:else}
-    <p class="purse">{@html coinArt} <b class="coins">{coinsOf(p)}</b></p>
+    <p class="savings">{@html coinArt} <b class="coins">{coinsOf(p)}</b></p>
     <!-- the squishies are drawn plain (no sparkles) so the shelves stay calm -->
     <div class="shopg">
       {#each SQ_SHOP.slice(0, onShelf) as it (it.id)}
