@@ -26,11 +26,22 @@ test('new versions come by themselves, and the site opens without a network', as
   let page = await context.newPage();
   const version = () =>
       page.evaluate(() => /index-(.*)\.js/.exec(document.querySelector('script[type=module]').src)[1]),
-    /** The page switched to this version by itself. */
-    becomes = (name) =>
-      page.waitForFunction((n) => document.querySelector('script[type=module]')?.src.includes(`index-${n}.`), name, {
-        timeout: 15_000,
-      }),
+    /** The page switched to this version by itself. The old service worker leaves when it rests. A watched one (as here)
+     *  never rests, so if the new one still waits for it, it is sent to rest, as the browser does by itself after half a minute. */
+    becomes = async (name) => {
+      const browser = await context.newCDPSession(page);
+      await browser.send('ServiceWorker.enable');
+      await expect(async () => {
+        if ((await version()) === name) return;
+        if (
+          await page.evaluate(
+            async () => (await navigator.serviceWorker.getRegistration())?.waiting?.state === 'installed',
+          )
+        )
+          await browser.send('ServiceWorker.stopAllWorkers');
+        throw Error(`not yet ${name}`);
+      }).toPass({ timeout: 30_000, intervals: [3000] });
+    },
     visible = async () => {
       await page.locator('.logo').waitFor(); // the site has started and listens
       await page.evaluate(() => dispatchEvent(new Event('visibilitychange')));

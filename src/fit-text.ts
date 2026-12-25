@@ -1,7 +1,7 @@
 /** A word too long for its place (large text, a narrow phone) is written smaller, instead of spilling out or being cut. */
 import { app, onNewWidth } from './util.ts';
 
-const PLACES = '.opt, .ttl, .again, .brand, .chip, .plaque, .btn2, .two a, .topic b, .tabs button';
+const PLACES = '.opt, .wcard, .ttl, .again, .brand, .chip, .plaque, .btn2, .two a, .topic b, .tabs button';
 
 /** Is what is written wider than the room between the paddings? (Shares of the box, so page zoom does not matter.) */
 const text = document.createRange();

@@ -9,6 +9,7 @@ for (const seed of [1, 2, 3, 4, 5, 6])
   test(`a restless child, number ${seed}`, async ({ page, site }) => {
     let luck = seed;
     const upTo = (n) => (luck = (luck * 48271) % 2147483647) % n;
+    page.on('crash', () => console.log('CRASH', seed, JSON.stringify(test.info().annotations), page.url()));
     page.on('dialog', (d) => (upTo(2) ? d.accept() : d.dismiss()));
     await page.context().route(/^http(?!:\/\/localhost)/, (r) => r.abort()); // a reported mistake opens GitHub
     page.on('filechooser', () => {}); // no files here

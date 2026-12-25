@@ -25,13 +25,22 @@ export default defineConfig({
       name: 'iphone',
       testDir: 'tests/browser',
       testIgnore: CHROME_ONLY,
-      use: { ...devices['iPhone 15'], launchOptions: {} },
+      // WebKit without a graphics chip draws very slowly: few pages at once, little motion, and patience
+      workers: 2,
+      timeout: 300_000,
+      expect: { timeout: 30_000 },
+      use: {
+        ...devices['iPhone 15'],
+        launchOptions: {},
+        actionTimeout: 30_000,
+        contextOptions: { reducedMotion: 'reduce' },
+      },
     },
     {
       name: 'firefox',
       testDir: 'tests/browser',
       testIgnore: CHROME_ONLY,
-      use: { ...devices['Desktop Firefox'], isMobile: undefined, hasTouch: true, launchOptions: {} },
+      use: { ...devices['Desktop Firefox'], isMobile: undefined, hasTouch: false, launchOptions: {} },
     },
   ],
 });

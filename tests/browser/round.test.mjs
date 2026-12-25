@@ -26,7 +26,7 @@ test('what a right answer sends flying is there, and gone again', async ({ page,
   await inRound(page);
   await play(page, 1);
   await expect(page.locator('body > canvas')).toHaveCount(1); // canvas-confetti
-  await expect(page.locator('body > canvas')).toHaveCount(0);
+  await expect(page.locator('body > canvas')).toHaveCount(0, { timeout: 25_000 }); // slow where frames are few
 });
 
 test.describe('the bonus games', () => {

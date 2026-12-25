@@ -19,9 +19,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: every question and a restless child, run: npm run weekly -- --project=long }
-          - { name: screens of all sizes, run: npm run weekly -- --project=smallest --project=tablet --project=computer --project=television }
-          - { name: iPhone, browsers: webkit, run: npm run weekly -- --project=iphone }
+          - {
+              name: every question and a restless child,
+              run: 'DEBUG=pw:browser npm run weekly -- --project=long 2>&1 | grep -vE "DevTools|<launch|GPU stall|dbus"',
+            }
+          - {
+              name: screens of all sizes,
+              run: npm run weekly -- --project=smallest --project=tablet --project=computer --project=television,
+            }
+          - { name: iPhone 1/3, browsers: webkit, run: npm run weekly -- --project=iphone --shard=1/3 }
+          - { name: iPhone 2/3, browsers: webkit, run: npm run weekly -- --project=iphone --shard=2/3 }
+          - { name: iPhone 3/3, browsers: webkit, run: npm run weekly -- --project=iphone --shard=3/3 }
           - { name: Firefox, browsers: firefox, run: npm run weekly -- --project=firefox }
           - { name: thousands of questions, run: QUESTIONS=1000 npm test }
           # are the unit tests good enough to notice a bug put in on purpose?
