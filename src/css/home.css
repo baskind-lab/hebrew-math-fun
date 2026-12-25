@@ -514,6 +514,11 @@
 .window .landscape > img {
   object-position: 50% 14%;
 }
+@media (min-width: 700px) {
+  .window .landscape > img {
+    object-position: 50% 36%;
+  }
+}
 /* the bars, the shine of the glass, and the shade of the frame on it */
 .window::after {
   content: '';
