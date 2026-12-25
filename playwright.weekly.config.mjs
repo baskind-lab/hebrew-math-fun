@@ -16,7 +16,8 @@ export default defineConfig({
   retries: 1,
   timeout: 120_000,
   projects: [
-    { name: 'long', testMatch: /(weekly\/.*|leaks)\.test\.mjs/ },
+    // the whole Chromium: the small one of the other tests crashes now and then in the games of saying aloud
+    { name: 'long', testMatch: /(weekly\/.*|leaks)\.test\.mjs/, use: { channel: 'chromium' } },
     size('smallest', { width: 320, height: 568 }),
     size('tablet', devices['Galaxy Tab S4'].viewport),
     size('computer', { width: 1366, height: 768 }),
