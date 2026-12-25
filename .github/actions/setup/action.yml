@@ -15,5 +15,7 @@ runs:
       shell: bash
     - run: npm audit --audit-level=high
       shell: bash
-    - run: npx playwright install --with-deps ${{ inputs.browsers }}
+    - run: npx playwright install --with-deps "$BROWSERS"
       shell: bash
+      env:
+        BROWSERS: ${{ inputs.browsers }}
