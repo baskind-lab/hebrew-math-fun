@@ -9,10 +9,8 @@ test('no WCAG problems on the main screens, and nothing repaints all the time', 
   await page.setViewportSize({ width: page.viewportSize().width, height: 2400 });
   for (const h of ['', 'math', 'math-addsub-learn', 'math-addsub-play', 'report', 'shop', 'a11y']) {
     await site.go(h, 600);
-    // what is still coming in is half transparent
-    await page.waitForFunction(() =>
-      document.getAnimations().every((a) => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity),
-    );
+    // the screen slides in half transparent
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.animationName !== 'enter'));
     const { violations } = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
