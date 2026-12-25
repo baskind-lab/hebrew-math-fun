@@ -55,7 +55,7 @@ const TOC: [Omit<Subject, 'topics'>, order: string][] = [
   ],
   [
     { id: 'mol', t: 'מולדת', ic: '🗺️', c: '#ef4444' },
-    'kfam khelp kroad khol isr ilmap map hol fam road class regions state town water2 past gov people',
+    'kfam khelp kroad khol isr ilmap map hol fam road class beny world regions state town water2 past gov people',
   ],
   [{ id: 'logic', t: 'חשיבה', ic: '🧠', c: '#8b5cf6' }, 'odd pattern sym sudoku'],
 ];

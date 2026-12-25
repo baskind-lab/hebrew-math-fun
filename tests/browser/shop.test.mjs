@@ -28,6 +28,7 @@ test('buying: the change question gives a bonus, and the squishy joins the colle
   await expect(mine).toHaveCount(had - 1);
 });
 test('a pressed button keeps the size of its text', async ({ page, site }) => {
+  test.skip(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)); // then there is no ripple
   await site.go('shop');
   const [ripple, before, after] = await page
     .locator('.tabs button')
@@ -59,6 +60,7 @@ test('five days of practice in a week open the chest', async ({ page, site }) =>
   await page.click('.mechip.ready');
   await page.click('#chest.ready');
   await expect.poll(() => page.evaluate(() => me().squishies.length)).toBe(owned + 1);
+  await page.locator('#player').waitFor({ state: 'hidden' });
   await page.click('.mechip');
   await page.click('#chest');
   await expect(page.locator('.toast')).toContainText('יום ראשון'); // when the next one comes

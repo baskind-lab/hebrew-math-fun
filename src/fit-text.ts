@@ -17,7 +17,7 @@ function fit() {
   let long = [...document.querySelectorAll<HTMLElement>(PLACES)];
   for (const e of long) e.style.fontSize = '';
   // a little smaller each turn; a turn measures everything and only then writes, so the page is laid out once a turn
-  for (let turn = 0; turn < 5; turn++) {
+  for (let turn = 0; turn < 8; turn++) {
     const sizes = long.filter(tooLong).map((e) => [e, parseFloat(getComputedStyle(e).fontSize)] as const);
     if (!sizes.length) return;
     for (const [e, size] of sizes) e.style.fontSize = `${size * 0.9}px`;

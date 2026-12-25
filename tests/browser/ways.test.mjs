@@ -88,7 +88,8 @@ test('a round opened from a shared link leads home', async ({ site: { page } }) 
   await page.waitForFunction(() => globalThis.G?.q);
   await expect(page.locator('.top a.back').first()).toHaveAttribute('href', '#');
 });
-test('"back" answers a tap the moment a screen opens', async ({ page, site }) => {
+test('"back" answers a tap the moment a screen opens', async ({ hasTouch, page, site }) => {
+  test.skip(!hasTouch);
   for (let i = 0; i < 3; i++) {
     await site.go('math', 400);
     await site.go('math-addsub-learn', 120); // it is still sliding in
