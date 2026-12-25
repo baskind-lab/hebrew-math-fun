@@ -3,15 +3,14 @@
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
 }
-html,
-body {
-  margin: 0;
-  min-height: 100%;
-}
 html {
   overflow-x: hidden;
+  scrollbar-color: color-mix(in oklab, var(--brand) 55%, white) transparent;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation; /* no double-tap zoom delay */
 }
 body {
+  margin: 0;
   overflow-x: clip; /* the beam and the roof are wider than the page: it must not slide sideways */
   /* Pics are the pictures (cabin/pictures.ts): after the letters, or they are looked through for every line of text */
   font-family: 'Rubik Variable', 'Noto Sans Hebrew Variable', Pics, system-ui, sans-serif;
@@ -173,17 +172,20 @@ h2 {
   min-height: 36px;
   padding: 2px 8px;
 }
-input[type='text'] {
+input[type='text'],
+.gate input {
   font-family: inherit;
-  font-size: 1.3rem;
-  padding: 10px 14px;
-  width: min(260px, 80%);
   text-align: center;
   border: 0;
   border-radius: 8px;
   color: var(--ink);
   background: var(--slip);
   box-shadow: var(--slot);
+}
+input[type='text'] {
+  font-size: 1.3rem;
+  padding: 10px 14px;
+  width: min(260px, 80%);
 }
 .hint {
   font-size: 0.9rem;
@@ -250,6 +252,13 @@ input[type='text'] {
   font-weight: 800;
   font-size: 1.55rem;
   color: #fff;
+  /* outlined, so the numbers read on every balloon colour */
+  text-shadow:
+    -1.5px -1.5px 0 rgba(30, 15, 5, 0.75),
+    1.5px -1.5px 0 rgba(30, 15, 5, 0.75),
+    -1.5px 1.5px 0 rgba(30, 15, 5, 0.75),
+    1.5px 1.5px 0 rgba(30, 15, 5, 0.75),
+    0 3px 3px rgba(0, 0, 0, 0.4);
 }
 .bal.pop {
   animation: balpop 0.35s forwards;
@@ -343,8 +352,7 @@ textarea {
 }
 .opt:hover,
 .btn2:hover {
-  filter: brightness(1.06) saturate(1.1);
-  transform: translateY(-2px);
+  filter: brightness(1.06) saturate(1.1); /* it may not move: from under a mouse at its edge it would tremble */
 }
 .opt:active,
 .btn2:active,
@@ -423,6 +431,10 @@ h1 {
   --slice: url('../images/textures/log-slice.webp') center / 100% 100%;
   --walnut-h: url('../images/textures/walnut.webp');
   --fibre: url('../images/textures/parchment.webp') 0 0 / 400px;
+  /* what boards, tags and sheets are made of */
+  --oak: var(--grain-h), linear-gradient(180deg, #f0d7a6, #c99a5e);
+  --pine: var(--grain-h), linear-gradient(180deg, #f1dcae, #d6b277);
+  --sheet: radial-gradient(120% 90% at 50% 35%, rgba(255, 252, 240, 0.55), transparent 70%), var(--fibre), var(--paper);
   --nails:
     radial-gradient(circle 3.5px at 50% 50%, #e2e2e6, #55555c 55%, #1c1c20 75%, transparent 80%) left 8px center / 9px
       9px no-repeat,
@@ -446,11 +458,6 @@ h1 {
 :is(h1, h2) {
   text-wrap: balance;
 }
-html {
-  scrollbar-color: color-mix(in oklab, var(--brand) 55%, white) transparent;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation; /* no double-tap zoom delay */
-}
 /* keyboard focus: a thick ring that stays visible on every background (and in forced-colors mode) */
 :focus-visible {
   outline: 3px solid #1e1b4b;
@@ -469,12 +476,6 @@ html {
     opacity 0.3s,
     translate 0.35s cubic-bezier(0.2, 1.3, 0.4, 1);
 }
-@media (prefers-reduced-motion: reduce) {
-  * {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
-}
 .mode:active {
   transform: translateY(var(--press)) scale(0.97);
   box-shadow: none;
@@ -483,7 +484,7 @@ html {
   transform: rotateY(-108deg);
 }
 .two a:hover {
-  transform: translateY(-2px);
+  filter: brightness(1.06);
 }
 .two a:active {
   transform: translateY(3px);
@@ -600,8 +601,6 @@ details.panel[open] > summary::after {
     transform 0.1s,
     box-shadow 0.1s;
 }
-.say,
-.talkb,
 :is(
   .btn2,
   .two a,
@@ -653,15 +652,12 @@ details.panel[open] > summary::after {
 .sex button,
 .grades button,
 .heroes .hc,
-.mineg button,
 .step button,
 .opbtn {
   color: var(--ink);
   border: 0;
   border-radius: 8px;
-  background:
-    radial-gradient(90% 70% at 50% 30%, rgba(255, 245, 220, 0.4), transparent 70%), var(--grain-h),
-    linear-gradient(180deg, #f0d7a6, #c99a5e);
+  background: radial-gradient(90% 70% at 50% 30%, rgba(255, 245, 220, 0.4), transparent 70%), var(--oak);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.55),
     inset 0 -3px 0 rgba(0, 0, 0, 0.15),
@@ -693,8 +689,7 @@ details.panel[open] > summary::after {
 .kbc button,
 .talkb,
 .tabs button.on,
-.bill,
-.bal span {
+.bill {
   text-shadow:
     0 1px 0 rgba(0, 0, 0, 0.55),
     0 0 3px rgba(0, 0, 0, 0.55),

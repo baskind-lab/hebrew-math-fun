@@ -77,15 +77,6 @@
   background: var(--grain-h), linear-gradient(90deg, #6f9e4c, #d4a23a, #a8442f);
   border-radius: 99px;
 }
-/* numbers on balloons: outlined so they read on every balloon colour */
-.bal span {
-  text-shadow:
-    -1.5px -1.5px 0 rgba(30, 15, 5, 0.75),
-    1.5px -1.5px 0 rgba(30, 15, 5, 0.75),
-    -1.5px 1.5px 0 rgba(30, 15, 5, 0.75),
-    1.5px 1.5px 0 rgba(30, 15, 5, 0.75),
-    0 3px 3px rgba(0, 0, 0, 0.4);
-}
 .memg {
   display: grid;
   grid-template-columns: repeat(var(--n), 1fr);

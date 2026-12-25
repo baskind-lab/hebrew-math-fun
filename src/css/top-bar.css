@@ -1,24 +1,27 @@
 /* The cabin's eave on top of every screen. It is part of the cabin and scrolls away with it; only the way back stays at hand. */
 
 .top {
+  --slot: clamp(40px, 11.5vw, 48px); /* every button on it is as big, and 6px from the next */
   position: relative;
   z-index: 40;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 70px;
-  margin-bottom: 14px;
-  padding: 14px 0 8px;
+  gap: 8px;
+  min-height: 72px;
+  margin-bottom: 12px;
+  padding: 16px 0 6px;
+  padding-inline-start: calc(var(--slot) + 6px); /* the way back hangs over its place */
 }
 .top > span {
   display: flex;
-  align-items: center;
-  gap: clamp(3px, 2vw, 14px);
-  min-width: 0;
+  flex: none;
+  gap: 6px;
 }
-.top > :last-child {
-  justify-content: flex-end;
+/* with room for it, the sign is in the middle of the page */
+@media (min-width: 700px) {
+  .top {
+    padding-inline-end: 214px;
+  }
 }
 /* a walnut beam from wall to wall */
 .top::before {
@@ -58,22 +61,36 @@
 .fade > :not(.top) {
   animation: enter 0.35s ease-out;
 }
+/* the screen's name, cut into a board: the upper edge of each letter is in shade, the lower one catches the light */
 .ttl {
   min-width: 0;
-  margin: 0;
-  font-weight: 800;
-  font-size: clamp(1rem, 4.6vw, 1.45rem);
+  margin: 0 auto;
+  padding: 5px 12px 6px;
+  border-radius: 6px;
+  color: #4a2410;
+  font: 700 clamp(1.05rem, 4.8vw, 1.6rem)/1.3 var(--fun);
   text-align: center;
+  text-shadow:
+    0 -1px 1px rgba(30, 10, 0, 0.75),
+    0 1.5px 0 rgba(255, 238, 200, 0.75);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  background: var(--grain-h), linear-gradient(180deg, #e9c48a, #bf8a4c);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 240, 205, 0.7),
+    inset 0 -3px 3px rgba(80, 40, 10, 0.45),
+    0 3px 6px rgba(0, 0, 0, 0.55);
 }
-.top .ttl {
-  color: #fbefd5;
-  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.6);
+/* large text: the buttons leave it little room */
+.tight .ttl {
+  padding-inline: 6px;
+  font-size: 3.6vw;
 }
-.chip,
-.back {
+.ttl span {
+  color: #8e2416;
+}
+.chip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -86,135 +103,55 @@
   font-weight: 700;
   font-size: 1rem;
   white-space: nowrap;
-}
-.chip {
   color: var(--ink);
-  background: var(--grain-h), linear-gradient(180deg, #f1dcae, #d6b277);
+  background: var(--pine);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.6),
     0 3px 0 #3b2410,
     0 4px 6px rgba(0, 0, 0, 0.4);
 }
-.mechip {
-  padding: 0 6px;
-}
-.mechip .av {
+/* the buttons of the eave: brass-edged plates of one size */
+.top :is(.back, .logo, .menub, .mechip) {
   display: grid;
   place-items: center;
+  flex: none;
+  width: var(--slot);
+  min-width: 0;
+  height: var(--slot);
+  padding: 0;
+  border-radius: 11px;
+  background: var(--grain-h), linear-gradient(180deg, #f3d9a4, #c9955a);
+  box-shadow:
+    inset 0 0 0 2px #b8842c,
+    inset 0 2px 0 2px rgba(255, 245, 215, 0.6),
+    0 3px 0 #3b2410,
+    0 5px 7px rgba(0, 0, 0, 0.5);
 }
-/* the way back hangs in the corner and stays there when the page scrolls */
-.back {
+/* the way back stays in its corner when the page scrolls */
+.top .back {
   position: fixed;
-  top: 28px;
-  inset-inline-end: max(10px, calc(50% - 536px));
+  top: calc(28px + (50px - var(--slot)) / 2);
+  inset-inline-start: max(10px, calc(50% - 536px));
   color: #fff;
   background: var(--grain-h), linear-gradient(180deg, #b8523a, #8a3424);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    0 3px 0 #4a1a10,
-    0 4px 6px rgba(0, 0, 0, 0.4);
 }
-/* it points out of the page */
 .back b {
-  font-size: 1.2rem;
+  font-size: 1.4rem;
   line-height: 1;
-  scale: -1 1;
-}
-
-/* the site's name, cut into a board: the upper edge of each letter is in shade, the lower one catches the light */
-.brand {
-  min-width: 0;
-  margin: 0;
-  padding: 5px 10px 6px;
-  border-radius: 6px;
-  font: 700 clamp(1.17rem, 5.1vw, 1.7rem)/1.1 var(--fun);
-  white-space: nowrap;
-  color: #4a2410;
-  text-shadow:
-    0 -1px 1px rgba(30, 10, 0, 0.75),
-    0 1.5px 0 rgba(255, 238, 200, 0.75);
-  background: var(--grain-h), linear-gradient(180deg, #e9c48a, #bf8a4c);
-  box-shadow:
-    inset 0 1.5px 0 rgba(255, 240, 205, 0.7),
-    inset 0 -3px 3px rgba(80, 40, 10, 0.45),
-    0 3px 6px rgba(0, 0, 0, 0.55);
-}
-/* with large text the title needs the room of the logo */
-.tight .logo:has(+ .ttl),
-.tight .brand {
-  display: none;
-}
-.brand span {
-  color: #8e2416;
-}
-.logo {
-  display: flex;
-  flex: none;
 }
 .logo img {
-  width: 46px;
-  height: 46px;
-  border-radius: 7px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
-}
-/* the menu: a brass button in the corner, and the shelf that opens under the beam */
-.menub {
-  width: 38px;
-  height: 44px;
-  padding: 0;
-  background: none;
+  width: calc(100% - 4px);
+  height: auto;
+  border-radius: 9px;
 }
 .menub .craft {
-  width: 30px;
-  height: 30px;
-  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.6));
+  width: 62%;
+  height: auto;
 }
-
-.tool {
-  position: relative;
-  display: grid;
-  place-items: end center;
-  width: clamp(34px, 11vw, 44px);
-  height: 48px;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
-.tool svg {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.6));
-}
-@media (max-width: 520px) {
-  .logo img {
-    width: 40px;
-    height: 40px;
-  }
-  .mechip {
-    padding: 0 4px;
-  }
-  .menub {
-    width: 30px;
-  }
-}
-/* how far the child is on today's path: a brass coin at the foot of their picture */
-.mechip {
-  position: relative;
-}
-.mechip small {
-  position: absolute;
-  bottom: -5px;
-  inset-inline-start: 50%;
-  translate: 50%;
-  padding: 0 6px;
-  border-radius: 99px;
-  color: #3b2a1a;
-  font: 800 0.75rem/1.4 var(--fun);
-  text-shadow: none;
-  background: linear-gradient(#ffe08a, #f2b632);
-  box-shadow: 0 2px 0 #a0761e;
+.mechip :is(svg, img) {
+  display: block;
+  width: calc(var(--slot) - 8px);
+  height: auto;
 }
 /* the week's chest can be opened: it wiggles, and so does the player, whose menu it is in */
 .ready :is(svg, img) {
@@ -349,6 +286,7 @@
 }
 .gpic .lamp {
   position: absolute;
+  display: block;
   z-index: 2;
   bottom: 24px;
   left: -46px;
@@ -394,11 +332,8 @@
   padding: 14px 20px 18px;
   line-height: 1.6;
   text-align: start;
-  color: var(--ink);
-  background: url('../images/textures/parchment.webp') center / 300px;
   border: 4px solid var(--walnut);
   border-radius: 10px;
-  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.6);
 }
 .gsays h2 {
   margin: 0 0 6px;
@@ -413,9 +348,9 @@
 .genie::backdrop {
   background: rgba(20, 10, 0, 0.55);
 }
+/* only a slide: while a screen fades in, the bare wall behind it flashes */
 @keyframes enter {
   from {
-    opacity: 0;
     transform: translateY(14px);
   }
 }

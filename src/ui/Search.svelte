@@ -1,4 +1,4 @@
-<!-- 🔍 The search on the home screen, opened by the magnifying glass: a slot in the wall; what is found hangs in place of the doors. -->
+<!-- 🔍 The search on the home screen, opened from the menu: a slot in the wall; what is found hangs in place of the doors. -->
 <script lang="ts">
   import { TONES } from '../cabin/drawings.ts';
   import { GRADES } from '../core.ts';

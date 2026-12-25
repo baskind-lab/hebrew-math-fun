@@ -308,4 +308,6 @@
   font: inherit;
   padding: 8px;
   border-radius: 10px;
+  color: var(--ink);
+  background: #fffaf0;
 }

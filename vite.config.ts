@@ -29,12 +29,14 @@ const LATIN = String.fromCharCode(...Array.from({ length: 95 }, (_, i) => 32 + i
 // and on any other host or sub-folder without changes.
 export default defineConfig({
   base: './',
+  appType: 'mpa', // a file that is missing is missing, also on this computer
   server: { port: 8765 },
   test: { dir: 'tests/unit' },
   // unit tests mount the real screens, as a browser does
   ...(process.env.VITEST && { resolve: { conditions: ['browser'] } }),
   // Fonts stay real files (never data: URLs), so the CSP can keep font-src 'self'; photos do not weigh on the scripts.
   build: {
+    sourcemap: true, // where an error happened, and which code the browser tests ran; phones do not fetch it
     assetsInlineLimit: (file) => (/\.(woff2|webp)$/.test(file) ? false : undefined),
   },
   plugins: [

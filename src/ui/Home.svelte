@@ -1,4 +1,4 @@
-<!-- Home: the search on top, a great window with the clock and a greeting sign in front of it, and a wall with a way in to each subject: four windows with shutters, and two doors with the stove between them. -->
+<!-- Home: a great window with the clock and a greeting sign in front of it, and a wall with a way in to each subject: four windows with shutters, and two doors with the stove between them. -->
 <script lang="ts">
   import { me, still } from '../core.ts';
   import { creak } from '../cabin/door-creak.ts';
@@ -7,7 +7,7 @@
   import { topicKeys, topicOf } from '../daily.ts';
   import { topicsFor } from '../grades.ts';
   import { SUB } from '../content/subjects.ts';
-  import { TONES, searchArt } from '../cabin/drawings.ts';
+  import { TONES } from '../cabin/drawings.ts';
   import { DOORS, FLOOR_DOORS, POP, doorPic } from '../cabin/home-doors.ts';
   import { roomBehind } from '../cabin/rooms.ts';
   import { outside } from '../cabin/weather.svelte.ts';
@@ -20,14 +20,14 @@
   import Stove from './Stove.svelte';
   import AirConditioner from './AirConditioner.svelte';
 
+  /** `seek`: the search is open. */
+  let { seek = false }: { seek?: boolean } = $props();
   const p = me()!,
     doors = DOORS.filter((id) => topicsFor(SUB[id]!).length);
   /** Where the child stopped, if it is still a topic of their stage. */
   const last = topicKeys().includes(p.last ?? '') ? topicOf(p.last!) : undefined;
   let opened = $state(''),
     query = $state(''),
-    /** The magnifying glass was tapped: the search is open. */
-    seek = $state(false),
     /** A friend opens one of the doors a crack and looks out. */
     peek = $state<{ id: string; pic: string } | null>(null);
 
@@ -72,19 +72,9 @@
     const from = location.hash;
     setTimeout(() => location.hash === from && (location.hash = id), 1100);
   }
-  function toggleSearch() {
-    seek = !seek;
-    query = '';
-  }
 </script>
 
-<TopBar>
-  {#snippet tool()}
-    <button class="tool seek" aria-label="חיפוש נושא" aria-expanded={seek} onclick={toggleSearch}>
-      {@html searchArt}
-    </button>
-  {/snippet}
-</TopBar>
+<TopBar back={seek ? '' : 'outside'} />
 {#if seek}<Search bind:query />{/if}
 <div class="lobby">
   <SeasonWindow />

@@ -4,7 +4,7 @@ import { G_ } from './games.ts';
 import { L_, merged, spk } from './learn-pages.ts';
 import { typing } from './spelling.ts';
 import type { QGen, Question, TopicsBy } from '../types.ts';
-import { readLetter } from '../device/handwriting.ts';
+import { drawStrokes, readLetter } from '../device/handwriting.ts';
 
 /** Handwriting letters, as taught from grade 1. */
 const SCRIPT_FONT = '"Gveret Levin"';
@@ -37,15 +37,6 @@ export interface Pad {
 /** What the pad needs to know about the task. */
 type PadTask = Pick<Question, 'mode' | 'target' | 'script'>;
 const ctx2d = (c: HTMLCanvasElement) => c.getContext('2d')!;
-/** Draws strokes as round lines. */
-function strokePath(x: CanvasRenderingContext2D, strokes: Stroke[], dot = false) {
-  for (const s of strokes) {
-    x.beginPath();
-    s.forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p)));
-    if (dot && s.length === 1) x.lineTo(s[0]![0] + 0.1, s[0]![1]);
-    x.stroke();
-  }
-}
 const TRACE_WORDS = ['אבא', 'אמא', 'דג', 'יד', 'לב', 'גשם', 'רוח', 'שמש', 'סוס', 'פיל'];
 G_.pencil = ((l) => {
   if (l === 1) {
@@ -169,7 +160,7 @@ export function padSetup(pad: HTMLElement, q: PadTask): Pad {
       ctx.clearRect(0, 0, W, H);
       ctx.strokeStyle = '#2b2d42';
       ctx.lineWidth = P.lw;
-      strokePath(ctx, P.strokes, true);
+      drawStrokes(ctx, P.strokes);
     },
     clear() {
       P.strokes = [];
@@ -259,13 +250,13 @@ function score(target: string, P: Pad, strokes: Stroke[], wide: number) {
     x.lineJoin = 'round';
     x.strokeStyle = '#000';
     x.lineWidth = P.lw + 10;
-    strokePath(x, strokes, true);
+    drawStrokes(x, strokes);
   });
   const I0 = gridOf(P, (x) => {
     x.lineCap = 'round';
     x.strokeStyle = '#000';
     x.lineWidth = P.lw;
-    strokePath(x, strokes);
+    drawStrokes(x, strokes, false);
   });
   let t = 0,
     tc = 0,

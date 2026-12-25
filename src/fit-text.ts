@@ -1,8 +1,10 @@
 /** A word too long for its place (large text, a narrow phone) is written smaller, instead of spilling out or being cut. */
 import { app, onNewWidth } from './util.ts';
 
-const PLACES = '.opt, .ttl, .again, .brand, .chip, .plaque, .btn2, .two a, .topic b, .tabs button';
+const PLACES = '.opt, .wcard, .ttl, .again, .chip, .plaque, .btn2, .two a, .topic b, .tabs button';
 
+/** Pixels. Text with nikud on an enlarged page is up to 3 wider than the place Safari gives it, however small it is written. */
+const SLACK = 4;
 /** Is what is written wider than the room between the paddings? (Shares of the box, so page zoom does not matter.) */
 const text = document.createRange();
 function tooLong(e: HTMLElement) {
@@ -11,7 +13,7 @@ function tooLong(e: HTMLElement) {
   if (ink) text.setEndBefore(ink);
   const { paddingLeft, paddingRight } = getComputedStyle(e),
     room = (e.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight)) / e.offsetWidth;
-  return text.getBoundingClientRect().width > e.getBoundingClientRect().width * room + 1;
+  return text.getBoundingClientRect().width > e.getBoundingClientRect().width * room + SLACK;
 }
 function fit() {
   let long = [...document.querySelectorAll<HTMLElement>(PLACES)];
@@ -34,4 +36,4 @@ new MutationObserver(soon).observe(app, { childList: true, subtree: true });
 // the size of the text and the readable font are set on the page itself
 new MutationObserver(soon).observe(document.documentElement, { attributeFilter: ['class', 'style'] });
 onNewWidth(soon);
-void document.fonts.ready.then(soon);
+document.fonts.addEventListener('loadingdone', soon);

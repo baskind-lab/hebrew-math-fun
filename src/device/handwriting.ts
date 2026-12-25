@@ -39,6 +39,15 @@ export function toGrid(strokes: Point[][], draw = canvasDraw): Float32Array {
     for (let x = 0; x < S * HI; x++) g[Math.floor(y / HI) * S + Math.floor(x / HI)]! += hi[y * S * HI + x]! / (HI * HI);
   return g;
 }
+/** Draws the lines a finger or a pencil made; with `dots`, also a touch that did not move. */
+export function drawStrokes(x: CanvasRenderingContext2D, strokes: Point[][], dots = true) {
+  for (const s of strokes) {
+    x.beginPath();
+    s.forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p)));
+    if (dots && s.length === 1) x.lineTo(s[0]![0] + 0.1, s[0]![1]);
+    x.stroke();
+  }
+}
 /** Draws round strokes on a canvas and returns the ink (0–1) of each pixel. */
 function canvasDraw(strokes: Point[][], size: number, width: number): Float32Array {
   const c = document.createElement('canvas');
@@ -46,12 +55,7 @@ function canvasDraw(strokes: Point[][], size: number, width: number): Float32Arr
   const x = c.getContext('2d', { willReadFrequently: true })!;
   x.lineCap = x.lineJoin = 'round';
   x.lineWidth = width;
-  for (const s of strokes) {
-    x.beginPath();
-    s.forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p)));
-    if (s.length === 1) x.lineTo(s[0]![0] + 0.1, s[0]![1]);
-    x.stroke();
-  }
+  drawStrokes(x, strokes);
   const d = x.getImageData(0, 0, size, size).data,
     out = new Float32Array(size * size);
   for (let i = 0; i < out.length; i++) out[i] = d[i * 4 + 3]! / 255;

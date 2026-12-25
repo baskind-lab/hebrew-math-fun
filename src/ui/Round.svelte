@@ -4,9 +4,9 @@
   import { speak } from '../device/voice.ts';
   import { buddySeat } from '../cabin/effects.ts';
   import { G, end, nextQuestion } from '../round.ts';
-  import { hydrateSolids } from '../content/solids.ts';
   import { SQ_STEPS, newSquishy, squish, squishySVG, wobble } from '../cabin/squishy.ts';
   import type { Question } from '../types.ts';
+  import AskedQuestion from './AskedQuestion.svelte';
   import Choices from './Choices.svelte';
   import DrawLetter from './DrawLetter.svelte';
   import HowToSolve from './HowToSolve.svelte';
@@ -15,6 +15,7 @@
   import SayWord from './SayWord.svelte';
   import TaskBoard from './TaskBoard.svelte';
   import TopBar from './TopBar.svelte';
+  import Weigh from './Weigh.svelte';
   import WriteWord from './WriteWord.svelte';
 
   /** How each kind of question is answered; a question with no kind has options to choose from. */
@@ -23,6 +24,7 @@
     order: PutInOrder,
     pay: PayWithCoins,
     say: SayWord,
+    weigh: Weigh,
     write: WriteWord,
   };
   const r = G!;
@@ -82,11 +84,7 @@
   </div>
   <div class="panel" id="qp">
     {#key q}
-      <div class="q">
-        {@html q.q}
-        {#if q.say}<button class="say" data-say={q.say} data-lang={q.lang || 'he'}>🔊 שמעו</button>{/if}
-      </div>
-      <div class="qpic" {@attach hydrateSolids}>{@html q.html ?? ''}</div>
+      <AskedQuestion {q} />
       <Answer {q}>
         {#if missed}<HowToSolve {q} />{/if}
       </Answer>

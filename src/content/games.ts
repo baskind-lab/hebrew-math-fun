@@ -1,7 +1,7 @@
 /** The question generators by name, and the topics of maths, Hebrew, English and Torah that began it all. */
 import type { QGen, Question, TopicsBy } from '../types.ts';
 import { addTo, eq, numOpts, one, others, pick, quizOpts, rnd, seeded, shuffle } from '../util.ts';
-import type { Pos } from './word-banks.ts';
+import type { EngWord, Pos } from './word-banks.ts';
 import {
   ABC,
   ADJ,
@@ -36,6 +36,30 @@ const tensOf = (n: number) => {
 };
 /** What an English word means, for a word chosen by mistake. */
 export const means = ([en, he]: readonly string[]) => `${en} = ${he}`;
+/** An English word is heard, and its picture chosen. */
+export function hearWord(words: EngWord[]): Question {
+  const w = one(words);
+  return {
+    q: 'מה שמעתם?',
+    say: w[0],
+    lang: 'en',
+    html: '<div class="big">👂</div>',
+    opts: shuffle([w, ...others(words, w)]).map((x) => ({ v: x[0], l: x[2], emo: 1, why: means(x) })),
+    ans: w[0],
+  };
+}
+/** A picture is shown, and its English word chosen; or, harder, a word is said `inHebrew`. */
+export function nameWord(words: EngWord[], inHebrew = false): Question {
+  const w = one(words);
+  return {
+    ...(inHebrew
+      ? { q: `איך אומרים באנגלית: <b>${w[1]}</b>?`, say: `איך אומרים באנגלית ${w[1]}?` }
+      : { q: 'איך אומרים באנגלית?' }),
+    html: `<div class="big">${w[2]}</div>`,
+    opts: shuffle([w, ...others(words, w)]).map((x) => ({ v: x[0], l: x[0], w: 1, en: 1, why: means(x) })),
+    ans: w[0],
+  };
+}
 /** Four numbers up to ten to choose the n-th from: their names in English, or their digits. */
 const numberOpts = (n: number, digits = false) =>
   shuffle([n, ...others([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], n)]).map((x) => ({
@@ -339,16 +363,7 @@ export const G_: Record<string, QGen> = new Proxy<Record<string, QGen>>(
         how: ['אומרים את המילה באנגלית, ומקשיבים לצליל הראשון.', `<b class="eq">${w[1]}</b>`],
       };
     },
-    vPic: () => {
-      const w = one(VOCAB),
-        O = [w, ...others(VOCAB, w)];
-      return {
-        q: 'איך אומרים באנגלית?',
-        html: `<div class="big">${w[2]}</div>`,
-        opts: shuffle(O).map((x) => ({ v: x[0], l: x[0], w: 1, en: 1, why: means(x) })),
-        ans: w[0],
-      };
-    },
+    vPic: () => nameWord(VOCAB),
     vHeb: () => {
       const w = one(VOCAB),
         O = [w, ...others(VOCAB, w)];
@@ -361,18 +376,7 @@ export const G_: Record<string, QGen> = new Proxy<Record<string, QGen>>(
         ans: w[1],
       };
     },
-    vHear: () => {
-      const w = one(VOCAB),
-        O = [w, ...others(VOCAB, w)];
-      return {
-        q: 'מה שמעתם?',
-        say: w[0],
-        lang: 'en',
-        html: '<div class="big">👂</div>',
-        opts: shuffle(O).map((x) => ({ v: x[0], l: x[2], emo: 1, why: means(x) })),
-        ans: w[0],
-      };
-    },
+    vHear: () => hearWord(VOCAB),
     colWord: () => {
       const c = one(COLORS),
         O = [c, ...others(COLORS, c)];

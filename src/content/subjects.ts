@@ -18,6 +18,7 @@ import { TOPICS as spelling } from './spelling.ts';
 import { TOPICS as pencil } from './letter-tracing.ts';
 import { TOPICS as extra } from './word-problems.ts';
 import { TOPICS as quick } from './mental-math.ts';
+import { TOPICS as weighing } from './scales.ts';
 import { TOPICS as money } from './money.ts';
 import { TOPICS as mathPlus } from './shvilim-math.ts';
 import { TOPICS as math34 } from './grades34-math.ts';
@@ -33,7 +34,7 @@ import { TOPICS as books } from './books.ts';
 const TOC: [Omit<Subject, 'topics'>, order: string][] = [
   [
     { id: 'math', t: 'מתמטיקה', ic: '🔢', c: '#3fa7ff' },
-    'kcount kmore kten kadd kshape where addsub numbers balance quick mul story shapes meas frac big muldiv divr unknown mul2 frac2 dec neg area units word2 angles data cubes vol prime gem',
+    'kcount kmore kten kadd kscale kshape where addsub numbers balance quick mul story shapes meas frac big muldiv divr unknown scalemul mul2 frac2 dec neg area units word2 angles data cubes vol prime gem',
   ],
   [{ id: 'time', t: 'זמן', ic: '⏰', c: '#0ea5e9' }, 'clock cal'],
   [{ id: 'fin', t: 'חינוך פיננסי', ic: '💰', c: '#eab308' }, 'money smart'],
@@ -55,7 +56,7 @@ const TOC: [Omit<Subject, 'topics'>, order: string][] = [
   ],
   [
     { id: 'mol', t: 'מולדת', ic: '🗺️', c: '#ef4444' },
-    'kfam khelp kroad khol isr ilmap map hol fam road class regions state town water2 past gov people',
+    'kfam khelp kroad khol isr ilmap map hol fam road class beny world regions state town water2 past gov people',
   ],
   [{ id: 'logic', t: 'חשיבה', ic: '🧠', c: '#8b5cf6' }, 'odd pattern sym sudoku'],
 ];
@@ -81,6 +82,7 @@ const POOL: TopicsBy[] = [
   engWords,
   torah,
   mathMore,
+  weighing,
   grammar,
 ];
 

@@ -1,6 +1,6 @@
 <!-- The menu in the top bar: a brass button, and under it a shelf with what belongs to the site and not to a player. In a game it also has the flag, for a question that is wrong. -->
 <script lang="ts">
-  import { accessArt, bellArt, bookArt, flagArt, infoArt, menuArt, pencilArt } from '../cabin/drawings.ts';
+  import { accessArt, bellArt, bookArt, flagArt, infoArt, menuArt, pencilArt, searchArt } from '../cabin/drawings.ts';
   import { S, save } from '../core.ts';
   import { reportMistake } from '../feedback.ts';
   import Genie from './Genie.svelte';
@@ -27,6 +27,7 @@
 
 <button class="menub" popovertarget="menu" aria-label="תפריט">{@html menuArt}</button>
 <nav id="menu" class="ledge" popover="auto" aria-label="תפריט">
+  <a href="#search">{@html searchArt}<span>חיפוש</span></a>
   <Lamp />
   <button data-mute onclick={sounds} aria-pressed={!mute}>{@html bellArt(!!mute)}<span>צלילים</span></button>
   <button popovertarget="howto" popovertargetaction="show" onpointermove={hover} onpointerleave={away} onclick={away}>

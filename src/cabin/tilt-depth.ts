@@ -14,9 +14,12 @@ let rest: { x: number; y: number } | null = null,
   shown = '';
 
 const cut = (v: number) => Math.max(-1, Math.min(1, v));
-/** `x`, `y` from −1 to 1: how far the cabin leans right and down. */
+/** How far the cabin leans right and down, from −1 to 1. */
+export const tilt = { x: 0, y: 0 };
 export function lean(x: number, y: number) {
   if (still()) x = y = 0;
+  tilt.x = cut(x);
+  tilt.y = cut(y);
   const to = `${Math.round(cut(x) * SLIDE)}px ${Math.round(cut(y) * SLIDE)}px`;
   if (to === shown || !wall) return; // whole pixels: a steady hand changes nothing
   shown = to;

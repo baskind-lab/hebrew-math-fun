@@ -93,7 +93,12 @@ export function squish(e: MouseEvent & { currentTarget: HTMLElement }, sq: Squis
     presses.delete(el);
     swell(0);
     el.classList.replace('squish', 'burst');
-    burst(box.x + box.width / 2, box.y + box.height / 2, 46, 10, 'c', [el.querySelector('svg')!.dataset.c!, '#ffffff']);
+    void burst(box.x + box.width / 2, box.y + box.height / 2, {
+      particleCount: 46,
+      startVelocity: 34,
+      shapes: ['circle'],
+      colors: [el.querySelector('svg')!.dataset.c!, '#ffffff'],
+    });
     tone([
       [180, 0.05, 'square'],
       [90, 0.16, 'triangle'],

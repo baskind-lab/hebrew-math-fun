@@ -1,12 +1,11 @@
 /** 🇬🇧 English words by theme: food and the body; clothes, home and school; actions; family; the city; nature. */
 import type { QGen, TopicsBy } from '../types.ts';
-import { one, others, shuffle } from '../util.ts';
-import { G_, means } from './games.ts';
+import type { EngWord } from './word-banks.ts';
+import { G_, hearWord, nameWord } from './games.ts';
 import { engCard } from './learn-pages.ts';
 import { tip } from './early-years.ts';
 
-type Word = [en: string, he: string, pic: string];
-const THEMES: { id: string; t: string; ic: string; gr: [number, number]; words: Word[] }[] = [
+const THEMES: { id: string; t: string; ic: string; gr: [number, number]; words: EngWord[] }[] = [
   {
     id: 'food',
     t: 'אוכל והגוף',
@@ -160,28 +159,9 @@ const THEMES: { id: string; t: string; ic: string; gr: [number, number]; words: 
 
 /** Three ways to ask, from easy to hard: hear the word and tap its picture, name the picture, or say the Hebrew in English. */
 const askWords =
-  (words: Word[]): QGen =>
-  (l) => {
-    const w = one(words),
-      four = shuffle([w, ...others(words, w)]);
-    if (l === 1)
-      return {
-        q: 'מה שמעתם?',
-        say: w[0],
-        lang: 'en',
-        html: '<div class="big">👂</div>',
-        opts: four.map((x) => ({ v: x[0], l: x[2], emo: 1, why: means(x) })),
-        ans: w[0],
-      };
-    return {
-      ...(l === 2
-        ? { q: 'איך אומרים באנגלית?' }
-        : { q: `איך אומרים באנגלית: <b>${w[1]}</b>?`, say: `איך אומרים באנגלית ${w[1]}?` }),
-      html: `<div class="big">${w[2]}</div>`,
-      opts: four.map((x) => ({ v: x[0], l: x[0], w: 1, en: 1, why: means(x) })),
-      ans: w[0],
-    };
-  };
+  (words: EngWord[]): QGen =>
+  (l) =>
+    l === 1 ? hearWord(words) : nameWord(words, l > 2);
 
 export const TOPICS: TopicsBy = {
   eng: THEMES.map((th) => {

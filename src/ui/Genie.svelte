@@ -14,7 +14,7 @@
     <div class="gpic" aria-hidden="true" {@attach (el) => bringToLife(el)}>
       <span class="smoke"></span>
       {@html friendPic(GENIE)}
-      <span class="tool lamp lit">{@html lampArt}</span>
+      <span class="lamp lit">{@html lampArt}</span>
     </div>
   {/if}
   <div class="gsays">{@render children()}</div>

@@ -1,0 +1,59 @@
+# Once a week, the long checks (playwright.weekly.config.mjs): what takes too long to wait for at every push. It deploys nothing.
+name: Weekly checks
+
+on:
+  schedule:
+    - cron: '17 4 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  long:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: every question and a restless child, run: npm run weekly -- --project=long }
+          - {
+              name: screens of all sizes,
+              run: npm run weekly -- --project=smallest --project=tablet --project=computer --project=television,
+            }
+          - { name: iPhone 1/3, browsers: webkit, run: npm run weekly -- --project=iphone --shard=1/3 }
+          - { name: iPhone 2/3, browsers: webkit, run: npm run weekly -- --project=iphone --shard=2/3 }
+          - { name: iPhone 3/3, browsers: webkit, run: npm run weekly -- --project=iphone --shard=3/3 }
+          - { name: Firefox, browsers: firefox, run: npm run weekly -- --project=firefox }
+          - { name: thousands of questions, run: QUESTIONS=1000 npm test }
+          # are the unit tests good enough to notice a bug put in on purpose?
+          - { name: planted bugs, run: npm run mutants }
+    name: ${{ matrix.name }}
+    steps:
+      # The repository uses SHA-256 object IDs, which actions/checkout cannot fetch yet.
+      - name: Checkout (sha256 repository)
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/${{ github.repository }}"
+          git fetch -q --depth=1 origin "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+      - uses: ./.github/actions/setup
+        with:
+          browsers: ${{ matrix.browsers || 'chromium' }}
+      - run: npm run build
+      - run: ${{ matrix.run }}
+      - uses: ./.github/actions/report
+        if: failure()
+        with:
+          name: ${{ matrix.name }}
+  # can the workflows themselves be misused? Here and not in the deploy: this one may only read
+  workflows:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY"
+          git fetch -q --depth=1 origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - run: pipx run zizmor==1.33.1 --offline --min-severity=medium .github

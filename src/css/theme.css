@@ -10,8 +10,7 @@
 #app > h1,
 .reg > h1 {
   color: var(--ink);
-  background:
-    radial-gradient(120% 90% at 50% 35%, rgba(255, 252, 240, 0.55), transparent 70%), var(--fibre), var(--paper);
+  background: var(--sheet);
   box-shadow:
     inset 0 0 0 1px rgba(120, 80, 40, 0.25),
     inset 0 0 36px rgba(150, 100, 40, 0.22),
@@ -49,7 +48,7 @@ small {
   border: 0;
   border-radius: 8px;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
-  background: var(--grain-h), linear-gradient(180deg, #f0d7a6, #c99a5e);
+  background: var(--oak);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.5),
     inset 0 -3px 0 rgba(0, 0, 0, 0.15),
@@ -57,7 +56,7 @@ small {
     0 7px 12px rgba(0, 0, 0, 0.3);
 }
 .btn2.alt {
-  background: var(--nails), var(--grain-h), linear-gradient(180deg, #f0d7a6, #c99a5e);
+  background: var(--nails), var(--oak);
 }
 .topic,
 .lhead {
@@ -103,10 +102,6 @@ small {
 .pcard small {
   color: var(--ink);
   font-weight: 600;
-}
-.two .play,
-.tabs button.on {
-  --paint: var(--p-green);
 }
 /* the chosen setting: dark ink on gold */
 .mode.on,

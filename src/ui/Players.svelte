@@ -31,6 +31,14 @@
     ['f', '👧', 'בַּת'],
   ] as const;
 
+  function toList() {
+    if (mode === 'g') enter();
+    sel = -1;
+    code = err = '';
+    mode = players.length ? 'who' : 'new';
+  }
+  /** To the list of players; from the list, to the one who still plays. */
+  const back = $derived(mode === 'guest' || (mode !== 'who' && players.length) ? toList : me() && 'outside');
   function after() {
     if (!me()!.g) mode = 'g';
     else done();
@@ -131,7 +139,7 @@
   </div>
 {/snippet}
 
-<Eave />
+<Eave {back} />
 {#if mode === 'g'}
   <div class="reg">
     <h1>{me()!.name}, בֵּן אוֹ בַּת?</h1>
@@ -150,7 +158,6 @@
       <div class="q">בְּאֵיזוֹ כִּתָּה?</div>
       <GradePick cur={undefined} pick={visit} />
       <p class="sub">בסיור ההתקדמות והמטבעות לא נשמרים</p>
-      <button class="x" onclick={() => (mode = players.length ? 'who' : 'new')}>➜ חזרה</button>
     </div>
   </div>
 {:else if mode === 'who'}
@@ -206,17 +213,6 @@
       <Keypad bind:code />
       <div class="fb">{err}</div>
       <button class="btn2" id="go" onclick={signUp}>יוצאים להרפתקה! 🚀</button>
-      {#if players.length}
-        <button
-          class="x"
-          onclick={() => {
-            mode = 'who';
-            sel = -1;
-          }}
-        >
-          ➜ חזרה
-        </button>
-      {/if}
     </div>
   </div>
 {/if}

@@ -1,4 +1,4 @@
-# Checks every push and deploys main to GitHub Pages.
+# Checks every push and deploys main to GitHub Pages. The long checks run once a week (weekly.yml).
 # One-time setup: Settings → Pages → Build and deployment → Source: "GitHub Actions".
 name: Check & deploy
 
@@ -6,8 +6,6 @@ on:
   push:
     branches: [main]
   pull_request:
-  schedule:
-    - cron: '17 4 * * 0' # weekly: weaknesses found since in the packages; checks only
   workflow_dispatch:
 
 # Least privilege: the build (which also runs for pull requests) can only read;
@@ -22,14 +20,12 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    # two machines, together the same as `npm run check`; each runs its checks side by side (tests/all.mjs)
+    # two machines: what measures time or draws in 3D has one of its own
     strategy:
       matrix:
         include:
-          - part: site
-            checks: build types lint unused nikud unit weight flows smoke answers devices looks update speed toys
-          - part: tour
-            checks: tour
+          - { part: site, run: npm run check -- --project=site }
+          - { part: alone, run: npm run build && npm run browser -- --project=alone --no-deps }
     steps:
       # The repository uses SHA-256 object IDs, which actions/checkout cannot fetch yet.
       - name: Checkout (sha256 repository)
@@ -38,17 +34,12 @@ jobs:
           git remote add origin "https://github.com/${{ github.repository }}"
           git fetch -q --depth=1 origin "${{ github.sha }}"
           git checkout -q FETCH_HEAD
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: ./.github/actions/setup
+      - run: ${{ matrix.run }}
+      - uses: ./.github/actions/report
+        if: failure()
         with:
-          node-version: 26
-          cache: npm
-      - run: npm ci --ignore-scripts # packages may not run code of their own while installing
-      - run: npm audit --audit-level=high
-      - run: npx playwright install --with-deps chromium
-      - run: node tests/all.mjs ${{ matrix.checks }}
-      # once a week: are the unit tests good enough to notice a bug put in on purpose?
-      - run: npm run mutants
-        if: github.event_name == 'schedule' && matrix.part == 'tour'
+          name: ${{ matrix.part }}
       - run: node tools/weather.mjs
         if: matrix.part == 'site'
         continue-on-error: true # without it the window follows the calendar
@@ -59,7 +50,7 @@ jobs:
           retention-days: 30 # weather.yml puts new weather beside it
 
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'schedule'
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:

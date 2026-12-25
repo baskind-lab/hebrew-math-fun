@@ -62,6 +62,7 @@ export function open(h: string, from: string) {
   if (h.startsWith('books-')) return void (location.hash = h.slice(6));
   if (h === 'memory') return MEM ? show(MemoryPage, MEM) : home();
   if (!h) return home();
+  if (h === 'search') return show(HomePage, { seek: true });
   if (h === 'outside') return show(OutsidePage, {});
   if (h === 'report') return show(ReportPage, {});
   if (h === 'game' && G?.done && G.task) return void location.replace('#journey');

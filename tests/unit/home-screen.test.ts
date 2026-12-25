@@ -36,9 +36,9 @@ it('windows have a pair of shutters, doors one leaf, and each says its name once
     expect(door.querySelectorAll('.plaque')).toHaveLength(1);
   }
 });
-it('the clock and the sign hang in front of the window, and the search is in the top bar', () => {
+it('the clock and the sign hang in front of the window, and the search is in the menu', () => {
   for (const sel of ['.window', '.cuckoo', '.sign']) expect(all(`.lobby ${sel}`), sel).toHaveLength(1);
-  expect(all('.top .seek')).toHaveLength(1);
+  expect(all('#menu a[href="#search"]')).toHaveLength(1);
 });
 it('a board under the greeting leads back to the topic that was started last, finished or not', async () => {
   expect(all('.again')).toHaveLength(0); // a new child has nowhere to go back to
@@ -51,9 +51,12 @@ it('a board under the greeting leads back to the topic that was started last, fi
   show();
   expect(all('.again')).toHaveLength(0);
 });
-it('at home the menu and the player are on one side of the logo, the search on the other', () => {
-  const order = all('.top :is(.menub, .mechip, .logo, .seek)').map((x) => x.classList[x.classList.length - 1]);
-  expect(order).toEqual(['menub', 'mechip', 'logo', 'seek']);
+it('the buttons on top are in the same order on every screen', () => {
+  for (const screen of ['', 'search', 'outside', 'math', 'shop']) {
+    show(screen);
+    const order = all('.top :is(.back, .logo, .menub, .mechip)').map((x) => x.classList[x.classList.length - 1]);
+    expect(order, screen).toEqual(['back', 'logo', 'menub', 'mechip']);
+  }
 });
 it('a candle for each night, and the one that lights them', () => {
   const now = new Date();

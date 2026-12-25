@@ -1,4 +1,5 @@
 /** Shapes of the app's main data (players, questions, topics). */
+import type { Load } from './cabin/scales.ts';
 import type { Squishy } from './cabin/squishy.ts';
 import type { Mem } from './spaced-review.ts';
 
@@ -110,7 +111,7 @@ export interface Question {
   /** the options can also be said aloud, in this language */
   talk?: string;
   /** answer kind when there are no options */
-  type?: 'pay' | 'write' | 'order' | 'draw' | 'say';
+  type?: 'pay' | 'write' | 'order' | 'draw' | 'say' | 'weigh';
   /** expected text (write / draw / order) */
   target?: string;
   /** writing must include nikud */
@@ -121,6 +122,8 @@ export interface Question {
   script?: boolean;
   price?: number;
   denoms?: number[];
+  /** what is on the scales, what may be put on the left pan, and how many fall at a tap */
+  weigh?: { left: Load[]; right: Load[]; stock: Load[]; times?: number };
   /** sentence building: shuffled words, accepted sentences */
   tiles?: string[];
   /** the picture of each tile, when a story is put in order */

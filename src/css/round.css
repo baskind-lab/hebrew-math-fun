@@ -18,6 +18,31 @@
   font-size: clamp(1.7rem, 7vw, 2.7rem);
   min-height: 80px;
   text-wrap: balance; /* so "25 ₪" stays together */
+  --pa: #f2b632;
+  color: var(--ink);
+  border: 0;
+  border-radius: 7px 10px 6px 9px;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+  /* milk paint on an old board: chipped in places, where the wood shows */
+  background:
+    var(--peel) var(--chip, 0 0) / 460px,
+    var(--grain-h),
+    var(--grain-h) 40px 13px,
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--pa) 76%, #fff),
+      var(--pa) 55%,
+      color-mix(in oklab, var(--pa) 86%, #000)
+    );
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -4px 0 rgba(0, 0, 0, 0.18),
+    0 5px 0 color-mix(in oklab, var(--pa) 40%, #2a1608),
+    0 10px 16px rgba(0, 0, 0, 0.3);
+  transform-origin: 50% 0;
+  transition:
+    transform 0.14s cubic-bezier(0.3, 1.4, 0.5, 1),
+    box-shadow 0.14s;
 }
 .opt.word {
   font-size: clamp(1.6rem, 6.2vw, 2.4rem);
@@ -256,7 +281,6 @@
   height: clamp(220px, 38vh, 340px);
   overflow: hidden;
   background: #fffdf5;
-  margin-top: 8px;
   touch-action: none;
   border: 0;
   border-radius: 6px;
@@ -348,7 +372,8 @@
   }
 }
 .top .bar {
-  width: min(100vw - 250px, 640px);
+  flex: 1;
+  margin-inline: 6px 14px;
 }
 .bar i::after {
   content: '';
@@ -362,33 +387,6 @@
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop stop-color='%23fff0b0'/%3E%3Cstop offset='.45' stop-color='%23e3b040'/%3E%3Cstop offset='1' stop-color='%238f5f12'/%3E%3C/linearGradient%3E%3Cpath d='M16 2l4.2 9 9.8 1.2-7.3 6.7 2 9.700L16 23.7 7.3 28.600l2-9.700L2 12.2 11.8 11z' fill='url(%23g)' stroke='%236b4a10' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M16 2v21.700M2 12.200l14 4.8 14-4.800M7.3 28.600L16 17l8.7 11.6' stroke='%236b4a10' stroke-opacity='.3' fill='none'/%3E%3C/svg%3E")
     center / contain no-repeat;
   filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.5));
-}
-.opt {
-  --pa: #f2b632;
-  color: var(--ink);
-  border: 0;
-  border-radius: 7px 10px 6px 9px;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
-  /* milk paint on an old board: chipped in places, where the wood shows */
-  background:
-    var(--peel) var(--chip, 0 0) / 460px,
-    var(--grain-h),
-    var(--grain-h) 40px 13px,
-    linear-gradient(
-      180deg,
-      color-mix(in oklab, var(--pa) 76%, #fff),
-      var(--pa) 55%,
-      color-mix(in oklab, var(--pa) 86%, #000)
-    );
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.5),
-    inset 0 -4px 0 rgba(0, 0, 0, 0.18),
-    0 5px 0 color-mix(in oklab, var(--pa) 40%, #2a1608),
-    0 10px 16px rgba(0, 0, 0, 0.3);
-  transform-origin: 50% 0;
-  transition:
-    transform 0.14s cubic-bezier(0.3, 1.4, 0.5, 1),
-    box-shadow 0.14s;
 }
 .opt:nth-child(2) {
   --pa: #58b4e0;
@@ -468,4 +466,48 @@
   50% {
     scale: 1.06;
   }
+}
+
+/* weighing: the scales, and brass weights to put on them */
+.scales {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+}
+.weighed.okt {
+  color: #2e7d32;
+}
+.stock {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 10px;
+  margin: 8px 0;
+  direction: ltr;
+}
+.stock button {
+  min-width: 52px;
+  height: 56px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--grain-h), linear-gradient(#f0d7a6, #c99a5e);
+  box-shadow: 0 4px 6px rgba(40, 15, 0, 0.45);
+  color: #3d2303;
+  font-size: 1.8rem;
+  font-weight: 800;
+}
+.stock .weight {
+  border-radius: 14px 14px 5px 5px;
+  background: linear-gradient(90deg, #8a5a12, #ffe9a0 30%, #d9a02c 65%, #8a5a12);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.6),
+    0 4px 6px rgba(40, 15, 0, 0.5);
+  font-size: 1.5rem;
+}
+/* it is on the pan now: only its place is left */
+.stock [aria-pressed='true'] {
+  opacity: 0.45;
+  box-shadow: inset 0 3px 6px rgba(40, 15, 0, 0.6);
 }

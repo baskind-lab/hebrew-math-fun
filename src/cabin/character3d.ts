@@ -3,6 +3,7 @@
  * side, lit by the cabin's lamp.
  */
 import { type Mesh, type Piece, type Vec, SIZE } from './clay.ts';
+import { programOf } from './gl.ts';
 
 /** Where a piece is now: turned around x, y and z, moved, stretched, and bent sideways (a tail). */
 export interface Pose {
@@ -76,19 +77,8 @@ function openStudio() {
   const canvas = document.createElement('canvas'),
     gl = canvas.getContext('webgl', { antialias: true, alpha: true });
   if (!gl) return;
-  const program = gl.createProgram();
-  for (const [type, code] of [
-    [gl.VERTEX_SHADER, VERTEX],
-    [gl.FRAGMENT_SHADER, FRAGMENT],
-  ] as const) {
-    const s = gl.createShader(type)!;
-    gl.shaderSource(s, code);
-    gl.compileShader(s);
-    gl.attachShader(program, s);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
-  gl.useProgram(program);
+  const program = programOf(gl, VERTEX, FRAGMENT);
+  if (!program) return;
   gl.enable(gl.DEPTH_TEST);
   const at = (n: string) => gl.getUniformLocation(program, n),
     attribute = (n: string, size: number) => {

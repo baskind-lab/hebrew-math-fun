@@ -18,19 +18,14 @@
   );
 
   function tap() {
+    // not by popovertarget: on an iPhone it does nothing when the picture that was tapped changes
+    document.getElementById('player')?.hidePopover();
     if (!ready) return toast(`🎁 ${tells}`);
     openChest(p);
     open = true;
   }
 </script>
 
-<button
-  class={{ ready }}
-  id="chest"
-  popovertarget="player"
-  popovertargetaction="hide"
-  onclick={tap}
-  aria-label="תיבת האוצר של השבוע: {tells}"
->
+<button class={{ ready }} id="chest" onclick={tap} aria-label="תיבת האוצר של השבוע: {tells}">
   {@html chestArt(open)}<span>אוצר {open ? '✔' : `${n}/${CHEST_DAYS}`}</span>
 </button>

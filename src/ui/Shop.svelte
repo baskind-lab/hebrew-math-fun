@@ -29,7 +29,7 @@
     p.squishies.push({ ...sq, id: `s${Date.now()}`, shopId: it.id });
     save();
     const r = b.getBoundingClientRect();
-    burst(r.left + r.width / 2, r.top, 36, 8, 'scr');
+    void burst(r.left + r.width / 2, r.top, { particleCount: 36 });
     tone([
       [523, 0.1],
       [784, 0.1],
@@ -81,7 +81,7 @@
       {@html stickersHTML(p)}
     </div>
   {:else}
-    <p class="purse">{@html coinArt} <b class="coins">{coinsOf(p)}</b></p>
+    <p class="savings">{@html coinArt} <b class="coins">{coinsOf(p)}</b></p>
     <!-- the squishies are drawn plain (no sparkles) so the shelves stay calm -->
     <div class="shopg">
       {#each SQ_SHOP.slice(0, onShelf) as it (it.id)}

@@ -48,12 +48,14 @@
     radial-gradient(120% 70% at 50% -10%, rgba(255, 196, 110, 0.42), transparent 62%),
     radial-gradient(150% 110% at 50% 45%, transparent 50%, rgba(0, 0, 0, 0.55)),
     url('../images/textures/wall-boards.webp') 0 0 / 512px #5a361b;
+  background-blend-mode: soft-light, multiply; /* light and shade deepen the wood, not wash it out */
 }
 /* in a subject's room (rooms.ts): the room itself, out of focus */
 .inroom #bg {
   background:
     linear-gradient(transparent 60%, rgba(20, 8, 0, 0.6)),
     var(--room) center / cover #5a361b;
+  background-blend-mode: normal;
 }
 .inroom #bg::before {
   content: none; /* no hay on this floor */
@@ -69,13 +71,14 @@
     linear-gradient(
         115deg,
         transparent 16%,
-        rgba(var(--sun), 0.2) 17% 27%,
-        rgba(var(--sun), 0.04) 28% 29%,
-        rgba(var(--sun), 0.17) 30% 40%,
+        rgba(var(--sun), 0.55) 17% 27%,
+        rgba(var(--sun), 0.12) 28% 29%,
+        rgba(var(--sun), 0.48) 30% 40%,
         transparent 42%
       )
       0 0 / 100% 78% no-repeat,
-    radial-gradient(90% 70% at 0% 0%, rgba(var(--sun), 0.26), transparent 70%);
+    radial-gradient(90% 70% at 0% 0%, rgba(var(--sun), 0.55), transparent 70%);
+  mix-blend-mode: soft-light;
 }
 #dust {
   position: absolute;
@@ -131,6 +134,7 @@
 }
 /* night: the lamp is lower and the moon shines in */
 :is(.night, .quiet) #bg::after {
+  mix-blend-mode: normal;
   background:
     radial-gradient(55% 45% at 50% 0%, rgba(255, 170, 70, 0.3), transparent 75%),
     radial-gradient(70% 50% at 85% 0%, rgba(150, 175, 255, 0.22), transparent 60%), rgba(8, 10, 30, 0.5);
@@ -146,14 +150,6 @@
   100% {
     opacity: 0.93;
   }
-}
-#fx {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  pointer-events: none;
-  z-index: 40;
 }
 
 /* hero buddy */
@@ -284,8 +280,7 @@
   color: var(--ink);
   border: 0;
   border-radius: 8px;
-  background:
-    radial-gradient(120% 90% at 50% 35%, rgba(255, 252, 240, 0.55), transparent 70%), var(--fibre), var(--paper);
+  background: var(--sheet);
   box-shadow:
     inset 0 0 36px rgba(150, 100, 40, 0.22),
     0 0 0 6px var(--walnut),
@@ -315,7 +310,7 @@
   cursor: pointer;
   border: 0;
   border-radius: 8px;
-  background: var(--grain-h), linear-gradient(180deg, #f0d7a6, #c99a5e);
+  background: var(--oak);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.5),
     0 3px 0 #6b4222;
@@ -430,14 +425,7 @@
 }
 .gate input {
   width: 8ch;
-  font: inherit;
   font-size: 1.6rem;
-  text-align: center;
-  border: 0;
-  border-radius: 8px;
-  color: var(--ink);
-  background: var(--slip);
-  box-shadow: var(--slot);
   padding: 6px;
   margin: 4px auto 12px;
   direction: ltr;

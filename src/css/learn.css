@@ -1,6 +1,7 @@
 /* Learn pages, and the pictures inside questions (coins, charts, maps, shapes). */
 
 .emojis {
+  word-break: break-all; /* some pictures (⭐) count as letters of one word */
   font-size: clamp(1.7rem, 6.5vw, 2.6rem);
   line-height: 1.35;
   text-align: center;
@@ -23,6 +24,14 @@
   justify-content: center;
   align-items: center;
   margin: 10px 0;
+}
+.lab[dir='ltr'] {
+  flex-wrap: nowrap; /* each side's weights stay under its pan */
+  gap: 4px;
+}
+.lab[dir='ltr'] .step {
+  gap: 4px;
+  padding: 4px;
 }
 .step {
   display: flex;
@@ -440,7 +449,7 @@ button.bill:active {
   padding: 1px 12px;
   border-radius: 4px;
   font: 800 0.95rem/1.5 var(--fun);
-  background: var(--grain-h), linear-gradient(180deg, #f0d7a6, #c99a5e);
+  background: var(--oak);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
 }
 .tag {

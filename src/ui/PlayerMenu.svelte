@@ -26,7 +26,7 @@
   popovertarget="player"
   aria-label="{p.name} – הכרטיס שלי, המסלול היומי {path}"
 >
-  <span class="av">{@html avHTML(p.avatar, 32)}</span><small>{path}</small>
+  <span class="av">{@html avHTML(p.avatar, 32)}</span>
 </button>
 <nav id="player" class="ledge" popover="auto" aria-label="הכרטיס של {p.name}">
   <h2>{@html avHTML(p.avatar, 44)} {p.name}</h2>
