@@ -145,18 +145,16 @@ async function tourStage(gr, { page, go, set, wait }) {
         check('the time challenge ends with a score', (await page.locator('#again').count()) === 1);
       }
       if (m === 'balloons') {
-        await page.evaluate(() => {
-          B.qn = B.total;
-          const b = B.bals.find((x) => x.o.v !== B.q.ans);
-          b?.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-          b?.el.click();
-        });
+        const burst = (right) =>
+          page.evaluate((right) => {
+            B.qn = B.total;
+            const { el } = B.bals.find((x) => (x.o.v === B.q.ans) === right && !x.popped) ?? {};
+            el?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+            el?.click();
+          }, right);
+        await burst(false);
         await wait(1500);
-        await page.evaluate(() => {
-          const b = B.bals.find((x) => x.o.v === B.q.ans && !x.popped);
-          b?.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-          b?.el.click();
-        });
+        await burst(true);
         await page.waitForSelector('#again', { timeout: 5000 }).catch(() => {});
         check('the balloon race ends with a score', (await page.locator('#again').count()) === 1);
       }

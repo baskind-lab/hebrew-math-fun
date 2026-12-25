@@ -61,6 +61,12 @@ export const BUILDS: Record<string, Build> = {
 /** What can be built in a season: in winter the lake is frozen. */
 export const buildsIn = (season: Season) => ['bridge', 'mill', season === 'winter' ? 'sled' : 'boat'];
 
+/** What it looks like there: as through the window, unless this cannot be built then. */
+export const seasonOf = ({ build, season }: NonNullable<Player['trip']>) => {
+  const { looks } = outside();
+  return buildsIn(looks).includes(build) ? looks : season;
+};
+
 /** The journey the child is on; the first time, or after `again`, a new one begins. */
 export function journeyOf(p: Player, again = false) {
   if (!p.trip || again) {

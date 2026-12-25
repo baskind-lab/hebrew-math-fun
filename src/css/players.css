@@ -82,19 +82,19 @@
   top: 2px;
   left: 2px;
 }
-.dots {
+.typed {
   display: flex;
   gap: 12px;
   justify-content: center;
   margin: 8px 0;
 }
-.dots i {
+.typed i {
   width: 18px;
   height: 18px;
   border-radius: 50%;
   background: var(--paper-d);
 }
-.dots i.on {
+.typed i.on {
   background: var(--purple);
 }
 .kp {

@@ -1,6 +1,6 @@
 /** Core services every screen uses: saved data, sounds, levels and small effects. */
 import './trusted.ts'; // before anything that draws
-import { fingerprint, one, rnd, today } from './util.ts';
+import { fingerprint, lightAt, one, rnd, today } from './util.ts';
 import type { Player } from './types.ts';
 
 /* ---------------- saved data (localStorage) ---------------- */
@@ -34,18 +34,15 @@ export function store(key: string, value: unknown): boolean {
 }
 
 export const S: Store = load('hmf1', { players: [] });
-delete (S as Store & { cur?: number }).cur; // older versions stayed signed in
 // Players saved by older versions may miss newer fields.
 for (const p of S.players) {
   p.hist ??= [];
   p.squishies ??= [];
   if (typeof p.coins !== 'number') p.coins = 0;
   // stars were a second currency: they become coins
-  const old = p as typeof p & { stars?: number; album?: unknown; village?: unknown };
+  const old = p as typeof p & { stars?: number };
   if (old.stars) p.coins += old.stars;
   delete old.stars;
-  delete old.album;
-  delete old.village;
 }
 /** Topics that were joined into others: what a child earned in the old one counts in the new one. */
 const JOINED: Record<string, string> = {
@@ -69,7 +66,7 @@ for (const p of S.players) {
     [h.sub, h.tp] = (JOINED[`${h.sub}-${h.tp}`] ?? `${h.sub}-${h.tp}`).split('-') as [string, string];
 }
 /** Recently asked questions, so the same one does not come back too soon: their fingerprints, the oldest first. */
-const recent = new Set(load<string[]>('hmf_recent', []).filter((k) => k.length < 12)); // whole questions were kept before
+const recent = new Set(load<string[]>('hmf_recent', []));
 export const askedLately = (key: string) => recent.has(fingerprint(key));
 export function noteAsked(key: string) {
   const k = fingerprint(key);
@@ -140,7 +137,7 @@ export function watchIdle(gone: () => void) {
 }
 
 /** The light is out: dim, no sound effects, no motion. By itself from 19:00 to 6:00, or with the lamp (ui/Lamp.svelte). */
-const isNight = () => new Date().getHours() >= 19 || new Date().getHours() < 6;
+const isNight = () => lightAt() === 'night';
 /** This day or this night: what the lamp was told by day does not count for the night. */
 const watch = () => (isNight() ? 'night ' : 'day ') + today(new Date().getHours() < 6 ? 1 : 0);
 export const isQuiet = (): boolean => (S.quiet?.d === watch() ? S.quiet.on : isNight());
@@ -166,13 +163,9 @@ export function applyZoom(z = S.zoom ?? 1) {
 }
 
 /* ---------------- grades ---------------- */
-type Hist = Player['hist'][number] & { g?: string };
-const OLD_MATH = 'add sub mul count cmp ten groups carry clock clock2';
-/** Subject of a history entry (old entries only stored the game id). */
-const subOf = (h: Hist): string => h.sub || (OLD_MATH.includes(h.g ?? '-') ? 'math' : 'heb');
 /** Average score of the last 10 rounds (in one subject, or all). */
 export function grade(p: Player, sub?: string): number | null {
-  const h = (p.hist as Hist[]).filter((x) => !sub || subOf(x) === sub).slice(-10);
+  const h = p.hist.filter((x) => !sub || x.sub === sub).slice(-10);
   return h.length ? Math.round(h.reduce((a, x) => a + x.s, 0) / h.length) : null;
 }
 

@@ -99,6 +99,9 @@ export function shake(el: HTMLElement) {
 /** The season outside, in Israel's part of the world: winter from December, spring from March. */
 export const season = (now = new Date()) =>
   (['winter', 'spring', 'summer', 'autumn'] as const)[Math.floor(((now.getMonth() + 1) % 12) / 3)]!;
+/** The light of an hour; the lamp in the room goes out at night. */
+export const lightAt = (h = new Date().getHours()) =>
+  h >= 19 || h < 6 ? 'night' : h < 9 ? 'dawn' : h >= 16 ? 'dusk' : 'day';
 /** Later, when the phone has nothing better to do. */
 export const idle = (work: () => void): void => void (globalThis.requestIdleCallback ?? setTimeout)(() => work());
 /** When the page gets wider or narrower; not when a scroll hides the address bar, which only makes it taller. */

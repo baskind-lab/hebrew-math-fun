@@ -284,8 +284,7 @@
   color: var(--ink);
   border: 0;
   border-radius: 8px;
-  background:
-    radial-gradient(120% 90% at 50% 35%, rgba(255, 252, 240, 0.55), transparent 70%), var(--fibre), var(--paper);
+  background: var(--sheet);
   box-shadow:
     inset 0 0 36px rgba(150, 100, 40, 0.22),
     0 0 0 6px var(--walnut),
@@ -315,7 +314,7 @@
   cursor: pointer;
   border: 0;
   border-radius: 8px;
-  background: var(--grain-h), linear-gradient(180deg, #f0d7a6, #c99a5e);
+  background: var(--oak);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.5),
     0 3px 0 #6b4222;
@@ -430,14 +429,7 @@
 }
 .gate input {
   width: 8ch;
-  font: inherit;
   font-size: 1.6rem;
-  text-align: center;
-  border: 0;
-  border-radius: 8px;
-  color: var(--ink);
-  background: var(--slip);
-  box-shadow: var(--slot);
   padding: 6px;
   margin: 4px auto 12px;
   direction: ltr;

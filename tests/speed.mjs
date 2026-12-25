@@ -41,10 +41,9 @@ for (let i = 0; i < TRIES; i++) {
     await page.evaluate(async () => {
       const from = performance.now();
       location.hash = 'outside';
-      while (!document.querySelector('.vista')) await new Promise(requestAnimationFrame);
-      const picture = new Image();
-      picture.src = document.querySelector('.vista').style.backgroundImage.slice(5, -2);
-      await picture.decode();
+      const picture = () => document.querySelector('.vista .landscape > img');
+      while (!picture()) await new Promise(requestAnimationFrame);
+      await picture().decode();
       return Math.round(performance.now() - from);
     }),
   );

@@ -20,19 +20,19 @@ and compared with what the site then serves. The checks also run once a week, fo
 
 ## How it fits together
 
-| Where             | What                                                                                                                 |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `src/subjects.ts` | The table of contents: every subject, and its topics in the order a child sees them                                  |
-| `src/*.ts`        | What runs the site: levels, coins, the round (`round.ts`), the daily path, the report                                |
-| `src/content/`    | What is learned: question generators, topics, word banks, explanations                                               |
-| `src/cabin/`      | How it looks alive: the home, the 3D friends, the squishies, effects                                                 |
-| `src/device/`     | What the phone gives: voice, microphone, handwriting, vibration                                                      |
-| `src/images/`     | The pictures, a folder for each kind; the scripts that make them are in `tools/`                                     |
-| `src/ui/*.svelte` | The screens, and the parts they share (`TopBar`, `Options`, `Finish`, `Keypad`…)                                     |
-| `src/app.ts`      | The router: "who plays?" opens first and alone, then `screens.ts`: the address (`#math`, `#shop`) → a screen         |
-| `src/css/*.css`   | One file per screen; `base` and `theme` hold what screens share. `index.css` sets the order they win in              |
-| `tests/unit/`     | Rules every topic and question keeps, scoring, the report, spaced review                                             |
-| `tests/*.mjs`     | A real browser: main flows, every kind of answer, every way in and out, device sizes, how it looks, a tour of it all |
+| Where             | What                                                                                                                          |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `src/subjects.ts` | The table of contents: every subject, and its topics in the order a child sees them                                           |
+| `src/*.ts`        | What runs the site: levels, coins, the round (`round.ts`), the daily path, the report                                         |
+| `src/content/`    | What is learned: question generators, topics, word banks, explanations                                                        |
+| `src/cabin/`      | How it looks alive: the home, the 3D friends, the squishies, effects                                                          |
+| `src/device/`     | What the phone gives: voice, microphone, handwriting, vibration                                                               |
+| `src/images/`     | The pictures, a folder for each kind; the scripts that make them are in `tools/`                                              |
+| `src/ui/*.svelte` | The screens, and the parts they share (`TopBar`, `Options`, `Finish`, `Keypad`…)                                              |
+| `src/app.ts`      | The router: "who plays?" opens first and alone, then `screens.ts`: the address (`#math`, `#shop`) → a screen                  |
+| `src/css/*.css`   | One file per screen; `base` and `theme` hold what screens share. `index.css` sets the order they win in                       |
+| `tests/unit/`     | Rules every topic and question keeps, scoring, the report, spaced review                                                      |
+| `tests/*.mjs`     | A real browser: main flows, every kind of answer, every link, device sizes, how it looks and sounds, memory, a tour of it all |
 
 One rule keeps it simple: **modules in `src/` never import a screen**; only `app.ts`, `screens.ts` (and other screens) do.
 
@@ -76,7 +76,9 @@ report and the bonus games follow by themselves; `npm test` says what is missing
 **Something to build on a journey.** A line in `BUILDS` (`journey.ts`: what is missing, its ten parts, and what is said at the end) and a model in
 `tools/outdoors.py`, which takes the pictures of the world outside the cabin with [Blender](https://www.blender.org/): `pip install bpy pillow`, then
 `python tools/outdoors.py <folder> <season> <scene>` for each season (minutes each; the photographed trees, stones, skies and textures are from
-[Poly Haven](https://polyhaven.com/), CC0). The screens are `ui/Outside.svelte` and `ui/Journey.svelte`.
+[Poly Haven](https://polyhaven.com/), CC0; the mountain is the real Matterhorn, from the [terrain tiles on AWS](https://registry.opendata.aws/terrain-tiles/):
+SRTM courtesy of the U.S. Geological Survey, and EU-DEM, produced using Copernicus data and information funded by the European Union). `ui/Landscape.svelte`
+shows them wherever the outside is seen, with the season, the hour and the weather of now.
 
 **A friend from the woods.** A name in `cabin/heroes.ts` and a model in `cabin/friends3d.ts` (soft lumps of clay, `cabin/clay.ts`), then
 `node tools/render-models.mjs <id>` takes its picture. The visits of the home screen are in `cabin/visitors3d.ts`.

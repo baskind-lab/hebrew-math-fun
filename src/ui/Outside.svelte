@@ -2,14 +2,15 @@
 <script lang="ts">
   import { MediaQuery } from 'svelte/reactivity';
   import { creak } from '../cabin/door-creak.ts';
-  import { WIDE, at, cabinScene, pictureOf, viewOf, type CabinView } from '../cabin/outdoors.ts';
+  import { WIDE, at, cabinScene, viewOf, type CabinView } from '../cabin/outdoors.ts';
   import { outside } from '../cabin/weather.svelte.ts';
   import { still } from '../core.ts';
+  import Landscape from './Landscape.svelte';
   import TopBar from './TopBar.svelte';
   import Walker from './Walker.svelte';
 
   const wide = new MediaQuery(WIDE),
-    { looks, snow } = $derived(outside()),
+    { looks } = $derived(outside()),
     scene = $derived(cabinScene(wide.current)),
     view = $derived(viewOf<CabinView>(looks, scene));
   let to = $state<'door' | 'away'>();
@@ -28,10 +29,12 @@
 
 <TopBar />
 <h1 class="sr">מחוץ לבקתה</h1>
-<div class={['outside', { snow }]}>
-  <div class={['vista', { wide: wide.current }]} style:background-image="url({pictureOf(looks, scene)})">
+<div class="outside">
+  <div class={['vista', { wide: wide.current }]}>
+    <Landscape season={looks} {scene}>
+      <Walker at={to ? view[to] : view.hero} walks={!!to} />
+    </Landscape>
     <a class="way in" href={'#'} style={at(view.enter)} aria-label="נכנסים לבקתה" onclick={(e) => walk(e, 'door')}></a>
     <a class="way" href="#journey" style={at(view.leave)} aria-label="יוצאים למסע" onclick={(e) => walk(e, 'away')}></a>
-    <Walker at={to ? view[to] : view.hero} walks={!!to} />
   </div>
 </div>

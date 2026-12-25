@@ -4,12 +4,13 @@
   import { bookArt } from '../cabin/drawings.ts';
   import { bringToLife } from '../cabin/effects.ts';
   import { heroPic } from '../cabin/heroes.ts';
+  import { pictureOf } from '../cabin/outdoors.ts';
   import { hydrateSolids } from '../content/solids.ts';
   import { confetti, grOf, me, sNo, sOk } from '../core.ts';
   import { speak } from '../device/voice.ts';
   import { statAdd } from '../progress.ts';
   import { addCoins } from '../shop.ts';
-  import type { Question } from '../types.ts';
+  import type { Question, Season } from '../types.ts';
   import Options from './Options.svelte';
   import TopBar from './TopBar.svelte';
 
@@ -17,18 +18,14 @@
   let { id }: { id?: string } = $props();
   const p = me()!,
     book = ADVENTURES.find((a) => a.id === id),
-    REWARD = 10,
-    VIEWS = import.meta.glob<string>('../images/views/{winter,spring,summer,autumn}.webp', {
-      eager: true,
-      import: 'default',
-    });
+    REWARD = 10;
   let at = $state('start'),
     /** the page's question, until it is answered */
     q = $state.raw<Question>(),
     marks = $state<Record<number, 'ok' | 'no'>>({});
   const page = $derived(book?.pages[at]),
     text = $derived(page ? told(page.text) : ''),
-    view = $derived(VIEWS[`../images/views/${page?.place}.webp`]);
+    view = $derived(pictureOf(page?.place as Season, 'window'));
 
   function turn(to: string) {
     at = to;

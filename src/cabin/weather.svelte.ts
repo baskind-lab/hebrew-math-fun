@@ -2,7 +2,7 @@
  * The weather outside the cabin is the real one in Chamonix, a town of wooden cabins in the Alps. GitHub asks for it and puts it
  * beside the site (tools/weather.mjs); the phone asks nobody but this site. Without it the season follows the calendar.
  */
-import { season } from '../util.ts';
+import { lightAt, season } from '../util.ts';
 
 /** Degrees outside, the kind of weather by its WMO number, and when it was measured. */
 export interface Weather {
@@ -20,6 +20,9 @@ const read = (text: string | null): Weather | undefined => {
   }
 };
 let known = $state(read(localStorage.getItem('weather')));
+
+/** The light of the hour; effects.ts keeps it. */
+export const sky = $state({ light: lightAt() });
 
 /** What is seen through the window and felt in the room: the season it looks like, what falls, and how hot it is. */
 export function outside(now = new Date(), w = known) {

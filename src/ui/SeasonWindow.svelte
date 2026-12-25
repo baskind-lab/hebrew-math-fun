@@ -3,12 +3,9 @@
   import { rnd } from '../util.ts';
   import { outside } from '../cabin/weather.svelte.ts';
   import { onSill } from '../cabin/window-sill.ts';
+  import Landscape from './Landscape.svelte';
 
-  const VIEWS = import.meta.glob<string>('../images/views/{winter,spring,summer,autumn}.webp', {
-    eager: true,
-    import: 'default',
-  });
-  /** What flies or falls outside: snow is drawn by the styles. */
+  /** What flies outside, and the leaves that fall. */
   const OUT = {
     winter: [],
     spring: ['🦋', '🐝', '🦋'],
@@ -18,14 +15,12 @@
 
   /** The candles from the first that is lit, on the right; the tall one in the middle lights them all. */
   const CANDLES = [4, 8, 7, 6, 5, 3, 2, 1, 0];
-  const { looks, snow, rain } = $derived(outside()),
-    sill = $derived(onSill()),
-    night = document.documentElement.classList.contains('night');
+  const { looks, rain } = $derived(outside()),
+    sill = $derived(onSill());
 </script>
 
-<div aria-hidden="true" class={['window', looks, { rain, snow }]}>
-  <div class="view" style:background-image="url({VIEWS[`../images/views/${looks}.webp`]})"></div>
-  {#if night}<i class="moon"></i>{/if}
+<div aria-hidden="true" class={['window', looks]}>
+  <Landscape season={looks} scene="window" />
   {#each rain ? [] : OUT[looks] as thing, i (i)}
     <span class="out" style:top="{rnd(5, 60)}%" style:animation-delay="{-i * 2.3}s">{thing}</span>
   {/each}

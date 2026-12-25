@@ -188,7 +188,7 @@ export const ABC = [
   ['Y', 'yo-yo', '🪀'],
   ['Z', 'zebra', '🦓'],
 ];
-type EngWord = [en: string, he: string, pic: string];
+export type EngWord = [en: string, he: string, pic: string];
 export const ANIMALS: EngWord[] = [
   ['cat', 'חתול', '🐱'],
   ['dog', 'כלב', '🐶'],

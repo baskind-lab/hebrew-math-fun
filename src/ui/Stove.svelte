@@ -3,12 +3,11 @@
   import { me } from '../core.ts';
   import { burn } from '../cabin/fire.ts';
   import { heroPic } from '../cabin/heroes.ts';
-  import { outside } from '../cabin/weather.svelte.ts';
+  import { outside, sky } from '../cabin/weather.svelte.ts';
   import bark from '../images/textures/thatch.webp';
   import slice from '../images/textures/log-slice.webp';
 
-  const { classList } = document.documentElement,
-    lit = $derived(outside().looks === 'winter' || classList.contains('night') || classList.contains('dusk'));
+  const lit = $derived(outside().looks === 'winter' || ['dusk', 'night'].includes(sky.light));
   /** The split logs beside the stove: where each lies. */
   const PILE = [
     [4, 44],

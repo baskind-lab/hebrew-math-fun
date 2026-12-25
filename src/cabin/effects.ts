@@ -1,6 +1,6 @@
 /** Visual effects: night, particle bursts and the hero "buddy" that cheers in games. */
-import { one, rnd } from '../util.ts';
-import { lookOutside, outside } from './weather.svelte.ts';
+import { lightAt, one, rnd } from '../util.ts';
+import { lookOutside, outside, sky } from './weather.svelte.ts';
 import { me, setFx, setQuiet, still } from '../core.ts';
 import { heroPic } from './heroes.ts';
 import { addCoins } from '../shop.ts';
@@ -15,12 +15,9 @@ addEventListener('pointerdown', (e) => ((PX = e.clientX), (PY = e.clientY)), tru
 
 /* ---------------- the light of the hour, and snow on the roof in winter ---------------- */
 const light = () => {
-  const now = new Date(),
-    h = now.getHours(),
-    root = document.documentElement.classList;
-  root.toggle('dawn', h >= 6 && h < 9);
-  root.toggle('dusk', h >= 16 && h < 19);
-  root.toggle('night', h >= 19 || h < 6);
+  const root = document.documentElement.classList;
+  root.remove(sky.light);
+  root.add((sky.light = lightAt()));
   root.toggle('winter', outside().looks === 'winter');
   setQuiet();
 };

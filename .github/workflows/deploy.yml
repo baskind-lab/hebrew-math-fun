@@ -27,7 +27,7 @@ jobs:
       matrix:
         include:
           - part: site
-            checks: build types lint unused nikud unit weight flows smoke answers devices looks update speed toys
+            checks: build types lint unused nikud unit weight flows smoke answers devices looks links voices leaks update speed toys
           - part: tour
             checks: tour
     steps:
