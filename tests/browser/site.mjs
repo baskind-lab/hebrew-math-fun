@@ -30,7 +30,7 @@ export const test = base.extend({
   child: [{}, { option: true }],
   page: async ({ page, baseURL, browserName }, use) => {
     const wrong = [],
-      covers = browserName === 'chromium';
+      covers = browserName === 'chromium' && test.info().project.name !== 'alone'; // measuring the code slows it
     page.on('pageerror', (e) => wrong.push(`${page.url()}: ${e.message}`));
     page.on('console', (m) => /Content Security Policy/i.test(m.text()) && wrong.push(m.text()));
     // a children's site: nothing may be asked of other servers

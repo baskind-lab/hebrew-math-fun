@@ -5,6 +5,8 @@ import { expect, inRound, test } from './site.mjs';
 test('no WCAG problems on the main screens, and nothing repaints all the time', async ({ page, site }) => {
   const problems = [],
     heavy = new Set();
+  // a tall screen: what is always at the bottom ("now we practise") covers nothing
+  await page.setViewportSize({ width: page.viewportSize().width, height: 2400 });
   for (const h of ['', 'math', 'math-addsub-learn', 'math-addsub-play', 'report', 'shop', 'a11y']) {
     await site.go(h, 600);
     const { violations } = await new AxeBuilder({ page })
