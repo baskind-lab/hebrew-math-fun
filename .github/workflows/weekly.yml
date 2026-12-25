@@ -19,10 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {
-              name: every question and a restless child,
-              run: 'DEBUG=pw:browser npm run weekly -- --project=long 2>&1 | grep -vE "DevTools|<launch|GPU stall|dbus"',
-            }
+          - { name: every question and a restless child, run: npm run weekly -- --project=long }
           - {
               name: screens of all sizes,
               run: npm run weekly -- --project=smallest --project=tablet --project=computer --project=television,

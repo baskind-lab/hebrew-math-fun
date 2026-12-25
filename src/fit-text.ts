@@ -34,4 +34,4 @@ new MutationObserver(soon).observe(app, { childList: true, subtree: true });
 // the size of the text and the readable font are set on the page itself
 new MutationObserver(soon).observe(document.documentElement, { attributeFilter: ['class', 'style'] });
 onNewWidth(soon);
-void document.fonts.ready.then(soon);
+document.fonts.addEventListener('loadingdone', soon);
