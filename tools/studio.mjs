@@ -1,13 +1,14 @@
 /** The studio where photographed models (Poly Haven, CC0) stand for their pictures: a page with three.js that reads files from one folder. */
 import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
-import { launch } from '../tests/browser.mjs';
+import { chromium } from '@playwright/test';
+import { chrome } from '../playwright.config.mjs';
 
 const TYPES = { '.js': 'text/javascript', '.gltf': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png' };
 
 /** Opens the studio over `folder`, which holds node_modules/three and the models, each in a folder of its name. */
 export async function studio(folder) {
-  const browser = await launch({ webgl: true }),
+  const browser = await chromium.launch(chrome(true)),
     page = await browser.newPage();
   page.on('pageerror', (e) => console.error(e));
   await page.route('http://studio/**', async (route) => {

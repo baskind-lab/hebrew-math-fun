@@ -1,10 +1,11 @@
 /** Takes the pictures of the 3D models, src/images/friends and src/images/squishies: node tools/render-models.mjs [name…] */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
-import { launch } from '../tests/browser.mjs';
+import { chromium } from '@playwright/test';
+import { chrome } from '../playwright.config.mjs';
 
 const server = await createServer({ server: { port: 0 }, logLevel: 'error' }).then((s) => s.listen()),
-  browser = await launch({ webgl: true }),
+  browser = await chromium.launch(chrome(true)),
   page = await browser.newPage(),
   only = process.argv.slice(2);
 await page.route('**/studio', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));

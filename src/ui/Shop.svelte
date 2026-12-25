@@ -29,7 +29,7 @@
     p.squishies.push({ ...sq, id: `s${Date.now()}`, shopId: it.id });
     save();
     const r = b.getBoundingClientRect();
-    burst(r.left + r.width / 2, r.top, 36, 8, 'scr');
+    void burst(r.left + r.width / 2, r.top, { particleCount: 36 });
     tone([
       [523, 0.1],
       [784, 0.1],

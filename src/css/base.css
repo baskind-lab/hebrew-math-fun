@@ -351,8 +351,7 @@ textarea {
 }
 .opt:hover,
 .btn2:hover {
-  filter: brightness(1.06) saturate(1.1);
-  transform: translateY(-2px);
+  filter: brightness(1.06) saturate(1.1); /* it may not move: from under a mouse at its edge it would tremble */
 }
 .opt:active,
 .btn2:active,
@@ -489,7 +488,7 @@ html {
   transform: rotateY(-108deg);
 }
 .two a:hover {
-  transform: translateY(-2px);
+  filter: brightness(1.06);
 }
 .two a:active {
   transform: translateY(3px);

@@ -23,7 +23,7 @@ describe('spaced review', () => {
     for (let gap = mistHit(p, k)!; gap; gap = mistHit(p, k)!) {
       gaps.push(gap);
       expect(mistPick(p, 'math')).toBeNull(); // not due yet
-      vi.advanceTimersByTime(gap * DAY);
+      vi.advanceTimersByTime((gap + 0.1) * DAY); // it is told rounded
       expect(mistPick(p, 'math')?.mistKey).toBe(k);
     }
     expect(gaps.length).toBeGreaterThanOrEqual(3); // a few reviews, each gap longer than the last

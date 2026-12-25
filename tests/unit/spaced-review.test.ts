@@ -1,39 +1,54 @@
-/** The memory model matches the reference FSRS-5 implementation (py-fsrs 5.1.3) step by step. */
+/** The memory model (ts-fsrs) as the site uses it: when to ask again, and what an answer does to a memory. */
 import { describe, expect, it } from 'vitest';
-import { type Grade, type Mem, dueAt, gradeOf, recall, review } from '../../src/spaced-review.ts';
+import { type Mem, dueAt, gradeOf, recall, review } from '../../src/spaced-review.ts';
 
-const DAY = 864e5;
+const DAY = 864e5,
+  GRADES = [1, 2, 3, 4] as const;
 
-describe('FSRS-5 memory model', () => {
-  it('follows the reference numbers through forgetting, hard, good, easy and a same-day review', () => {
-    // [days since the last review, grade] → [stability, difficulty] from py-fsrs
-    const steps: [number, Grade, number, number][] = [
-      [1, 3, 2.265, 7.1766],
-      [3, 3, 7.338, 7.1585],
-      [5, 1, 1.6048, 8.0583],
-      [2, 2, 2.2372, 8.3497],
-      [0.25, 4, 5.2793, 8.0595],
-    ];
-    let t = 0,
-      m: Mem = review(undefined, 1, t);
-    expect([m.s, m.d]).toEqual([0.40255, expect.closeTo(7.1949, 4)]);
-    for (const [gap, g, s, d] of steps) {
-      t += gap * DAY;
-      m = review(m, g, t);
-      expect(m.s).toBeCloseTo(s, 3);
-      expect(m.d).toBeCloseTo(d, 3);
-    }
-  });
+describe('the memory model', () => {
   it('asks again when recall falls to 90%', () => {
     const m = { s: 4, d: 5, t: 0 };
     expect(recall(m, 0)).toBe(1);
     expect(recall(m, dueAt(m))).toBeCloseTo(0.9, 6);
-    expect(recall(m, 30 * DAY)).toBeLessThan(0.7);
+    expect(recall(m, 60 * DAY)).toBeLessThan(0.75);
   });
-  it('waits longer after an easier review', () => {
-    const waits = ([1, 2, 3, 4] as const).map((g) => review({ s: 4, d: 5, t: 0 }, g, 4 * DAY).s);
-    expect(waits).toEqual(waits.toSorted((a, b) => a - b));
-    expect(new Set(waits).size).toBe(4);
+  it('waits longer after an easier review, the first time and later', () => {
+    for (const before of [undefined, { s: 4, d: 5, t: 0 }]) {
+      const waits = GRADES.map((g) => review(before, g, 4 * DAY).s);
+      expect(waits).toEqual(waits.toSorted((a, b) => a - b));
+      expect(new Set(waits).size).toBe(4);
+    }
+  });
+  it('right answers on their days make the memory longer each time, and forgetting makes it short again', () => {
+    let m = review(undefined, 3, 0);
+    for (let i = 0; i < 4; i++) {
+      const next = review(m, 3, dueAt(m) + DAY);
+      expect(next.s).toBeGreaterThan(m.s * 1.5);
+      m = next;
+    }
+    expect(review(m, 1, dueAt(m)).s).toBeLessThan(m.s / 3);
+  });
+  it('an answer again on the same day adds little, and never takes away', () => {
+    const m = { s: 4, d: 5, t: 0 },
+      sameDay = review(m, 3, DAY / 4).s;
+    expect(sameDay).toBeGreaterThanOrEqual(m.s);
+    expect(sameDay).toBeLessThan(review(m, 3, 4 * DAY).s);
+  });
+  it('goes on from what children saved with the version before (FSRS-5), also when the clock was set back', () => {
+    const saved: Mem[] = [
+      { s: 0.1, d: 10, t: 5 * DAY },
+      { s: 15.69105, d: 1, t: 0 },
+      { s: 400, d: 3.2, t: 0 },
+    ];
+    for (const m of saved)
+      for (const g of GRADES)
+        for (const now of [0, m.t, 9 * DAY]) {
+          const { s, d, t } = review(m, g, now);
+          expect(t).toBe(now);
+          expect(s).toBeGreaterThan(0);
+          expect(d).toBeGreaterThanOrEqual(1);
+          expect(d).toBeLessThanOrEqual(10);
+        }
   });
   it('turns a round score into a grade', () => {
     expect([90, 89, 70, 69, 40, 39].map(gradeOf)).toEqual([4, 3, 3, 2, 2, 1]);

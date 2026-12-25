@@ -1,0 +1,109 @@
+// Who plays: a guest, brothers and sisters with secret codes, the parents' lock, and signing out by itself.
+import {
+  endRound,
+  expect,
+  goIn,
+  helpers,
+  pickGrade,
+  signIn,
+  signUp,
+  startRound,
+  test,
+  typeCode,
+  unlock,
+} from './site.mjs';
+
+const cards = (page) => page.locator('.pcard');
+
+test('after signing out the site asks who plays, and no screen opens without a player', async ({ page, site }) => {
+  await page.click('.mechip');
+  await page.click('[data-exit]');
+  await expect(cards(page)).toHaveCount(1);
+  await site.go('shop');
+  await expect(cards(page)).toHaveCount(1);
+});
+test('a guest gets in with one choice, plays, and leaves nothing behind', async ({ page, site }) => {
+  await page.click('.mechip');
+  await page.click('[data-exit]');
+  await cards(page).waitFor();
+  await site.go('shop');
+  await page.click('#guest');
+  await page.click('.reg [data-gr="2"]');
+  await expect.poll(site.hash).toBe('#shop'); // the screen asked for before
+  expect(await page.evaluate(() => [me().name, me().gr])).toEqual(['אורח', 2]);
+  await site.go('math');
+  await startRound(page, 'a.play[href="#math-addsub-play"]');
+  await endRound(page);
+  await page.reload();
+  await expect(cards(page)).toHaveCount(1);
+  expect(await page.evaluate(() => !me() && !localStorage.hmf1.includes('אורח'))).toBe(true);
+});
+test('another player: added and deleted behind the lock, and switched to with a code', async ({ page, site }) => {
+  await site.go('players');
+  await page.click('.lotto');
+  await unlock(page);
+  await signUp(page, { name: 'שני', sex: 'f', gr: 2, code: [5, 6, 7, 8] });
+  await site.go('players');
+  await page.locator('.hc').first().click();
+  await typeCode(page, [9, 9, 9, 9]);
+  await page.waitForTimeout(200);
+  await typeCode(page);
+  await expect.poll(() => page.evaluate(() => me().name)).toBe('בודק');
+  await site.go('players');
+  await page.locator('.hc').nth(1).click();
+  await page.click('.pcard .x');
+  await page.click('.pcard .x');
+  await unlock(page);
+  expect(await page.evaluate(() => JSON.parse(localStorage.hmf1).players.map((p) => p.name))).toEqual(['בודק']);
+});
+test('the grade changes only with the right answer to the parents’ lock', async ({ site: { page } }) => {
+  const grade = () => page.evaluate(() => me().gr);
+  await pickGrade(page, 1, false);
+  expect(await grade()).toBe(3);
+  await pickGrade(page, 1);
+  expect(await grade()).toBe(1);
+});
+test('a refresh does not sign out; a new visit, or a quarter of an hour without a touch, does', async ({
+  site: { page },
+}) => {
+  await page.reload();
+  await expect(page.locator('.mechip')).toBeVisible();
+  const visit = await page.context().newPage();
+  await visit.clock.install();
+  await visit.goto('?e2e');
+  await signIn(visit);
+  await visit.clock.fastForward(14 * 60_000);
+  await expect(visit.locator('.outside')).toBeVisible();
+  await visit.clock.fastForward(2 * 60_000);
+  await expect(cards(visit)).toHaveCount(1);
+  // guessing a brother's code: after five wrong ones even the right one has to wait
+  await visit.locator('.pcard .hc').first().click();
+  for (let i = 0; i < 6; i++) {
+    await typeCode(visit, i < 5 ? [9, 9, 9, 9] : undefined);
+    await visit.waitForTimeout(300);
+  }
+  await expect(visit.locator('.fb')).toContainText('חצי דקה');
+  await visit.clock.runFor(31_000);
+  await typeCode(visit);
+  await expect(visit.locator('.outside')).toBeVisible();
+});
+test('a saved backup opens again behind the lock, and a wrong file is turned away', async ({ page, site }) => {
+  await site.set({ coins: 77 });
+  await site.go('report');
+  const [file] = await Promise.all([page.waitForEvent('download'), page.click('#bksave')]),
+    saved = Buffer.concat(await (await file.createReadStream()).toArray()),
+    load = (name, buffer) => page.setInputFiles('#bkload', { name, mimeType: 'application/json', buffer });
+  await load('bad.json', Buffer.from('{"app":"x"}'));
+  await page.waitForTimeout(300);
+  await expect(page.locator('.gate')).toHaveCount(0);
+  await site.set({ coins: 0 });
+  page.once('dialog', (d) => d.accept());
+  await load('backup.json', saved);
+  await unlock(page).catch(() => {}); // the page opens anew under it
+  await cards(page).waitFor();
+  await signIn(page);
+  await goIn(page);
+  expect(await page.evaluate(() => me().coins)).toBe(77);
+  await helpers(page).go('report');
+  await expect(page.locator('#bksave')).toBeVisible();
+});

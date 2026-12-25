@@ -17,7 +17,7 @@ const { G_, STATEFUL, ask } = await import('../../src/content/games.ts');
 const { ABC, COLORS, NUMS, TEXTS, VOCAB, WORDS } = await import('../../src/content/word-banks.ts');
 const { STORIES } = await import('../../src/content/torah.ts');
 
-const RUNS = 50;
+const RUNS = Number(process.env.QUESTIONS ?? 50); // many more once a week
 /** Games that show misspelled or half words on purpose ("which is spelled right?", "which letter is missing?"). */
 const ON_PURPOSE = new Set(['spell', 'missing', 'ksyl']);
 const DICT = new Set(ENGLISH);

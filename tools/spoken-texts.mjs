@@ -3,11 +3,12 @@
  * A question whose sentences change with its numbers has too many of them, and is left to the device's voice.
  */
 import { createServer } from 'vite';
-import { launch } from '../tests/browser.mjs';
+import { chromium } from '@playwright/test';
+import { chrome } from '../playwright.config.mjs';
 
 const MOST = 170; // sentences of one kind of question
 const server = await createServer({ server: { port: 0 }, logLevel: 'error' }).then((s) => s.listen()),
-  browser = await launch(),
+  browser = await chromium.launch(chrome()),
   page = await browser.newPage();
 page.on('pageerror', (e) => console.error(e));
 await page.goto(`${server.resolvedUrls.local[0]}?e2e`);

@@ -41,7 +41,7 @@
             [784, 0.2],
           ]);
           const { left, top, width, height } = scene.getBoundingClientRect();
-          burst(left + width / 2, top + height * 0.6, 26, 6, 'sc');
+          void burst(left + width / 2, top + height * 0.6);
           if (done) celebrate(text, `+${REWARD} 🪙`);
         } else if (news === 'failed') {
           broke = true;

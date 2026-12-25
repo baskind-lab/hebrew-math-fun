@@ -1,14 +1,7 @@
 // How the recordings sound: each can be played, is as loud as the others, is not distorted, starts at once and is not cut at its end.
-// What they say is checked when they are made (tools/voice.py). Run after the build: node tests/voices.mjs
+// What they say is checked when they are made (tools/voice.py).
 import { readdirSync } from 'node:fs';
-import { check, finish, launch } from './browser.mjs';
-import { serveDist } from './serve.mjs';
-
-const server = serveDist(),
-  browser = await launch(),
-  page = await browser.newPage(),
-  files = readdirSync('dist/voice');
-await page.goto(server.url);
+import { expect, test } from './site.mjs';
 
 /** What is wrong with a recording. The sound is looked at in pieces of 1/50 of a second. */
 const listen = async (files) => {
@@ -51,6 +44,11 @@ const listen = async (files) => {
   await Promise.all(Array.from({ length: 24 }, () => lane(queue)));
   return wrong;
 };
-const wrong = await page.evaluate(listen, files);
-check(`${files.length} recordings sound as they should`, files.length > 1000 && !wrong.length, wrong.join('\n   '));
-await finish(browser, server);
+
+test.setTimeout(240_000);
+test('the recordings sound as they should', async ({ page }) => {
+  const files = readdirSync('dist/voice');
+  expect(files.length).toBeGreaterThan(1000);
+  await page.goto('');
+  expect(await page.evaluate(listen, files)).toEqual([]);
+});

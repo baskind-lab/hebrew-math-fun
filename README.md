@@ -8,7 +8,8 @@ Live: https://baskind-lab.github.io/study-fun/
 ```bash
 npm ci
 npm run dev        # http://localhost:8765
-npm run check      # types, lint, unused code, unit tests, build, weight and every browser test – what CI runs before each deploy
+npm run check      # types, lint, unused code, unit tests, build and the browser tests – what CI runs before each deploy
+npm run weekly     # the long browser tests of once a week (npx playwright install, for all the browsers)
 npm run looks      # the design changed on purpose: takes the pictures the screens are compared with again
 npm run mutants    # puts bugs in the code on purpose, and tells which of them no unit test noticed
 npm run content    # proofreading report: nikud errors, words pointed two ways
@@ -16,23 +17,25 @@ npm run content    # proofreading report: nikud errors, words pointed two ways
 
 Built with **Svelte 5**, **TypeScript**, **Vite** and **Vitest**; browser tests use Playwright (set `CHROME_PATH` to use an
 installed Chromium). Every push to `main` is checked, deployed to GitHub Pages only if every check passed,
-and compared with what the site then serves. The checks also run once a week, for weaknesses found since in the packages.
+and compared with what the site then serves. Longer checks run once a week, on GitHub too, and tell by mail when something
+is wrong. Prefer a ready-made package to code of our own: the tests stand on Playwright Test, the memory model on ts-fsrs.
 
 ## How it fits together
 
-| Where             | What                                                                                                                          |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `src/subjects.ts` | The table of contents: every subject, and its topics in the order a child sees them                                           |
-| `src/*.ts`        | What runs the site: levels, coins, the round (`round.ts`), the daily path, the report                                         |
-| `src/content/`    | What is learned: question generators, topics, word banks, explanations                                                        |
-| `src/cabin/`      | How it looks alive: the home, the 3D friends, the squishies, effects                                                          |
-| `src/device/`     | What the phone gives: voice, microphone, handwriting, vibration                                                               |
-| `src/images/`     | The pictures, a folder for each kind; the scripts that make them are in `tools/`                                              |
-| `src/ui/*.svelte` | The screens, and the parts they share (`TopBar`, `Options`, `Finish`, `Keypad`…)                                              |
-| `src/app.ts`      | The router: "who plays?" opens first and alone, then `screens.ts`: the address (`#math`, `#shop`) → a screen                  |
-| `src/css/*.css`   | One file per screen; `base` and `theme` hold what screens share. `index.css` sets the order they win in                       |
-| `tests/unit/`     | Rules every topic and question keeps, scoring, the report, spaced review                                                      |
-| `tests/*.mjs`     | A real browser: main flows, every kind of answer, every link, device sizes, how it looks and sounds, memory, a tour of it all |
+| Where             | What                                                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `src/subjects.ts` | The table of contents: every subject, and its topics in the order a child sees them                                      |
+| `src/*.ts`        | What runs the site: levels, coins, the round (`round.ts`), the daily path, the report                                    |
+| `src/content/`    | What is learned: question generators, topics, word banks, explanations                                                   |
+| `src/cabin/`      | How it looks alive: the home, the 3D friends, the squishies, effects                                                     |
+| `src/device/`     | What the phone gives: voice, microphone, handwriting, vibration                                                          |
+| `src/images/`     | The pictures, a folder for each kind; the scripts that make them are in `tools/`                                         |
+| `src/ui/*.svelte` | The screens, and the parts they share (`TopBar`, `Options`, `Finish`, `Keypad`…)                                         |
+| `src/app.ts`      | The router: "who plays?" opens first and alone, then `screens.ts`: the address (`#math`, `#shop`) → a screen             |
+| `src/css/*.css`   | One file per screen; `base` and `theme` hold what screens share. `index.css` sets the order they win in                  |
+| `tests/unit/`     | Rules every topic and question keeps, scoring, the report, spaced review                                                 |
+| `tests/browser/`  | A real browser, at every push: every topic, every kind of answer, every link, screen sizes, looks, sounds, memory, speed |
+| `tests/weekly/`   | Once a week: every question on every level, a child who presses everything; and the above on an iPhone and Firefox       |
 
 One rule keeps it simple: **modules in `src/` never import a screen**; only `app.ts`, `screens.ts` (and other screens) do.
 

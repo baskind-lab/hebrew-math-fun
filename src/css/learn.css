@@ -1,6 +1,7 @@
 /* Learn pages, and the pictures inside questions (coins, charts, maps, shapes). */
 
 .emojis {
+  word-break: break-all; /* some pictures (⭐) count as letters of one word */
   font-size: clamp(1.7rem, 6.5vw, 2.6rem);
   line-height: 1.35;
   text-align: center;
