@@ -20,19 +20,19 @@ and compared with what the site then serves. The checks also run once a week, fo
 
 ## How it fits together
 
-| Where             | What                                                                                                                 |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `src/subjects.ts` | The table of contents: every subject, and its topics in the order a child sees them                                  |
-| `src/*.ts`        | What runs the site: levels, coins, the round (`round.ts`), the daily path, the report                                |
-| `src/content/`    | What is learned: question generators, topics, word banks, explanations                                               |
-| `src/cabin/`      | How it looks alive: the home, the 3D friends, the squishies, effects                                                 |
-| `src/device/`     | What the phone gives: voice, microphone, handwriting, vibration                                                      |
-| `src/images/`     | The pictures, a folder for each kind; the scripts that make them are in `tools/`                                     |
-| `src/ui/*.svelte` | The screens, and the parts they share (`TopBar`, `Options`, `Finish`, `Keypad`…)                                     |
-| `src/app.ts`      | The router: "who plays?" opens first and alone, then `screens.ts`: the address (`#math`, `#shop`) → a screen         |
-| `src/css/*.css`   | One file per screen; `base` and `theme` hold what screens share. `index.css` sets the order they win in              |
-| `tests/unit/`     | Rules every topic and question keeps, scoring, the report, spaced review                                             |
-| `tests/*.mjs`     | A real browser: main flows, every kind of answer, every way in and out, device sizes, how it looks, a tour of it all |
+| Where             | What                                                                                                                          |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `src/subjects.ts` | The table of contents: every subject, and its topics in the order a child sees them                                           |
+| `src/*.ts`        | What runs the site: levels, coins, the round (`round.ts`), the daily path, the report                                         |
+| `src/content/`    | What is learned: question generators, topics, word banks, explanations                                                        |
+| `src/cabin/`      | How it looks alive: the home, the 3D friends, the squishies, effects                                                          |
+| `src/device/`     | What the phone gives: voice, microphone, handwriting, vibration                                                               |
+| `src/images/`     | The pictures, a folder for each kind; the scripts that make them are in `tools/`                                              |
+| `src/ui/*.svelte` | The screens, and the parts they share (`TopBar`, `Options`, `Finish`, `Keypad`…)                                              |
+| `src/app.ts`      | The router: "who plays?" opens first and alone, then `screens.ts`: the address (`#math`, `#shop`) → a screen                  |
+| `src/css/*.css`   | One file per screen; `base` and `theme` hold what screens share. `index.css` sets the order they win in                       |
+| `tests/unit/`     | Rules every topic and question keeps, scoring, the report, spaced review                                                      |
+| `tests/*.mjs`     | A real browser: main flows, every kind of answer, every link, device sizes, how it looks and sounds, memory, a tour of it all |
 
 One rule keeps it simple: **modules in `src/` never import a screen**; only `app.ts`, `screens.ts` (and other screens) do.
 

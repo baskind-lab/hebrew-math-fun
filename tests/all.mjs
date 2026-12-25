@@ -19,6 +19,9 @@ const CHECKS = {
   answers: 'node tests/answers.mjs',
   devices: 'node tests/devices.mjs',
   looks: 'node tests/looks.mjs',
+  links: 'node tests/links.mjs',
+  voices: 'node tests/voices.mjs',
+  leaks: 'node tests/leaks.mjs',
   update: 'node tests/update.mjs',
   speed: 'node tests/speed.mjs',
   toys: 'node tests/toys.mjs',
@@ -26,7 +29,10 @@ const CHECKS = {
 /** One check for each core: more of them slow each other down until a page is late and a test fails for nothing. */
 const STAGES = [
   [['build', 'types', 'lint', 'unused', 'nikud', 'unit'], availableParallelism()],
-  [['weight', 'tour', 'flows', 'smoke', 'answers', 'devices', 'looks', 'update'], availableParallelism()],
+  [
+    ['weight', 'tour', 'flows', 'smoke', 'answers', 'devices', 'looks', 'links', 'voices', 'leaks', 'update'],
+    availableParallelism(),
+  ],
   [['speed', 'toys'], 1], // one measures time, the other draws in 3D without a graphics chip: each needs the whole computer
 ];
 const wanted = process.argv.slice(2),

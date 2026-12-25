@@ -4,7 +4,7 @@
   position: relative;
   z-index: 40;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); /* a long title gives way, the buttons do not */
   align-items: center;
   gap: 6px;
   min-height: 70px;
@@ -19,6 +19,9 @@
 }
 .top > :last-child {
   justify-content: flex-end;
+}
+.top > :has(> .back) {
+  min-width: 44px; /* it hangs over its place */
 }
 /* a walnut beam from wall to wall */
 .top::before {
