@@ -27,7 +27,7 @@ test('from the window out, in through the door, and away on a journey', async ({
   await expect(page.locator('.subjects')).toBeVisible();
   expect(await site.hash()).toBe('#journey');
   expect((await trip(page)).n).toBe(0);
-  await expect(page.locator('.part.next')).toBeVisible(); // first it shows what will stand here, then only the part to build now
+  await expect(page.locator('.part.next')).toBeVisible();
   await expect(page.locator('.part')).toHaveCount(1);
 });
 test('a task passed builds a part, a failed one breaks it, and the tenth ends the journey', async ({ page, site }) => {

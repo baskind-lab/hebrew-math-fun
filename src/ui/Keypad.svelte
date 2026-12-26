@@ -12,7 +12,7 @@
   }
 </script>
 
-<div class="typed">
+<div class="codedots">
   {#each [0, 1, 2, 3] as i (i)}<i class={{ on: i < code.length }}></i>{/each}
 </div>
 <div class="kp">

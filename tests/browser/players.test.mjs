@@ -107,3 +107,12 @@ test('a saved backup opens again behind the lock, and a wrong file is turned awa
   await helpers(page).go('report');
   await expect(page.locator('#bksave')).toBeVisible();
 });
+test('the secret code is four dots in a row, one for each digit', async ({ page, site }) => {
+  await site.go('players');
+  await page.locator('.pcard .hc').first().click();
+  await page.click('.kp [data-k="1"]');
+  const dots = page.locator('.codedots');
+  await expect(dots.locator('i')).toHaveCount(4);
+  await expect(dots.locator('i.on')).toHaveCount(1);
+  expect((await dots.boundingBox()).height, 'only the dots, no sheet of paper').toBeLessThan(30);
+});

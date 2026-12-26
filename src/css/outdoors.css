@@ -177,10 +177,18 @@
   margin-bottom: calc(var(--ground) / -0.75); /* a share of the height, in shares of the width */
   aspect-ratio: 3 / 4;
   transform-origin: 48% 78%;
-  transition: scale 1.3s ease-in-out;
+  opacity: 0;
+  transition:
+    scale 1.3s ease-in-out,
+    opacity 0.3s;
+}
+.soil.whole {
+  opacity: 1;
 }
 .part {
   position: absolute;
+}
+.part.lands {
   animation: settle 0.7s cubic-bezier(0.4, 0, 0.7, 1);
 }
 @keyframes settle {
