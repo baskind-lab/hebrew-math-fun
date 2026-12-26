@@ -1,4 +1,4 @@
-/** 🧱 Modelling in clay: lumps that melt into each other, and the mesh of their surface. The heavy work, done in clay-worker.ts. */
+/** 🧱 Modelling in clay: lumps that melt into each other, and the mesh of their surface. */
 export type Vec = [x: number, y: number, z: number];
 /** A lump: a ball stretched by `s`, a rounded stick from `a` to `b` (radius `r`, and `r2` at its end), or a flat outline. */
 export interface Lump {
@@ -25,12 +25,10 @@ export interface Piece {
   on?: string;
   /** the mesh's step: smaller is finer */
   step: number;
-  /** 0 is felt, 1 is glass */
+  /** 0 is felt, 1 is glass (squishies) */
   gloss?: number;
-  /** how long its fur is */
-  fur?: number;
-  /** checked cloth */
-  cloth?: boolean;
+  /** what it is made of (tools/friends.py) */
+  made?: 'fur' | 'spines' | 'checks' | 'wool' | 'linen' | 'skin' | 'leather' | 'scales' | 'wood';
 }
 /* ---------- the shape: how far a point is from the surface, and its colour there ---------- */
 type RGB = [number, number, number];
@@ -112,7 +110,7 @@ export function onFace(lumps: Lump[], x: number, y: number): Vec {
 }
 
 /* ---------- the mesh ---------- */
-export type Mesh = { corners: Float32Array<ArrayBuffer>; faces: Uint16Array<ArrayBuffer> };
+export type Mesh = { corners: Float32Array<ArrayBuffer>; faces: number[] };
 /** Numbers of one corner: place, normal, colour, and how much light reaches it. */
 export const SIZE = 10;
 /** Surface nets: one corner in every cell the surface passes through, pulled onto the surface. */
@@ -194,5 +192,5 @@ export function mesh({ lumps, paint = [], step }: Piece, everything: Solid[]): M
           faces.push(a, b, c, a, c, d);
         }
       }
-  return { corners: new Float32Array(corners), faces: new Uint16Array(faces) };
+  return { corners: new Float32Array(corners), faces };
 }

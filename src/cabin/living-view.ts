@@ -2,7 +2,6 @@
  * 🌲 A picture of the world outside that has depth and moves: what is near slides over what is far as the phone tilts, trees and
  * grass sway in the wind, and water runs. How near, how windy and how wet every place is, the picture's -depth says (tools/outdoors.py).
  */
-import { roll } from './character3d.ts';
 import { programOf } from './gl.ts';
 import { tilt } from './tilt-depth.ts';
 
@@ -60,11 +59,12 @@ export async function live(img: HTMLImageElement, map: string, gone: AbortSignal
   gone.addEventListener('abort', stop);
   const [lean, t] = [at('lean'), at('t')];
   let [x, y, last, late] = [0, 0, 0, 0];
-  roll(
-    canvas,
-    (now) => {
-      const { top, bottom } = canvas.getBoundingClientRect();
-      if (bottom < 0 || top > innerHeight) return true; // scrolled away
+  const frame = (ms: number) => {
+    if (!canvas.isConnected) return;
+    const now = ms / 1000,
+      { top, bottom } = canvas.getBoundingClientRect();
+    // half as often as the screen can, and not at all when it is scrolled away
+    if (now - last > 0.028 && bottom >= 0 && top <= innerHeight) {
       // it follows the hand softly, and is never quite still
       x += (tilt.x + 0.35 * Math.sin(now * 0.45) - x) * 0.08;
       y += (tilt.y + 0.2 * Math.sin(now * 0.31) - y) * 0.08;
@@ -74,8 +74,9 @@ export async function live(img: HTMLImageElement, map: string, gone: AbortSignal
       // a weak graphics chip holds up the whole page: then the picture is enough
       late = Math.max(0, late + (now - last > 0.08 ? 1 : -1));
       last = now;
-      return late < 25 && !gl.isContextLost();
-    },
-    stop,
-  );
+      if (late > 24 || gl.isContextLost()) return stop();
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
 }

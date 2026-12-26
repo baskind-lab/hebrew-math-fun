@@ -16,9 +16,6 @@
   width: 100%;
   height: 100%;
 }
-.hpic.alive img {
-  visibility: hidden;
-}
 /* an avatar: the hero in a slice of a log; hats and ears may stick out on top */
 .hbadge {
   display: block;

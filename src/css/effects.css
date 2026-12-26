@@ -363,49 +363,57 @@
   -webkit-mask-image: linear-gradient(transparent, #000 38%);
   mask-image: linear-gradient(transparent, #000 38%);
 }
-/* a visitor on the home screen (visitors3d.ts); it never gets in the way of a tap */
+/* a visitor on the home screen (visitors.ts); it never gets in the way of a tap */
 #visitor {
   position: fixed;
   top: 74px;
   left: 0;
   z-index: 30;
+  width: 200px;
   pointer-events: none;
   filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.35));
 }
 .night #visitor {
   filter: drop-shadow(0 0 10px rgba(190, 200, 255, 0.55));
 }
-#visitor canvas {
+#visitor img {
   display: block;
   width: 100%;
   animation: call 11s ease-in-out both;
 }
-#visitor.east canvas {
+#visitor.east img {
   animation-direction: reverse;
 }
 /* upside down from the roof, so it stays there when the page scrolls */
 #visitor.roof {
+  width: 130px;
   position: absolute;
   top: 82px;
   left: 42vw;
   overflow: hidden;
 }
-#visitor.roof canvas {
+#visitor.roof img {
+  rotate: 180deg;
   animation: drop 7s ease-in-out both;
 }
 /* leaning in from the side of the screen */
 #visitor.side {
+  width: 130px;
   --hide: 100%;
   top: 46vh;
   left: auto;
   right: 0;
+}
+#visitor.side.east img {
+  rotate: 60deg;
 }
 #visitor.side.east {
   --hide: -100%;
   right: auto;
   left: 0;
 }
-#visitor.side canvas {
+#visitor.side img {
+  rotate: -60deg;
   animation: peek 7s ease-in-out both;
 }
 #lamp {

@@ -1,7 +1,6 @@
-/** 🐻 The friends of the cabin in 3D: one body with a checked shirt and a scarf, and what makes each of them who they are. */
+/** 🐻 The friends of the cabin, modelled: one body with a checked shirt and a scarf, what makes each of them who they are, and how they move. Filmed by tools/friends.py. */
 import { type Lump, type Piece, type Vec, onFace } from './clay.ts';
-import { still } from '../core.ts';
-import { type Model, type Pieces, type Poses, model, paint, roll, sheet } from './character3d.ts';
+import type { Pieces, Poses } from './poses.ts';
 
 type More = Partial<Lump>;
 export const ball = (c: string, a: Vec, size: number | Vec, more?: More): Lump => ({
@@ -56,7 +55,11 @@ interface Friend {
   hat?: Lump[];
   /** hair or a beard */
   hair?: Lump[];
+  /** a coat of spines */
+  spines?: Lump[];
   tail?: Lump[];
+  /** a tail without fur */
+  bareTail?: boolean;
   tailPaint?: Lump[];
   nose?: string;
   /** two front teeth */
@@ -210,26 +213,16 @@ const FRIENDS: Record<string, Friend> = {
     ),
   },
   hedgehog: {
-    c: '#f1d3a8',
+    c: '#d99f5c',
     shirt: '#5f8a4a',
     scarf: '#c8443a',
     eye: '#5b3417',
     head: [
-      ball('#e0b684', [0.45, 0.98, 0.1], [0.11, 0.11, 0.07], { k: 0.03, ...TWIN }),
-      stick('#f1d3a8', [0, 0.68, 0.3], [0, 0.68, 0.5], 0.17, 0.08, { k: 0.1 }),
+      ball('#a8693a', [0.45, 0.98, 0.1], [0.11, 0.11, 0.07], { k: 0.03, ...TWIN }),
+      stick('#d99f5c', [0, 0.68, 0.3], [0, 0.68, 0.5], 0.17, 0.08, { k: 0.1 }),
     ],
+    spines: [ball('#6b4630', [0, 0.88, -0.1], [0.5, 0.44, 0.45])],
     hat: [
-      ball('#6b4630', [0, 0.84, -0.08], [0.51, 0.45, 0.47]),
-      // spines all over the back, up to the forehead
-      ...Array.from({ length: 74 }, (_, i): Lump[] => {
-        const y = 1 - (i / 73) * 1.75,
-          a = i * 2.39996,
-          q = Math.sqrt(1 - y * y),
-          n: Vec = [q * Math.cos(a), y, q * Math.sin(a)];
-        if (n[2] > 0.74 - Math.max(0, 0.7 - y) * 1.3) return [];
-        const at = (k: number): Vec => [n[0] * 0.5 * k, 0.84 + n[1] * 0.44 * k, -0.08 + n[2] * 0.46 * k];
-        return [stick(i % 3 ? '#7a5236' : '#a87b54', at(0.9), at(1.42), 0.075, 0.012, { k: 0.02 })];
-      }).flat(),
       stick(CREAM, [0.13, 1.2, 0.1], [0.16, 1.4, 0.1], 0.07, 0.06),
       ball('#c8302a', [0.17, 1.46, 0.1], [0.22, 0.14, 0.22]),
       ...(
@@ -291,6 +284,7 @@ const FRIENDS: Record<string, Friend> = {
     eye: '#5b3417',
     head: [muzzle('#d9ae80')],
     teeth: true,
+    bareTail: true,
     hat: [cap('#7d3b2a'), ball('#e0a63a', [0, 1.26, 0.37], 0.055)],
     hair: [
       ...ring('#eadbc0', [0, 1.1, -0.04], 0.46, 0.44, 0.075, { k: 0.04 }),
@@ -529,36 +523,38 @@ const FRIENDS: Record<string, Friend> = {
   },
 };
 
+const skullOf = (f: Friend): Lump[] => [
+  ball(f.c, [0, 0.8, 0], [0.52, 0.45, 0.46]),
+  ball(f.c, [0.24, 0.64, 0.12], [0.24, 0.2, 0.24], { k: 0.12, ...TWIN }),
+  ...f.head,
+];
 const sleeve = (f: Friend): Piece => ({
   lumps: [stick(f.shirt, [0.3, 0.24, 0.02], [0.46, -0.04, 0.16], 0.12, 0.115)],
   pivot: [0.3, 0.24, 0.02],
   on: 'body',
   step: 0.028,
-  cloth: true,
-  gloss: 0,
+  made: 'checks',
 });
-/** Everything a friend is made of. */
+/** The front of a friend's head: the right eye (the left is its mirror) and its colour. */
+export const eyeOf = (id: string) => ({ at: onFace(skullOf(FRIENDS[id]!), 0.2, 0.82), c: FRIENDS[id]!.eye });
+/** Everything a friend is made of, but the eyes. */
 export function pieces(id: string): Pieces {
   const f = FRIENDS[id]!,
-    fur = f.skin ? 0 : 0.045,
-    // eyes and the mouth sit on top of the fur
-    skull: Lump[] = [
-      ball(f.c, [0, 0.8, 0], [0.52, 0.45, 0.46]),
-      ball(f.c, [0.24, 0.64, 0.12], [0.24, 0.2, 0.24], { k: 0.12, ...TWIN }),
-      ...f.head,
-    ],
+    made = f.skin ? 'skin' : 'fur',
+    // the mouth sits on top of the fur
+    above = f.skin ? 0 : 0.036,
+    skull = skullOf(f),
     on = (x: number, y: number) => {
       const [, , z] = onFace(skull, x, y);
-      return [x, y, z + fur * 0.8] as Vec;
+      return [x, y, z + above] as Vec;
     },
-    eye = on(0.2, 0.82),
     // a smile, a little in front of the fur
     smile = [-0.13, -0.09, -0.04, 0, 0.04, 0.09, 0.13].map((x) => {
       const [, y, z] = on(x, 0.55 + x * x * 3.4);
-      return [x, y, z + fur * 0.9] as Vec;
+      return [x, y, z + above] as Vec;
     }),
     arm = sleeve(f),
-    hand: Piece = { lumps: [ball(f.c, [0.485, -0.12, 0.2], 0.105)], on: 'armL', step: 0.026, fur: fur * 0.7 };
+    hand: Piece = { lumps: [ball(f.c, [0.485, -0.12, 0.2], 0.105)], on: 'armL', step: 0.026, made };
   return {
     body: {
       lumps: [
@@ -566,8 +562,7 @@ export function pieces(id: string): Pieces {
         ball(f.shirt, [0, 0.24, 0], [0.31, 0.2, 0.25], { k: 0.1 }),
       ],
       step: 0.03,
-      cloth: true,
-      gloss: 0,
+      made: 'checks',
     },
     buttons: {
       lumps: [
@@ -576,23 +571,23 @@ export function pieces(id: string): Pieces {
       ],
       on: 'body',
       step: 0.012,
-      gloss: 0.6,
+      made: 'leather',
     },
     legs: {
       lumps: [
-        stick(f.c, [0.17, -0.28, 0], [0.19, -0.5, 0.03], 0.15, 0.13, TWIN),
-        ball(f.c, [0.2, -0.58, 0.12], [0.14, 0.1, 0.2], { k: 0.06, ...TWIN }),
+        stick(f.skin ? '#3a4152' : f.c, [0.17, -0.28, 0], [0.19, -0.5, 0.03], 0.15, 0.13, TWIN),
+        ball(f.skin ? '#4a2c1a' : f.c, [0.2, -0.58, 0.12], [0.14, 0.1, 0.2], { k: 0.06, ...TWIN }),
       ],
       pivot: [0, -0.24, 0],
       on: 'body',
       step: 0.03,
-      fur: fur * 0.7,
+      made: f.skin ? 'wool' : 'fur',
     },
     scarf: {
       lumps: ring(f.scarf, [0, 0.36, 0.02], 0.27, 0.24, 0.1, { k: 0.015 }, 13),
       on: 'body',
       step: 0.028,
-      gloss: 0,
+      made: 'wool',
     },
     end: {
       lumps: [
@@ -612,7 +607,7 @@ export function pieces(id: string): Pieces {
       pivot: [0.13, 0.32, 0.26],
       on: 'body',
       step: 0.022,
-      gloss: 0,
+      made: 'wool',
     },
     armL: arm,
     armR: arm,
@@ -627,22 +622,7 @@ export function pieces(id: string): Pieces {
       pivot: [0, 0.42, 0],
       on: 'body',
       step: 0.028,
-      fur,
-      gloss: 0.1,
-    },
-    eyes: {
-      lumps: [
-        ball(INK, [eye[0], eye[1], eye[2] - 0.045], [0.11, 0.14, 0.09], TWIN),
-        ...[-1, 1].flatMap((side) => [
-          ball('#ffffff', [eye[0] * side - 0.035, eye[1] + 0.055, eye[2] + 0.028], 0.034),
-          ball('#ffffff', [eye[0] * side + 0.04, eye[1] - 0.05, eye[2] + 0.026], 0.016),
-        ]),
-      ],
-      paint: [ball(f.eye, [eye[0], eye[1] - 0.085, eye[2] + 0.03], [0.085, 0.075, 0.09], { k: 0.05, ...TWIN })],
-      pivot: [0, eye[1], eye[2]],
-      on: 'head',
-      step: 0.013,
-      gloss: 1,
+      made,
     },
     face: {
       lumps: [
@@ -655,10 +635,11 @@ export function pieces(id: string): Pieces {
       ],
       on: 'head',
       step: 0.012,
-      gloss: 0.6,
+      made: 'leather',
     },
-    ...(f.hat && { hat: { lumps: f.hat, on: 'head', step: 0.027, gloss: 0 } }),
-    ...(f.hair && { hair: { lumps: f.hair, on: 'head', step: 0.03, fur: 0.05 } }),
+    ...(f.hat && { hat: { lumps: f.hat, on: 'head', step: 0.027, made: 'wool' } }),
+    ...(f.hair && { hair: { lumps: f.hair, on: 'head', step: 0.03, made: 'fur' } }),
+    ...(f.spines && { spines: { lumps: f.spines, on: 'head', step: 0.03, made: 'spines' } }),
     ...(f.tail && {
       tail: {
         lumps: f.tail,
@@ -666,95 +647,36 @@ export function pieces(id: string): Pieces {
         pivot: [0, -0.3, -0.3] as Vec,
         on: 'body',
         step: 0.032,
-        fur: 0.07,
+        made: f.bareTail ? 'leather' : 'fur',
       },
     }),
   };
 }
-export const friend = (id: string): Promise<Model | undefined> => model(id, () => pieces(id));
 
-/** What a friend is doing: looking somewhere, waving one hand, cheering with both, or sad; each from 0 to 1. */
+/** What a friend is doing, each from 0 to 1: looking to the side (-1 to 1), waving one hand, cheering with both, sad, and how far into a step. */
 export interface Act {
-  look: [x: number, y: number];
-  wave: number;
-  cheer: number;
-  sad: number;
+  look?: number;
+  wave?: number;
+  cheer?: number;
+  sad?: number;
+  step?: number;
 }
-export const REST: Act = { look: [0, 0], wave: 0, cheer: 0, sad: 0 };
-/** Breathing, blinking and moving, at `s` seconds. */
-export function poses(s: number, { look: [x, y], wave, cheer, sad }: Act = REST): Poses {
-  const arm = (up: number) => ({
-    turn: [-0.35 * up, 0, up * (2.1 + 0.3 * Math.sin(s * 12)) + 0.06 * Math.sin(s * 2)] as Vec,
-  });
+/** How everything stands at `t`, a share of one round of the movement: it ends as it began. */
+export function poses(t: number, { look = 0, wave = 0, cheer = 0, sad = 0, step = 0 }: Act = {}): Poses {
+  const swing = (times: number) => Math.sin(t * times * 2 * Math.PI),
+    arm = (up: number, back = 0) => ({
+      turn: [-0.35 * up - back, 0, up * (2.1 + 0.3 * swing(2)) + 0.04 * swing(1)] as Vec,
+    }),
+    walk = step * swing(1);
   return {
-    body: { move: [0, 0.012 * Math.sin(s * 2.2), 0], turn: [0, 0.05 * Math.sin(s * 0.9), 0] },
+    body: { move: [0, 0.012 * swing(1) + 0.06 * Math.abs(walk), 0], turn: [0, 0.16 + 0.05 * look, 0.09 * walk] },
     head: {
-      turn: [
-        y * 0.35 + sad * 0.35,
-        x * 0.6 + sad * 0.25 * Math.sin(s * 7),
-        0.05 * Math.sin(s * 1.4) + cheer * 0.1 * Math.sin(s * 9),
-      ],
+      turn: [sad * 0.35, look * 0.45 + sad * 0.25 * swing(2), 0.04 * look + cheer * 0.1 * swing(2)],
+      scale: [0.84, 0.84, 0.84],
     },
-    eyes: { scale: [1, s % 4.3 < 0.14 ? 0.12 : 1, 1] },
-    end: { turn: [0.08 + 0.06 * Math.sin(s * 2.7), 0, 0.12 * Math.sin(s * 2.1)] },
-    tail: { turn: [0, 0, 0.1 * Math.sin(s * 2)] },
-    armL: arm(Math.max(wave, cheer)),
-    armR: { ...arm(cheer), mirror: true },
+    end: { turn: [0.08, 0, 0.1 * swing(1)] },
+    tail: { turn: [0, 0, 0.12 * swing(1)] },
+    armL: arm(Math.max(wave, cheer), 0.4 * walk),
+    armR: { ...arm(cheer, -0.4 * walk), mirror: true },
   };
-}
-/** From the chest up. The still pictures (tools/render-models.mjs) are taken the same way. @public */
-export const bust = (c: HTMLCanvasElement, m: Model, p: Poses) =>
-  paint(c, 0.86, { move: [0, -0.86, 0], turn: [0, 0.16, 0] }, [[m, p]]);
-
-/** From head to foot, a step at a time when walking. @public */
-export const whole = (c: HTMLCanvasElement, m: Model, p: Poses, step = 0) =>
-  paint(c, 0.78, { move: [0, -0.5 + 0.05 * Math.abs(step), 0], turn: [0, 0.16, 0.09 * step] }, [[m, p]]);
-
-/** The hero stands alive in `el`, over their picture. */
-export async function stand(el: HTMLElement, id: string, now: () => { walks: boolean; cheer: boolean }) {
-  if (still()) return;
-  const m = await friend(id);
-  if (!m || !el.isConnected) return;
-  const c = sheet(el.clientWidth, el.clientHeight);
-  el.append(c);
-  roll(
-    c,
-    (s) => {
-      const { walks, cheer } = now();
-      el.classList.add('alive');
-      return whole(
-        c,
-        m,
-        poses(s, { ...REST, look: [0.5 * Math.sin(s * 0.7), 0], cheer: +cheer, wave: +(!walks && s % 9 < 1.6) }),
-        walks ? Math.sin(s * 11) : 0,
-      );
-    },
-    () => {
-      el.classList.remove('alive');
-      c.remove();
-    },
-  );
-}
-
-/** The hero's picture in `box` comes alive, unless motion is off or the phone has no 3D. */
-export async function alive(box: Element, act = () => REST) {
-  const el = box.querySelector<HTMLElement>('.hpic');
-  if (!el || still()) return;
-  const m = await friend(el.dataset.hero!);
-  if (!m || !el.isConnected) return;
-  const c = sheet(el.clientWidth, el.clientHeight);
-  c.setAttribute('aria-hidden', 'true');
-  el.append(c);
-  const back = () => {
-    el.classList.remove('alive');
-    c.remove();
-  };
-  roll(
-    c,
-    (s) => {
-      el.classList.add('alive'); // the canvas is painted: the picture can hide
-      return bust(c, m, poses(s, act()));
-    },
-    back,
-  );
 }

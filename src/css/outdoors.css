@@ -144,7 +144,7 @@
   height: 9%;
   background: radial-gradient(closest-side, rgba(20, 14, 30, 0.55), transparent);
 }
-.walker :is(img, canvas) {
+.walker img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -155,9 +155,6 @@
 .night .walker + .part {
   z-index: 1;
   filter: brightness(0.7) saturate(0.85);
-}
-.walker.alive img {
-  visibility: hidden;
 }
 
 /* the journey */

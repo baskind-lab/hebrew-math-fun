@@ -1,6 +1,6 @@
-/** 🐉 The little dragon of the home screen, in 3D (visitors3d.ts plays its visit). */
+/** 🐉 The little dragon that visits the home screen, modelled. Filmed by tools/friends.py. */
 import { type Lump, type Piece, type Vec, onFace } from './clay.ts';
-import type { Pieces, Pose, Poses } from './character3d.ts';
+import type { Pieces, Pose, Poses } from './poses.ts';
 
 const GREEN = '#5fae3c',
   DARK = '#3b8636',
@@ -15,7 +15,7 @@ const skull: Lump[] = [
   { c: GREEN, a: [0.27, 0.64, 0.28], r: 0.17, k: 0.16, twin: true }, // cheeks
 ];
 const face = (x: number, y: number) => onFace(skull, x, y);
-const eye = face(0.22, 0.86);
+export const DRAGON_EYE = { at: face(0.22, 0.86), c: '#b8651b' };
 const smile = [-0.2, -0.13, -0.05, 0.05, 0.13, 0.2].map((x) => face(x, 0.55 + x * x * 1.9));
 const head: Lump[] = [
   ...skull,
@@ -66,6 +66,7 @@ const wing: Piece = {
   pivot: [0.2, 0.2, -0.38],
   on: 'body',
   step: 0.024,
+  made: 'scales',
 };
 const TAIL: Vec[] = [
   [0, -0.22, -0.3],
@@ -89,6 +90,7 @@ const arm: Piece = {
   pivot: [0.33, 0.14, 0.12],
   on: 'body',
   step: 0.024,
+  made: 'scales',
 };
 
 export const DRAGON: Pieces = {
@@ -112,6 +114,7 @@ export const DRAGON: Pieces = {
     ],
     paint: [{ c: BELLY, a: [0, 0, 0.42], s: [0.29, 0.44, 0.3], k: 0.04 }],
     step: 0.032,
+    made: 'scales',
   },
   tail: {
     lumps: [
@@ -130,39 +133,24 @@ export const DRAGON: Pieces = {
     pivot: TAIL[0]!,
     on: 'body',
     step: 0.032,
+    made: 'scales',
   },
-  head: { lumps: head, pivot: [0, 0.42, 0], on: 'body', step: 0.03 },
-  eyes: {
-    lumps: [
-      { c: INK, a: [eye[0], eye[1], eye[2] - 0.045], s: [0.15, 0.185, 0.135], twin: true },
-      ...[-1, 1].flatMap((side): Lump[] => [
-        { c: '#ffffff', a: [eye[0] * side - 0.045, eye[1] + 0.07, eye[2] + 0.066], r: 0.042 },
-        { c: '#ffffff', a: [eye[0] * side + 0.05, eye[1] - 0.065, eye[2] + 0.066], r: 0.02 },
-      ]),
-    ],
-    paint: [{ c: '#b8651b', a: [eye[0], eye[1] - 0.11, eye[2] + 0.08], s: [0.11, 0.09, 0.1], k: 0.05, twin: true }],
-    pivot: [0, eye[1], eye[2]],
-    on: 'head',
-    step: 0.014,
-    gloss: 1,
-  },
+  head: { lumps: head, pivot: [0, 0.42, 0], on: 'body', step: 0.03, made: 'scales' },
   armL: arm,
   armR: arm,
   wingL: wing,
   wingR: wing,
 };
 
-/** The dragon `s` seconds into its visit: `stay` is 1 while it hovers in front of the child, `wave` while it waves. */
-export function dragonPoses(s: number, stay: number, wave: number): Poses {
-  const beat = Math.sin(s * 11),
-    blink = s % 3.3 < 0.16 ? 0.12 : 1,
-    flap: Pose = { turn: [0, 0.35 - beat * 0.15, 0.12 + beat * 0.55] };
+/** The dragon hovers and waves; `t` is a share of one round of it, two beats of its wings. */
+export function dragonPoses(t: number): Poses {
+  const swing = (times: number) => Math.sin(t * times * 2 * Math.PI),
+    flap: Pose = { turn: [0, 0.35 - swing(2) * 0.15, 0.12 + swing(2) * 0.55] };
   return {
-    body: { turn: [0.42 * (1 - stay), 0, 0.06 * Math.sin(s * 2)], move: [0, -beat * 0.05, 0] },
-    head: { turn: [-0.32 * (1 - stay) + 0.06 * Math.sin(s * 2.4), 0.35 * (1 - stay), 0.16 * Math.sin(s * 2.1) * stay] },
-    eyes: { scale: [1, blink, 1] },
-    tail: { turn: [0.1 * Math.sin(s * 2.6), 0, 0], bend: 0.28 * Math.sin(s * 3.1) },
-    armL: { turn: [-0.5 * wave, 0, wave * (1.5 + 0.35 * Math.sin(s * 13))] },
+    body: { turn: [0, 0.3, 0.05 * swing(1)], move: [0, 0.1 - swing(2) * 0.05, 0] },
+    head: { turn: [0.06 * swing(1), 0, 0.1 * swing(1)] },
+    tail: { turn: [0.1 * swing(1), 0.3 * swing(1), 0] },
+    armL: { turn: [-0.5, 0, 1.5 + 0.35 * swing(2)] },
     armR: { mirror: true },
     wingL: flap,
     wingR: { ...flap, mirror: true },
